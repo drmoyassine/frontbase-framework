@@ -14,6 +14,12 @@ This directory stores reproducible, sanitized synthetic benchmark evidence for F
 - `module8-checked-v1-oom-score.json`: Historical pre-`--cache-ram 128` OOM run (`120/700` before container hit 2,304 MiB cap).
 - `s2-wallclock-pre-b1bc44e.json` & `s2-stage3-pre-b1bc44e.json`: Sanitized pre-`b1bc44e` real elapsed-time Docker Compose receipts documenting the `next > expires` expiry defect fixed in `b1bc44e`.
 
+Added on 23 December 2026 after the exact-line validator repair:
+
+- `module8-denials-v1.json`: Corrected denial receipt (no model). Each of the 16 invalid approvals is refused on its own intended path: twelve at 400 for input and schema refusals, four at 403 for reviewer, model, owner and routing-tag authority. Zero dispatches. An earlier receipt the same day recorded 400 for all sixteen because the runner sent an extra key with each reviewer reference; the strict schema refused them first.
+- `module8-checked-v2-rescore-20261223.json`: The 700 preserved bank 1 outputs re-scored. Every outcome matches the saved score. Only the raw classification changed: 18 of the 25 withheld answers were exact copies of the assigned line in non-canonical spacing.
+- `module8-cases-v2.json` and `module8-cases-v2-seed20261223.sha256.json`: A fresh bank (seed `20261223`, eleven new domains, 700 cases). It shares no record line, value or field label with bank 1 and was frozen before its first inference. Bank 1 is kept unchanged as the regression.
+
 Subsequent ITEM 2 (post-`b1bc44e` wall-clock), ITEM 3 (integrated regression across runtimes), and ITEM 4 (offline/PG/app) sanitized receipts are added in this same directory.
 
 ## Fresh-clone reproduction
@@ -26,14 +32,20 @@ Subsequent ITEM 2 (post-`b1bc44e` wall-clock), ITEM 3 (integrated regression acr
    ```sh
    node scripts/research/frontagent-runtimes/module8-independent.mjs generate \
      --seed 20261222 --per-category 100 --deterministic --out /tmp/module8-cases-v1.json
+   node scripts/research/frontagent-runtimes/module8-independent.mjs generate \
+     --seed 20261223 --per-category 100 --deterministic --bank 2 --out /tmp/module8-cases-v2.json
    ```
-   Confirm `casesSha256` matches `module8-cases-v1-seed20261222.sha256.json`.
-5. Re-score preserved live outputs offline:
+   Confirm `casesSha256` matches `module8-cases-v1-seed20261222.sha256.json` and `module8-cases-v2-seed20261223.sha256.json`.
+5. Re-score preserved live outputs offline, and re-run the denials without a model:
    ```sh
    node scripts/research/frontagent-runtimes/module8-independent.mjs score \
      --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json \
      --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl
+   node scripts/research/frontagent-runtimes/module8-independent.mjs run \
+     --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json \
+     --denials --fixture --per-category 1 --limit 7 --out /tmp/module8-denials-fixture.jsonl
    ```
+   The second command writes the receipt to `<out>.denials.json` and fails if any denial is not refused with its intended status.
 6. Re-run live Docker Qwen benchmark serially at 4K context:
    ```sh
    FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=/path/to/media \

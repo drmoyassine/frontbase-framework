@@ -85,7 +85,12 @@
     "caseBank": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261222 --per-category 100 --deterministic --out /tmp/module8-cases-v1.json",
     "rescoreV2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
     "liveRunV2": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --out /tmp/module8-checked-v2.jsonl",
-    "liveControl": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-unchecked-v1.jsonl"
+    "liveControl": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-unchecked-v1.jsonl",
+    "denialsReceipt": "node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --fixture --per-category 1 --limit 7 --out /tmp/module8-denials-fixture.jsonl   # no model; writes the receipt to <out>.denials.json; each denial must return its intended status",
+    "bank2Generate": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261223 --per-category 100 --deterministic --bank 2 --out /tmp/module8-cases-v2.json",
+    "rescoreV2Stored20261223": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
+    "liveRegressionAfterExactLineFix": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --resume --out /tmp/module8-v1-regression.jsonl",
+    "liveFreshBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --denials --resume --out /tmp/module8-v2-checked.jsonl"
   },
   "artifacts": {
     "module8-cases-v1.json": {
@@ -127,6 +132,23 @@
     "s2-stage3-pre-b1bc44e.json": {
       "bytes": 8648,
       "sha256": "e0edd1ad9a33bcb7276fbd2fc3786f52f0345ce42d77a35896d9ef9734aa6c6c"
+    },
+    "module8-denials-v1.json": {
+      "bytes": 3324,
+      "sha256": "58b0907ea69b8e005c1d039f321505fc92f9cf342f06360e63f5f1bb5c18fec0"
+    },
+    "module8-cases-v2.json": {
+      "bytes": 386687,
+      "sha256": "1e1117c36fa42ea1d261c9092492ee759335462a5feb37fb0df3816cbee1688e"
+    },
+    "module8-cases-v2-seed20261223.sha256.json": {
+      "bytes": 1475,
+      "sha256": "5da2751f74e38ee07b888213432775e07cfab7da9f3a95c9a7403c23545e8ff0"
+    },
+    "module8-checked-v2-rescore-20261223.json": {
+      "bytes": 14934,
+      "sha256": "80124fe8e39016ec7afed7a2718016e082b366cdef71b7cd05d0c3c0d5e906c4"
     }
-  }
+  },
+  "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference."
 }

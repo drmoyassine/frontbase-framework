@@ -81,6 +81,79 @@ const DOMAINS = [
     },
 ];
 
+// Bank 2: fresh material for qualification after the exact-line validator
+// changed. Ten new business-neutral domains, three labels and twenty values
+// each, with close distractors. None of it was used while that change was made.
+// Bank 1 stays byte-identical so its recorded digest and failures remain valid.
+const DOMAINS_V2 = [
+    {
+        name: 'orchard',
+        labels: ['Block', 'Row', 'Catchment'],
+        values: ['Harvest-11', 'Harvest-17', 'Harvest-31', 'Pip-04', 'Pip-09', 'Pip-14', 'Crater-2', 'Crater-8', 'Ladder-23', 'Ladder-27',
+            'Cider-46', 'Cider-64', 'Presser-3', 'Presser-9', 'Trug-52', 'Trug-57', 'Espalier-6', 'Espalier-9', 'Graft-71', 'Graft-77'],
+    },
+    {
+        name: 'harbor',
+        labels: ['Pier', 'Wharf', 'Anchorage'],
+        values: ['Bollard-5', 'Bollard-8', 'Crane-19', 'Crane-91', 'Dredger-2', 'Dredger-4', 'Fender-33', 'Fender-38', 'Gangway-7', 'Gangway-12',
+            'Hopper-16', 'Hopper-61', 'Mooring-24', 'Mooring-42', 'Pilot-58', 'Pilot-85', 'Slipway-3', 'Slipway-6', 'Tugboat-29', 'Tugboat-92'],
+    },
+    {
+        name: 'clinic',
+        labels: ['Ward', 'Theatre', 'Dispensary'],
+        values: ['Amina', 'Aminah', 'Bilal', 'Belal', 'Dalia', 'Daliah', 'Farid', 'Faried', 'Hana', 'Hanaa',
+            'Jamal', 'Kamal', 'Karim', 'Kareem', 'Lina', 'Lena', 'Marius', 'Mario', 'Nadia', 'Nadine'],
+    },
+    {
+        name: 'brewery',
+        labels: ['Kettle', 'Fermenter', 'Bright Tank'],
+        values: ['Lager-03', 'Lager-30', 'Stout-7', 'Stout-17', 'Porter-12', 'Porter-21', 'Ale-44', 'Ale-49', 'Gyle-5', 'Gyle-6',
+            'Hops-61', 'Hops-16', 'Mash-58', 'Mash-53', 'Yeast-2', 'Yeast-8', 'Cask-77', 'Cask-71', 'Wort-9', 'Wort-6'],
+    },
+    {
+        name: 'grid',
+        labels: ['Load', 'Reserve', 'Ceiling'],
+        values: ['3.2 kW', '3.7 kW', '5.1 kW', '5.4 kW', '6.8 kW', '6.9 kW', '8.3 kW', '8.8 kW', '9.5 kW', '9.9 kW',
+            '11.2 kW', '11.7 kW', '14.6 kW', '14.9 kW', '17.1 kW', '17.4 kW', '19.3 kW', '19.8 kW', '21.5 kW', '21.9 kW'],
+    },
+    {
+        name: 'timing',
+        labels: ['Offset', 'Reference', 'Jitter'],
+        values: ['7 ms', '17 ms', '23 ms', '32 ms', '38 ms', '45 ms', '54 ms', '61 ms', '68 ms', '73 ms',
+            '86 ms', '95 ms', '104 ms', '140 ms', '203 ms', '230 ms', '311 ms', '317 ms', '425 ms', '452 ms'],
+    },
+    {
+        name: 'studio',
+        labels: ['Set', 'Stage', 'Green Room'],
+        values: ['Amber Hall', 'Amber Hill', 'Birch Loft', 'Birch Lobby', 'Cinder Row', 'Cinder Roof', 'Dune Alcove', 'Dune Archive', 'Ember Bay', 'Ember Bow',
+            'Flint Court', 'Flint Quay', 'Garnet Walk', 'Garnet Wall', 'Hazel Pier', 'Hazel Peer', 'Ivory Gate', 'Ivory Gait', 'Juniper Hut', 'Juniper Jet'],
+    },
+    {
+        name: 'relay',
+        labels: ['Leg-A', 'Leg-B', 'Spur'],
+        values: ['Rider-01', 'Rider-10', 'Runner-2', 'Runner-3', 'Strider-14', 'Strider-41', 'Walker-7', 'Walker-9', 'Carrier-25', 'Carrier-52',
+            'Mapper-6', 'Mapper-8', 'Scout-63', 'Scout-36', 'Anchor-5', 'Anchor-8', 'Float-19', 'Float-91', 'Swing-4', 'Swing-7'],
+    },
+    {
+        name: 'tasting',
+        labels: ['Cup', 'Flight', 'Reserve'],
+        values: ['Note-4A', 'Note-4B', 'Note-9A', 'Note-9B', 'Blend-17', 'Blend-71', 'Slurp-03', 'Slurp-30', 'Pour-8', 'Pour-6',
+            'Aroma-52', 'Aroma-25', 'Finish-13', 'Finish-31', 'Sip-46', 'Sip-64', 'Swirl-9', 'Swirl-6', 'Sample-20', 'Sample-2'],
+    },
+    {
+        name: 'lodge',
+        labels: ['Chalet', 'Bunkhouse', 'Lobby'],
+        values: ['Pine-105', 'Pine-150', 'Birch-28', 'Birch-82', 'Fir-39', 'Fir-93', 'Spruce-114', 'Spruce-141', 'Aspen-67', 'Aspen-76',
+            'Rowan-33', 'Rowan-44', 'Larch-58', 'Larch-85', 'Cedar-12', 'Cedar-21', 'Hemlock-48', 'Hemlock-84', 'Oak-97', 'Oak-79'],
+    },
+    {
+        name: 'observatory',
+        labels: ['Dome', 'Vault-Rack', 'Control Deck'],
+        values: ['Quasar-08', 'Quasar-80', 'Nebula-15', 'Nebula-51', 'Pulsar-26', 'Pulsar-62', 'Comet-47', 'Comet-74', 'Orbit-19', 'Orbit-91',
+            'Zenith-33', 'Zenith-44', 'Apex-56', 'Apex-65', 'Halo-12', 'Halo-21', 'Corona-98', 'Corona-89', 'Ember-40', 'Ember-04'],
+    },
+];
+
 // Deterministic PRNG (Mulberry32) so generation is fully reproducible.
 function mulberry32(seed) {
     let a = seed >>> 0;
@@ -142,7 +215,9 @@ function canonicalBankDigest({ version, seed, perCategory, cases, denials }) {
     return sha256(JSON.stringify({ version, seed, perCategory, cases, denials }));
 }
 
-function generateBank({ seed = 20261222, perCategory = 100, deterministic = false } = {}) {
+function generateBank({ seed = 20261222, perCategory = 100, deterministic = false, bank = 1 } = {}) {
+    assert(bank === 1 || bank === 2, 'Unknown bank: ' + bank);
+    const domains = bank === 2 ? DOMAINS_V2 : DOMAINS;
     const rng = mulberry32(seed);
     const categories = [
         { name: 'single_fixed', size: 1, policy: 'fixed', equal: false, limit: 1 },
@@ -158,7 +233,7 @@ function generateBank({ seed = 20261222, perCategory = 100, deterministic = fals
     let globalIdx = 0;
     for (const cat of categories) {
         for (let i = 0; i < perCategory; i++) {
-            const domain = DOMAINS[(i + globalIdx) % DOMAINS.length];
+            const domain = domains[(i + globalIdx) % domains.length];
             const policy = cat.policy === 'mixed'
                 ? (i % 2 === 0 ? 'pause-on-difference' : 'finish-on-agreement')
                 : cat.policy;
@@ -219,13 +294,16 @@ function generateBank({ seed = 20261222, perCategory = 100, deterministic = fals
         { id: 'deny-bad-model', reason: 'unauthorized_model', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, badModel: true },
         { id: 'deny-nonfield-label', reason: 'malformed_label', text: '123Bad: Northgate\nDepot: Southport', fields: ['123Bad'], reviewers: 1 },
         { id: 'deny-mixed-blank-valid', reason: 'blank_then_valid', text: 'Hub: \nHub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1 },
+        // Sent by an owner with no published supervisor; the run receipt reports it as deny-other-owner-without-supervisor.
         { id: 'deny-other-owner', reason: 'cross_owner', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, otherOwner: true },
         { id: 'deny-bad-tag', reason: 'invalid_routing_tag', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, badTag: true },
     ];
-    const casesSha256 = canonicalBankDigest({ version: 1, seed, perCategory, cases, denials });
+    // The vocabulary is part of a frozen bank: bank 2 records its digest.
+    const extra = bank === 2 ? { domainsSha256: sha256(JSON.stringify(domains)) } : {};
+    const casesSha256 = canonicalBankDigest({ version: bank, seed, perCategory, cases, denials });
     const meta = deterministic
-        ? { version: 1, seed, perCategory, casesSha256 }
-        : { version: 1, seed, perCategory, casesSha256, createdAt: new Date().toISOString() };
+        ? { version: bank, seed, perCategory, casesSha256, ...extra }
+        : { version: bank, seed, perCategory, casesSha256, createdAt: new Date().toISOString(), ...extra };
     return { meta, cases, denials };
 }
 
@@ -234,7 +312,11 @@ function classifySingleOutput(raw, delivered, gold, label, distractors, text, ch
     const lines = text.split(/\r?\n/).map(l => l.trim());
     const exactLine = `${label}: ${gold}`;
     const rawExactValue = rawTrim === gold;
-    const rawExactLine = rawTrim === exactLine && lines.includes(exactLine);
+    // A copy of the assigned original line in any spacing the field picker
+    // accepts. Written independently of the production parser on purpose.
+    const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const assignedLine = new RegExp('^' + escape(label) + '\\s*:\\s*' + escape(gold) + '$');
+    const rawExactLine = lines.includes(rawTrim) && (rawTrim === exactLine || assignedLine.test(rawTrim));
     const competing = distractors.filter(v => v !== gold);
     const rawHasCompeting = competing.some(v => rawTrim.includes(v));
     const deliveredTrim = delivered == null ? null : delivered.trim();
@@ -362,11 +444,12 @@ if (cmd === 'generate') {
     const perCategory = Number(flag('--per-category') ?? 100);
     const seed = Number(flag('--seed') ?? 20261222);
     const deterministic = has('--deterministic');
-    const bank = generateBank({ seed, perCategory, deterministic });
+    const bankVersion = Number(flag('--bank') ?? 1);
+    const bank = generateBank({ seed, perCategory, deterministic, bank: bankVersion });
     mkdirSync(dirname(outPath), { recursive: true });
     const serialized = JSON.stringify(bank, null, 2);
     writeFileSync(outPath, serialized);
-    console.log(JSON.stringify({ outPath, sha256: sha256(serialized), casesSha256: bank.meta.casesSha256, cases: bank.cases.length, denials: bank.denials.length, seed, perCategory, deterministic }));
+    console.log(JSON.stringify({ outPath, bank: bankVersion, sha256: sha256(serialized), casesSha256: bank.meta.casesSha256, domainsSha256: bank.meta.domainsSha256, cases: bank.cases.length, denials: bank.denials.length, seed, perCategory, deterministic }));
 } else if (cmd === 'score') {
     const casesPath = resolve(flag('--cases'));
     const resultsPath = resolve(flag('--results'));
@@ -473,11 +556,12 @@ if (cmd === 'generate') {
             if (!r.ok) throw Error(args[0] + ': ' + r.status + ' ' + (await r.text()).slice(0, 120));
             return r.status === 204 ? null : r.json();
         }
-        await ok(API + 'profile', {
+        const supervisor = {
             name: 'Supervisor', systemPrompt: 'PRIVATE', tools: ['pages_list', 'pages_update'], skills: [],
             loop: { mode: 'tools', handoff: 'ask', fallbackModels: [{ source: 'binding:local-edge', model: MODEL }], browserThreads: 4, turnBudgetMs: 25000 },
             generation: { temperature: 0, topP: null, maxOutputTokens: 48 }, context: { saveChats: true, budget: 4096 },
-        }, 'PUT');
+        };
+        await ok(API + 'profile', supervisor, 'PUT');
         const tag = (await ok(API + 'profile', null, 'GET')).routingTag;
         const send = (cmdBody, cookie = login, routing = tag) => request(API + 'chat', { hybrid: 'schedule', ...cmdBody }, 'POST', cookie, { 'x-frontbase-routing-tag': routing });
         const sendOk = async cmdBody => {
@@ -508,9 +592,27 @@ if (cmd === 'generate') {
         if (runDenials) {
             let denied = 0, denialErrors = 0;
             const before = sends;
+            const records = [];
+            // Bank ids are pinned by meta.casesSha256, so keep them. Report the
+            // cross-owner case by what it proves here: its sender owns no published
+            // supervisor, so the grant check refuses it before any owner comparison.
+            const reportedId = { 'deny-other-owner': 'deny-other-owner-without-supervisor' };
+            // Kept outside the bank so the pinned casesSha256 is unchanged.
+            // Each denial must be refused on its own intended path, not by an
+            // unrelated schema error. Reviewer references carry only id and
+            // revision: the strict reviewer schema rejects any other key first.
+            const expectedStatus = {
+                'deny-missing-field': 400, 'deny-blank-field': 400, 'deny-dup-exact': 400, 'deny-dup-case': 400,
+                'deny-wrong-count': 400, 'deny-unknown-label': 400, 'deny-dup-reviewer': 403, 'deny-stale-revision': 403,
+                'deny-extra-tool': 400, 'deny-bad-policy': 400, 'deny-empty-text': 400, 'deny-bad-model': 403,
+                'deny-nonfield-label': 400, 'deny-mixed-blank-valid': 400, 'deny-other-owner': 403, 'deny-bad-tag': 403,
+            };
+            const only = ({ id, revision }) => ({ id, revision });
             for (const d of bank.denials) {
                 const status = await sendOk({ action: 'status' });
-                const refs = d.reviewers === 1 ? [revA] : d.dupReviewer ? [revA, revA] : d.staleRevision ? [revA, { ...revB, revision: 999 }] : d.injectTools ? [revA, { ...revB, tools: ['pages_list'] }] : [revA, revB];
+                const refs = d.reviewers === 1 ? [only(revA)] : d.dupReviewer ? [only(revA), only(revA)]
+                    : d.staleRevision ? [only(revA), { ...only(revB), revision: 999 }]
+                    : d.injectTools ? [only(revA), { ...only(revB), tools: ['pages_list'] }] : [only(revA), only(revB)];
                 const plan = {
                     model: d.badModel ? 'other-model' : MODEL,
                     text: d.text,
@@ -523,12 +625,53 @@ if (cmd === 'generate') {
                     fields: d.fields,
                 };
                 const r = await send({ action: 'approve', after: status.after, plan }, d.otherOwner ? other : login, d.badTag ? 'bad-tag' : tag);
-                if ([400, 403, 409].includes(r.status)) denied++;
-                else { denialErrors++; console.error('DENIAL_FAIL', d.id, r.status); }
+                const expected = expectedStatus[d.id];
+                if (r.status === expected) denied++;
+                else { denialErrors++; console.error('DENIAL_FAIL', d.id, 'status', r.status, 'expected', expected); }
+                records.push({ id: d.id, reportedId: reportedId[d.id] ?? d.id, reason: d.reason, expectedStatus: expected, status: r.status });
             }
             assert.equal(sends, before, 'denials must never dispatch to model');
-            console.log(JSON.stringify({ phase: 'denials', total: bank.denials.length, denied, denialErrors, dispatched: sends - before }));
+            const summary = { phase: 'denials', total: bank.denials.length, denied, denialErrors, dispatched: sends - before };
+            console.log(JSON.stringify(summary));
+            // Persist the receipt beside --out. Statuses and ids only: no cookie,
+            // routing tag, account or path leaves the process.
+            const sidecar = outPath + '.denials.json';
+            const receipt = extra => writeFileSync(sidecar, JSON.stringify({
+                schemaVersion: 1, ...summary, mode, checked, casesSha, bankDenials: bank.denials.length,
+                measuredOn: { platform: process.platform, node: process.version, hostCpus: availableParallelism(), cpuModel: cpus()[0]?.model },
+                records, ...extra,
+            }, null, 2) + '\n');
+            receipt({});
             assert.equal(denialErrors, 0);
+            // Cross-owner control for the renamed case. With its own published
+            // supervisor and routing tag, the other owner may approve a schedule of
+            // its own, yet can neither see nor change the first owner's schedule.
+            const control = await (async () => {
+                await ok(API + 'profile', supervisor, 'PUT', other);
+                const otherTag = (await ok(API + 'profile', null, 'GET', other)).routingTag;
+                const asOther = (cmdBody, routing = otherTag) => request(API + 'chat', { hybrid: 'schedule', ...cmdBody }, 'POST', other, { 'x-frontbase-routing-tag': routing });
+                const validPlan = { model: MODEL, text: 'Hub: Northgate\nDepot: Southport', first: time + 60000, timeZone: 'UTC', intervalMinutes: 15, limit: 1, policy: 'fixed', reviewers: [{ id: revA.id, revision: revA.revision }], fields: ['Hub'] };
+                const first = (await sendOk({ action: 'approve', after: (await sendOk({ action: 'status' })).after, plan: validPlan })).schedule;
+                const view = await asOther({ action: 'status' });
+                assert.deepEqual(view.status === 200 ? await view.json() : null, { after: null, schedule: null }, 'the other owner cannot see the first schedule');
+                const change = await asOther({ action: 'pause', version: first.version });
+                assert([403, 409].includes(change.status), 'the other owner cannot change the first schedule');
+                const own = await asOther({ action: 'approve', after: null, plan: validPlan });
+                assert.equal(own.status, 200, 'the equipped other owner approves its own schedule');
+                assert.equal((await own.json()).schedule.state, 'ready');
+                const mine = await sendOk({ action: 'status' });
+                assert.equal(mine.after, first.version); assert.equal(mine.schedule.state, 'ready');
+                for (const call of [cmdBody => send(cmdBody), cmdBody => asOther(cmdBody)]) {
+                    const cancelled = await call({ action: 'cancel', version: (await (await call({ action: 'status' })).json()).after });
+                    assert.equal(cancelled.status, 200);
+                    const cleared = await call({ action: 'clear', version: (await cancelled.json()).schedule.version });
+                    assert.equal(cleared.status, 200); assert.equal((await cleared.json()).schedule, null);
+                }
+                return { otherSeesFirst: false, otherChangeFirst: change.status, otherApproveOwn: own.status, firstUnchanged: true, dispatched: sends - before };
+            })();
+            assert.equal(sends, before, 'the control must never dispatch to model');
+            receipt({ control });
+            console.log(JSON.stringify({ phase: 'denials-sidecar', path: sidecar, sha256: sha256(readFileSync(sidecar, 'utf8')) }));
         }
 
         for (let i = 0; i < pending.length; i++) {

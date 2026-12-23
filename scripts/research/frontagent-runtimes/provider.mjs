@@ -24,7 +24,9 @@ export async function open(target){
     const hash=createHash('sha256');
     for await(const chunk of createReadStream(file))hash.update(chunk);
     assert.equal(hash.digest('hex'),'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517');
-    const image=docker('image','inspect','frontbase-frontagent:local','--format','{{.Id}}');
+    // The entrypoint is overridden below, so only the pinned llama.cpp base matters.
+    // FRONTAGENT_IMAGE lets a qualification name the image it actually verified.
+    const image=docker('image','inspect',process.env.FRONTAGENT_IMAGE||'frontbase-frontagent:local','--format','{{.Id}}');
     console.log('Local image',image);
     // Optional test-only comparison. Do not change the default server command.
     const cap=process.env.FRONTAGENT_F5_CACHE_MIB;
