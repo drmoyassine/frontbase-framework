@@ -18,24 +18,29 @@ Next executable commands and active experiments are in [Current state](#current-
 
 ## Environment (measured 23 December 2026)
 
-- Windows 11 Home, Intel Core i7-1165G7, 8 logical CPUs, 15.8 GiB RAM. Free memory was 5.0–5.2 GiB at the start of the session and fell to **2.1–2.7 GiB** by the afternoon while unrelated desktop applications ran. At least 2 GiB must stay free, so late in the day only a few hundred MiB were available for this work.
-- Every heavy command runs through a private serial runner (`%LOCALAPPDATA%/frontagent-release/tools/serial-run.mjs`) that holds a machine-wide lock, waits until the floor plus the step's expected peak is free, aborts a step within about two seconds if free RAM falls below 2,150 MiB, and writes full logs outside Git. Free RAM is sampled once a minute into `results/host-ram.log`.
+- **Memory floor: 768 MiB free, by owner instruction.** The brief asked for at least 2 GiB free. Late on 23 December 2026 the owner said “keep going, allow lower memory” after the host had fallen to 1.6–1.9 GiB free with none of this work running. Every step now keeps 768 MiB free and is killed within about two seconds below 868 MiB. The earlier 2 GiB threshold remains recorded below for the results measured under it.
+- Every heavy command runs through a private serial runner (`%LOCALAPPDATA%/frontagent-release/tools/serial-run.mjs`) that holds a machine-wide lock, waits until the floor plus the step's expected peak is free, aborts a step within about two seconds if free RAM falls below the floor plus 100 MiB, and writes full logs outside Git. Free RAM is sampled once a minute into `results/host-ram.log`.
+- Windows 11 Home, Intel Core i7-1165G7, 8 logical CPUs, 15.8 GiB RAM. Free memory was 5.0–5.2 GiB at the start of the session and fell to **1.6–2.7 GiB** by the afternoon while unrelated desktop applications ran (page file about 10 GiB allocated, under 0.5 GiB in use). Under the original 2 GiB rule only a few hundred MiB were available for this work.
 - Node `v26.7.0`, pnpm `10.15.1`, Deno `2.9.7`. CI uses Node 22 and no Node version manager is installed here, so local and CI results are recorded separately.
 - Docker Desktop `26.1.4` with the WSL 2 engine. **Another session keeps a Supabase stack (`studygram-phase-b-staging`) running in the same engine; those containers were never touched and Docker is never pruned globally.**
 - Chrome: `%ProgramFiles%/Google/Chrome/Application/chrome.exe`.
 - Private scratch root, outside Git and outside the checkout: `%LOCALAPPDATA%/frontagent-release/` (`tools/`, `logs/`, `results/`, `banks/`). Credentials, authenticator secrets and cookies stay there and are never committed.
 
-### Memory a step needs above the floor
+### Memory a step needs
+
+Free RAM needed to start is the 768 MiB floor plus the step's expected peak plus a margin of at least 450 MiB.
 
 | Step | Expected peak | Free RAM needed to start |
 | --- | --- | --- |
-| Agent package build, type check, most fixtures | 0.3–0.5 GiB | about 2.5–2.7 GiB |
-| Console test suites | 0.6–0.7 GiB | about 2.8–2.9 GiB |
-| Backend suite, workspace type check | 0.9–1.1 GiB | about 3.1–3.2 GiB |
-| Console Vite build (heap bounded to 1,536 MiB) | 1.75 GiB | about 3.95 GiB |
-| Workspace build, host smoke | 1.8 GiB | about 4.0 GiB |
-| Docker image build (builder capped at 2 GiB) | 2.0 GiB | about 4.35 GiB |
-| Browser harness start requirement | — | 3.65 GiB (Nano, Mini), 3.9 GiB (Vision), 4.19 GiB (Qwen) |
+| Agent package build, type check, most fixtures | 0.3–0.5 GiB | about 1.2–1.4 GiB |
+| Console test suites | 0.6–0.7 GiB | about 1.6 GiB |
+| Backend suite, workspace type check | 0.9–1.1 GiB | about 2.0 GiB |
+| Console Vite build (heap bounded to 1,536 MiB) | 1.75 GiB | about 2.7 GiB |
+| Workspace build, host smoke | 1.8 GiB | about 2.7 GiB |
+| Docker image build (builder capped at 2 GiB) | 2.0 GiB | about 3.1 GiB |
+| Browser harness (`scripts/test-offline-workspace.mjs`) | — | 3.65 GiB (Nano, Mini), 3.9 GiB (Vision), 4.19 GiB (Qwen): the script refuses to start below this and stops itself under 2.23 GiB |
+
+Several repository scripts carry their own guards written for the original 2 GiB rule (the live benchmark stops below 2,048 MiB; several Docker fixtures below 2,250 MiB). Where one of those has to run under the lower floor, it needs an explicit, recorded override; its default stays unchanged.
 
 ### Model media (verified, no download needed)
 
