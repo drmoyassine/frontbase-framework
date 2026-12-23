@@ -66,6 +66,39 @@ Sample misses: dropped unit (`"41"` vs `"41 ms"`, `"47"` vs `"47 ms"`), echoed l
 - **Linux 4-vCPU adaptation** ([provider.mjs](../../scripts/research/frontagent-runtimes/provider.mjs)):
   - Clamped Docker `--cpus`/default threads to `Math.min(6, availableParallelism())` and guarded optional cgroup PSI read.
 
+## 2. Real elapsed time on Docker Compose
+
+Isolated disposable Compose project `frontagent-s2-clock` (`http://127.0.0.1:44513`, fresh volumes, random credentials, `FRONTAGENT_THREADS=4` on 4 vCPUs, `FRONTAGENT_CONTEXT=4096`, `FRONTBASE_POSTGRES_REPLICAS=1`, `FRONTBASE_AGENT_REPLICAS=1`, `FRONTBASE_GARAGE_REPLICAS=0`, `FRONTBASE_REDIS_REPLICAS=0`), tested against candidate `bb063ae` with zero time advancement, zero manual tick calls, and real 15-minute production cadence.
+
+- **Images tested:**
+  - `frontbase-cms:local` · `sha256:8ecc0226f7303d2fc315574f3b8eb681e8287c3dcf80b3ea8cd62f90bb6577a9`
+  - `frontbase-frontagent:local` · `sha256:246e74b1e51959b692d01627fadcfd8c3c66d8b7bd399ee962ae52f28d8508b8`
+  - `public.ecr.aws/supabase/postgres:15.20.0.006` · `sha256:cb0222fca06b507ddc36f1a40bb80696a24bd5aa674adf69c94b91ac2e755b8b`
+- **Live `llama-server` command:** `/app/llama-server --model /models/Qwen3.5-0.8B-Q4_K_M.gguf --alias qwen3.5-0.8b --host 0.0.0.0 --port 8080 --threads 4 --ctx-size 4096 --cache-ram 128 --parallel 1 --n-gpu-layers 0 --jinja`
+- **Container memory (`--cache-ram 128`):** `frontagent` cgroup `memory.current` remained flat at **`476,168,192` B (454 MiB)** before Stage 3 → **`476,303,360` B (454 MiB)** after Stage 3 (`+132 KiB`).
+- **Docker source & MFA:** `binding:local-edge` (`qwen3.5-0.8b`) advertised `schedules: true`. Admin APIs enforced real TOTP MFA enrollment; anonymous schedule calls returned `401`. All accounts used disposable synthetic identities and RFC 6238 TOTP kept in memory only.
+
+| Exercise | Schedule & due (UTC) | Observed claim / event (UTC) | Drift | Result & DB check |
+| --- | --- | --- | ---: | --- |
+| **Owner A** (fixed 3-slot, `Asia/Kuwait`, clients closed) | Slot 1 `04:20:02.055Z` | `claimed 1` `04:20:10.649Z` → `differed · ready` `04:20:12.310Z` | +8.6s | `used: 1`, `["Kuwait","Hawalli"]` |
+| **Owner A** (after `frontbase` stop `04:27:02Z`–`04:33:17Z`) | Slot 2 `04:35:02.055Z` | `claimed 2` `04:35:06.167Z` → `differed · ready` `04:35:07.568Z` | +4.1s | Real interval **14m55.5s**; `used: 2`, `["Kuwait","Hawalli"]` |
+| **Owner A** (slot 3, final) | Slot 3 `04:50:02.055Z` | `claimed 3` `04:50:14.668Z` → `differed · completed` `04:50:15.802Z` | +12.6s | Real interval **15m08.5s** (total **30m04.0s**); `used: 3`, `state: completed`, `hasText: false`, `["Kuwait","Hawalli"]` |
+| **Owner B** (paused across full 5-min window, resumed) | Slot 1 `04:20:32.055Z` (grace end `04:25:32.055Z`); Slot 2 `04:35:32.055Z` | `skipped 1 missed` `04:25:34.611Z`; `resumed` `04:26:02.290Z`; `claimed 1` `04:35:37.703Z` → `answered · ready` `04:35:38.464Z` | +2.6s / +5.6s | `used: 1`, `["Muscat"]`, fixed `expires: 04:40:32.055Z`, `next: 04:50:32.055Z` (see bug below; expired `04:50:45.968Z`, `hasText: false`, `reviews: []`) |
+| **Owner D** (`frontbase` stopped across slot 1 + grace) | Slot 1 `04:27:47.055Z` (grace end `04:32:47.055Z`); Slot 2 `04:42:47.055Z` | `skipped 1 missed` `04:33:20.542Z` (no catch-up burst, `used: 0`); `claimed 1` `04:42:55.757Z` → `answered · ready` `04:42:56.433Z` | +3.4s / +8.7s | `used: 1`, `["Doha"]`, fixed `expires: 04:47:47.055Z`, `next: 04:57:47.055Z` (see bug below) |
+| **C1** (`finish-on-agreement`, equal) | `04:19:02Z` | `claimed 1` `04:19:08.538Z` → `matched · completed` `04:19:10.284Z` | +6.5s | `used: 1`, `["Amman","Amman"]`, cleared (`schedule: null`) |
+| **C2** (`pause-on-difference`, unequal) | `04:21:22Z` | `claimed 1` `04:21:27.883Z` → `differed · paused` `04:21:29.568Z` | +5.7s | `used: 1`, `["Manama","Riffa"]`, cancelled & cleared |
+| **C3** (`pause-on-difference`, equal) | `04:22:42Z` | `claimed 1` `04:22:45.234Z` → `matched · ready` `04:22:46.806Z` | +2.7s | `used: 1`, `["Riyadh","Riyadh"]`, stayed `ready`, cancelled & cleared |
+| **C4** (`finish-on-agreement`, unequal) | `04:24:02Z` | `claimed 1` `04:24:17.581Z` → `differed · ready` `04:24:19.022Z` | +14.7s | `used: 1`, `["Cairo","Giza"]`, stayed `ready`, cancelled & cleared |
+| **C5 & auth denials** | Immediate | Duplicate-case label (`Region`/`region`) `409`; cross-owner pause `409`; stale resume `409`; anonymous `401` | — | Zero model dispatches |
+| **Owner E** (reviewer revision change + clear) | Future slot | Published new revision of reviewer → `status` returned `revoked`, `reviews: []`, DB `hasText: false` → `clear` returned `schedule: null` | — | DB `state: cleared`, `events: []`, `reviews: []`, `hasText: false` |
+| **Owner G** (password rotation revocation) | Due `04:46:06.839Z` | Password rotated `04:45:31.817Z` → old session `401`; host timer `revoked` at `04:46:12.712Z` | +5.9s | `used: 0` (0 dispatches), `hasText: false`, sentinel absent in DB |
+
+- **Real defect found during §2 wall-clock run (fixed in `b1bc44e`):**
+  - On `bb063ae`, when a missed slot was skipped and the next runnable slot executed with `used < limit`, `s.next` moved past `s.expires` (`B`: `expires 04:40:32Z`, `next 04:50:32Z`; `D`: `expires 04:47:47Z`, `next 04:57:47Z`).
+  - Because `processKey` in [workspace-schedule.ts](../../packages/backend/src/api/routes/workspace-schedule.ts) returned early on `s.state !== 'running' && time < s.next`, the background timer did not reconcile or erase `text` at `s.expires`: Owner B stayed `ready` (`hasText: true`) until `04:50:45.968Z` (**10m14s late**), and Owner D stayed `ready` (`hasText: true`) at `04:50:55.373Z` (**3m08s past `expires`**).
+  - **Repair (`b1bc44e`):** Added regression test in [review-schedules.mjs](../../packages/backend/test/review-schedules.mjs) (TDD RED confirmed `'ready' !== 'expired'`), added `&& time < s.expires` to the `processKey` guard in `workspace-schedule.ts`, rebuilt workspace serially, and confirmed GREEN on `review-schedules.mjs fixture` (both SQLite and PostgreSQL 15), `pnpm -r check`, `smoke:host`, `scripts/quality/package-sizes.mjs` (11/11), and byte-identical `examples/cf-full/api/cms.mjs === dist/vercel.mjs`.
+- **Cleanup:** `docker compose -p frontagent-s2-clock ... down -v` removed all containers, volumes, and networks (`docker ps -a` empty). Redacted scripts and logs remain outside Git under `/home/antigravity/frontagent-assets/s2-stack/`.
+
 ## 3. Integrated regression (local)
 
 - `pnpm --filter @frontbase/agent test`: PASS
@@ -109,7 +142,7 @@ Receipt directory: `/tmp/fb-proof-S7ydRv5k` (`@frontbase-framework/*@0.6.0`).
 
 ## Remaining open / external / blocked items
 
-- **§2 Real elapsed wall-clock Docker Compose schedule test** (15-min real intervals, restart between slots, miss/resume): not executed in wall-clock mode here (deterministic multi-process clock tests passed).
+- **§2 Post-fix live re-verification note:** the `b1bc44e` expiry-before-`next` fix is verified on SQLite and PostgreSQL 15 via TDD regression tests; `frontbase-cms:local` and a fresh Docker Compose re-run were not repeated after `b1bc44e`. (Also `in-flight cancel` and `restart after durable claim` were verified deterministically in `review-schedules.mjs` rather than mid-second in wall-clock Compose.)
 - **§3 Live multi-profile browser (`Nano`/`Mini`/`Vision`/`Qwen`) & remote Workers AI (`FRONTAGENT_AI_CONFIG`)**: remote Cloudflare Workers AI credentials not provided; live browser matrix not executed in this turn (all 8 pinned assets downloaded and verified locally under `/home/antigravity/frontagent-assets/`).
 - **§4 Two-device real IdP & physical mobile storage eviction tests**: deferred/external.
 - **§5 Git push, Draft PR, merge, and production rollouts (Study in USA, Frontbase Cloud, VPS)**: held pending explicit owner authorization.
