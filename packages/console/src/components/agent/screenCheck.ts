@@ -15,7 +15,8 @@ type Manager={registerTool:(tool:{
     execute:(args:Record<string,unknown>,options?:RequestOptions)=>Promise<Result>;
 }, options:{signal:AbortSignal})=>Promise<void>};
 
-const toolOutputKeys=new Map<string,string>();
+// The result key follows from the tool name, so no action can report another action's outcome.
+const resultKeyFor=(toolName:string)=>toolName.slice('frontbase_show_'.length)+'Open';
 
 // Keep the two registration shapes at the transport boundary. Never expose
 // selectors, content, credentials, screenshots or the workspace tool registry.
@@ -23,12 +24,10 @@ export function pageTools():PageTools|undefined{
     const manager=(window as Window & {toolManager?:Manager}).toolManager;
     if(manager?.registerTool)return {
         registerTool({name,execute,...properties},options){
-            const resultKey=name==='frontbase_show_tools'?'toolsOpen':toolOutputKeys.get(name);
-            const fields=name==='frontbase_screen_check'
-                ? {screen:{type:'string'},width:{type:'integer'},height:{type:'integer'},horizontalOverflow:{type:'boolean'}}
-                : resultKey
-                    ? {[resultKey]:{type:'boolean'}}
-                    : {open:{type:'boolean'}};
+            const resultKey=name.startsWith('frontbase_show_')?resultKeyFor(name):undefined;
+            if(name!=='frontbase_screen_check'&&!resultKey)throw Error('Unknown screen tool.');
+            const fields=resultKey?{[resultKey]:{type:'boolean'}}
+                : {screen:{type:'string'},width:{type:'integer'},height:{type:'integer'},horizontalOverflow:{type:'boolean'}};
             const outputSchema={type:'object',properties:fields,required:Object.keys(fields),additionalProperties:false};
             return manager.registerTool({name,naturalLanguageProperties:{...properties,outputSchema},
                 execute:async(args,opts)=>JSON.parse(await execute(args,opts))},options);
@@ -119,11 +118,12 @@ export function registerScreenCheck(api:PageTools|undefined,screen:string,readSc
                 approve:(sig)=>options.review!.approve(sig),
             }]
             : [];
-    // Validate unique IDs, tool names, and result keys up front.
+    // Validate unique IDs, tool names and targets up front. The result key must follow the tool name.
     const seenIds=new Set<string>(), seenTools=new Set<string>(), seenNodes=new Set<HTMLDetailsElement>();
     const resolvedDescriptors:{action:ScreenDisclosureAction;target:HTMLDetailsElement;summary:HTMLElement;body:Element|null}[]=[];
     for(const action of descriptors){
         if(!action.id || !VALID_TOOL_NAME.test(action.toolName) || !VALID_KEY.test(action.resultKey) ||
+            action.resultKey!==resultKeyFor(action.toolName) ||
             !action.label.trim() || seenIds.has(action.id) || seenTools.has(action.toolName))
             throw Error('Invalid or duplicate screen capability.');
         seenIds.add(action.id);
@@ -189,7 +189,6 @@ export function registerScreenCheck(api:PageTools|undefined,screen:string,readSc
         inputSchema,annotations:{readOnlyHint:true},execute:read}];
 
     for(const {action,target,summary,body} of resolvedDescriptors){
-        toolOutputKeys.set(action.toolName,action.resultKey);
         const execute:Execute=async(args,opts)=>{
             allow(args,opts?.signal,action.toolName);
             function current(){
@@ -243,8 +242,6 @@ export function registerScreenCheck(api:PageTools|undefined,screen:string,readSc
         registeredTools.push({name:action.toolName,description:action.description,inputSchema,annotations:{readOnlyHint:false},execute});
     }
 
-    const cleanupKeys=()=>{for(const h of handles)if(toolOutputKeys.get(h.toolName)===h.resultKey)toolOutputKeys.delete(h.toolName);};
-    signal.addEventListener('abort',cleanupKeys,{once:true});
     const reveal=handles.find(h=>h.toolName==='frontbase_show_tools')?.execute;
     const failure=()=>{if(!signal.aborted){revoke();options.registrationFailed?.();}};
     try{

@@ -40,12 +40,11 @@ function confirmReveal(dialog:HTMLDialogElement, signal:AbortSignal){
     });
 }
 
-export function ScreenCheck({toolsRef,skillsRef}:{toolsRef:RefObject<HTMLDetailsElement|null>;skillsRef?:RefObject<HTMLDetailsElement|null>}){
+export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|null>}){
     const owner=useContext(ScreenContext);
     const [error,setError]=useState('');
     const [external,setExternal]=useState(false);
     const [registering,wait]=useState(false);
-    const [pendingLabel,setPendingLabel]=useState('Tools');
     const panel=useRef<HTMLDivElement>(null);
     const dialog=useRef<HTMLDialogElement>(null);
     const active=useRef<ScreenSession|undefined>(undefined);
@@ -62,22 +61,13 @@ export function ScreenCheck({toolsRef,skillsRef}:{toolsRef:RefObject<HTMLDetails
             if(!root || !id || (web && !api))throw Error();
             const valid=()=>id===identity() && root.isConnected && !!root.closest('details')?.open &&
                 availableScreenElement(root);
-            const approve=(signal:AbortSignal,action:{id:string;label:string})=>{
-                setPendingLabel(action.label);
-                return dialog.current?confirmReveal(dialog.current,signal):Promise.resolve(false);
-            };
-            const actions=[
-                {
-                    id:'tools',toolName:'frontbase_show_tools',label:'Tools',resultKey:'toolsOpen',
-                    description:'Ask the user before opening the Tools section in this editor. No settings change.',
-                    target:()=>toolsRef.current,approve,
-                },
-                ...(skillsRef?[{
-                    id:'skills',toolName:'frontbase_show_skills',label:'Skills',resultKey:'skillsOpen',
-                    description:'Ask the user before opening the Skills section in this editor. No settings change.',
-                    target:()=>skillsRef.current,approve,
-                }]:[]),
-            ];
+            const approve=(signal:AbortSignal)=>dialog.current?confirmReveal(dialog.current,signal):Promise.resolve(false);
+            // Tools is the only approved action. Another one is a reviewed change, not a new label.
+            const actions=[{
+                id:'tools',toolName:'frontbase_show_tools',label:'Tools',resultKey:'toolsOpen',
+                description:'Ask the user before opening the Tools section in this editor. No settings change.',
+                target:()=>toolsRef.current,approve,
+            }];
             const next=registerScreenCheck(api,sectionName(),sectionName,{
                 valid,
                 actions,
@@ -104,7 +94,7 @@ export function ScreenCheck({toolsRef,skillsRef}:{toolsRef:RefObject<HTMLDetails
     }
     return <div ref={panel} className="space-y-2 rounded-md border p-3 text-xs">
         <p className="font-medium">Browser checks</p>
-        <p>For two minutes, share only this section name, window size and horizontal overflow. Opening an editor section needs your approval each time. Leaving this panel ends access.</p>
+        <p>For two minutes, share only this section name, window size and horizontal overflow. Opening Tools needs your approval each time. Leaving this panel ends access.</p>
         <div className="flex flex-wrap gap-2">
             {session || registering?<Button size="sm" type="button" variant="outline" onClick={()=>active.current?.abort()}>Stop browser checks</Button>:<>
                 <Button size="sm" type="button" variant="outline" onClick={e=>e.isTrusted && begin(false)}>Enable in Test</Button>
@@ -114,8 +104,8 @@ export function ScreenCheck({toolsRef,skillsRef}:{toolsRef:RefObject<HTMLDetails
         {session && <p role="status">{external?'Shared with browser agents and Test.':'Available only in Test.'}</p>}
         {error && <p role="alert">{error}</p>}
         <dialog ref={dialog} aria-label="Review browser action" className="max-w-sm space-y-3 rounded-lg border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/50">
-            <h4 className="font-semibold">Open the {pendingLabel} section?</h4>
-            <p>This request will expand {pendingLabel} in this editor. Tool access and saved settings will stay unchanged.</p>
+            <h4 className="font-semibold">Open the Tools section?</h4>
+            <p>This request will expand Tools in this editor. Tool access and saved settings will stay unchanged.</p>
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline">Decline</Button>
                 <Button type="button" value="reveal">Open once</Button>

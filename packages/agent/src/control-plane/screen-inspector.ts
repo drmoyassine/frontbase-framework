@@ -1,7 +1,8 @@
 /**
  * Pass this standalone function to an already trusted DevTools host's
  * evaluateHandle on the explicitly approved editor tab. Keep the handle in
- * the host. Only the approved zero-argument methods are agent capabilities.
+ * the host. Only the approved methods are agent capabilities; invokeAction
+ * accepts only a name pinned at connect time and only its own result key.
  * No target discovery, debugger connection, credentials or DOM access.
  */
 export async function connectScreenInspector(expectedUrl:string){
@@ -31,7 +32,7 @@ export async function connectScreenInspector(expectedUrl:string){
     const tools=await api.getTools();
     verify();
     function find(name:string){
-        const matches=tools.filter(t=>t.name===name && t.window===window && t.origin===location.origin);
+        const matches=tools.filter(t=>t && t.name===name && t.window===window && t.origin===location.origin);
         return matches.length===1?matches[0]:deny();
     }
     const read=find('frontbase_screen_check');
@@ -88,8 +89,10 @@ export async function connectScreenInspector(expectedUrl:string){
             if(!tool)deny();
             const data=await run(tool,args);
             const keys=Object.keys(data);
-            if(keys.length!==1 || data[keys[0]!]!==true)deny();
-            return data as Record<string,true>;
+            // The reported outcome must name this action and no other.
+            const expected=toolName.slice('frontbase_show_'.length)+'Open';
+            if(keys.length!==1 || keys[0]!==expected || data[expected]!==true)deny();
+            return {[expected]:true};
         },
         close,
     };
