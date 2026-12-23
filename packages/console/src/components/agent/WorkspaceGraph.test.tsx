@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { compileWorkspaceGraph, editWorkspaceStage, resolveWorkspaceBranch, workspaceGraph, workspaceLimits, type LoopSettings } from '@frontbase/agent/control-plane';
+import { compileWorkspaceGraph, editWorkspaceStage, graphPolicyError, resolveWorkspaceBranch, workspaceGraph, workspaceLimits, type LoopSettings } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor } from './WorkspaceLoopEditor';
 import { flowKey, flowReplay, type TestTrace } from './workspaceTestTrace';
+
+// One hosted source with one discovered model, so the lazy destination picker can add a target without a network.
+vi.mock('./workspaceModels',()=>({
+    sourceLabel:(s:{name:string})=>s.name,
+    useModelCatalog:()=>({catalog:{isError:false},queryKey:[],scope:'scope',preferred:null,
+        sources:[{id:'binding:local-edge',provider:'binding',name:'Local edge',kind:'LLM Provider'}]}),
+    useSourceModels:(active?:{model?:string})=>({availableModels:active?active.model?[active.model]:['beta']:[],discovered:{isError:false}}),
+}));
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 
@@ -41,6 +49,11 @@ it('rejects illegal cycles, duplicate steps, disconnected checks, invalid fields
     expect(()=>editWorkspaceStage({},'trigger',{turnBudgetMs:-1})).toThrow();
     expect(()=>editWorkspaceStage({},'action',{maxToolSteps:0})).toThrow();
     expect(()=>editWorkspaceStage({},'inference',{maxModelPasses:0})).toThrow();
+    // The graph gate rejects exactly the tool-call modes the server rejects.
+    expect(()=>editWorkspaceStage({},'inference',{toolCalling:'javascript' as never})).toThrow();
+    expect(()=>editWorkspaceStage({},'inference',{toolCalling:123 as never})).toThrow();
+    expect(graphPolicyError({toolCalling:'javascript' as never})).toBe('Choose automatic, native or text tool calls.');
+    for(const toolCalling of ['auto','native','text'] as const)expect(graphPolicyError({toolCalling})).toBe('');
 });
 
 const trace:TestTrace={message:'private',model:'private',prompt:'private',path:'Browser',outcome:'complete',
@@ -163,4 +176,135 @@ it('round-trips all 7 canonical stages and invalidates flowKey on every policy e
     expect((screen.getByDisplayValue('4') as HTMLInputElement).value).toBe('4');
     fireEvent.click(screen.getByRole('button',{name:/Run tool/}));
     expect((screen.getByLabelText(/If a read is still unavailable/) as HTMLSelectElement).value).toBe('explain');
+});
+
+it('hides the tool exception in both editors when the draft has no tools',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>({mode:'smart'});
+        return <WorkspaceLoopEditor loop={loop} toolCount={0} updateLoop={patch=>set({...loop,...patch})}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    fireEvent.change(screen.getByLabelText(/Edit step/),{target:{value:'choice'}});
+    expect(screen.getByLabelText('Route mode')).toBeTruthy();
+    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+    fireEvent.click(screen.getByText('Steps'));
+    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+});
+
+it('selects a node on Enter and hands focus to its controls',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>({mode:'smart',maxToolSteps:2});
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>set({...loop,...patch})}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    const step=()=> (screen.getByLabelText('Edit step') as HTMLSelectElement).value;
+    expect(step()).toBe('choice');
+    // Connectors are not tab stops (jsdom renders no connectors, so this pins the prop rather than proving it here).
+    expect(document.querySelectorAll('.react-flow__edge[tabindex]')).toHaveLength(0);
+    expect(document.querySelectorAll('.react-flow__node[tabindex]')).toHaveLength(7);
+    fireEvent.keyDown(screen.getByLabelText('Check & run'),{key:'Enter'});
+    expect(step()).toBe('action');
+    expect(document.activeElement).toBe(screen.getByRole('button',{name:'Available tools'}));
+    fireEvent.keyDown(screen.getByLabelText('Reply'),{key:' '});
+    expect(step()).toBe('reply');
+    expect(document.activeElement).toBe(screen.getByLabelText('Allow visual replies'));
+    // A pointer click still selects the node without moving focus into the panel.
+    fireEvent.pointerDown(screen.getByLabelText('Model'));
+    fireEvent.click(screen.getByLabelText('Model'));
+    expect(step()).toBe('inference');
+    expect(document.activeElement).toBe(document.body);
+});
+
+it('round-trips route mode, skills, reasoning, views and fallback targets between Visual loop and Steps',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    let latest:LoopSettings={mode:'smart',maxToolSteps:2};
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>(latest);
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>{latest={...loop,...patch};set(latest);}}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    change(/Edit step/,'choice');
+    change(/Route mode/,'tools');
+    change(/Edit step/,'retrieval');
+    change(/Skills/,'relevant');
+    change(/Edit step/,'inference');
+    change(/Browser Qwen reasoning/,'off');
+    change(/Edit step/,'reply');
+    fireEvent.click(screen.getByLabelText('Allow visual replies'));
+    fireEvent.click(screen.getByLabelText(/Offer a hosted second opinion/));
+    fireEvent.change(await screen.findByLabelText('Fallback provider'),{target:{value:'binding:local-edge'}});
+    fireEvent.change(await screen.findByLabelText('Second opinion model'),{target:{value:'beta'}});
+    fireEvent.click(screen.getByText('Add model'));
+    expect(latest).toMatchObject({mode:'tools',skillMode:'relevant',thinking:'off',views:true,handoff:'ask',
+        fallbackModels:[{source:'binding:local-edge',model:'beta'}]});
+    // The same draft read back through the Steps controls.
+    fireEvent.click(screen.getByText('Steps'));
+    expect(screen.getByLabelText('Tool loop')).toBeChecked();
+    fireEvent.click(screen.getByRole('button',{name:/Receive message/}));
+    expect(screen.getByLabelText('Skill instructions')).toHaveValue('relevant');
+    fireEvent.click(screen.getByRole('button',{name:/Model decides/}));
+    expect(screen.getByLabelText('Browser Qwen reasoning')).toHaveValue('off');
+    fireEvent.click(screen.getByRole('button',{name:/Reply or clarify/}));
+    expect(screen.getByLabelText(/Offer a hosted second opinion/)).toBeChecked();
+    expect(await screen.findByText('1. Local edge · beta')).toBeVisible();
+});
+
+it('shows the limit error and keeps the previous value when a visual stage limit is out of range',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>({mode:'smart',maxToolSteps:3});
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>set({...loop,...patch})}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    change(/Edit step/,'action');
+    const limit=screen.getByLabelText(/Stage tool call limit/) as HTMLInputElement;
+    change(/Stage tool call limit/,'50');
+    expect(screen.getByRole('alert')).toHaveTextContent('Tool calls per turn');
+    expect(limit.value).toBe('3');
+    change(/Stage tool call limit/,'4');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(limit.value).toBe('4');
+});
+
+it('blocks a visual stage edit while an unrelated draft field is invalid and shows the draft error up front',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    let latest:LoopSettings={mode:'smart',browserThreads:20};
+    function Harness(){
+        const [loop,set]=useState<LoopSettings>(latest);
+        return <WorkspaceLoopEditor loop={loop} toolCount={2} updateLoop={patch=>{latest={...loop,...patch};set(latest);}}
+            openTools={vi.fn()} openSettings={vi.fn()}/>;
+    }
+    render(<Harness/>);
+    const change=(name:RegExp,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+    fireEvent.click(screen.getByText('Visual loop'));
+    await screen.findByLabelText('Edit step',{},{timeout:4000});
+    // The draft problem is visible before any stage edit.
+    expect(screen.getByText(/Fix the loop settings first/)).toHaveTextContent('CPU threads');
+    change(/Edit step/,'choice');
+    change(/Route mode/,'tools');
+    expect(latest.mode).toBe('smart');
+    const alerts=screen.getAllByRole('alert').map(a=>a.textContent);
+    expect(alerts).toHaveLength(3);
+    expect(alerts[0]).toContain('Fix the loop settings first: Choose between 1 and 12 CPU threads.');
+    expect(alerts[1]).toBe('Choose between 1 and 12 CPU threads.');
+    // Steps stores the edit and leaves the draft error to block the save.
+    fireEvent.click(screen.getByText('Steps'));
+    fireEvent.click(screen.getByLabelText('Tool loop'));
+    expect(latest).toMatchObject({mode:'tools',browserThreads:20});
 });

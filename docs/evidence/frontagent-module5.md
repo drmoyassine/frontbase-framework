@@ -67,3 +67,38 @@ pnpm --filter @frontbase/console exec vitest run src/components/agent/WorkspaceG
 - Agent tests, focused console TypeScript diagnostics and 199 tests across 11 console files passed. Replay tests used synthetic pass metadata. The Chrome test exercised the editor in isolation. The six paths exercised compiled profiles, not six manual dashboard sessions.
 - Parity, workspace profiles, settings, host interruption, authorization guard, security and 175 tenant isolation checks passed. The strict conformance gate measured 252/334 operations. On the first mutation run a child process exited with Windows status 3221225477 on case four. An isolated repeat passed all four mutations and restored the original hash. The cause of the process failure was not established.
 - No CI, npm publication, production deployment, physical-device run or new disconnected installation was attempted. For the latest disconnected tests see [4E evidence](frontagent-module4.md). The next work is independent display selection quality and the scoped browser capability in Module 6.
+
+## Recovery re-verification (23 December 2026, Windows, Node 26.7.0)
+
+Working tree at HEAD `9f333a24dcf1dc11e77048ddccc5db86665421ab` on `codex/frontagent-release-completion` with the uncommitted Module 5 repair applied: the graph gate now rejects an unsupported `toolCalling` value, the Visual loop shows `Skip tools when` only when the draft has tools, Enter/Space on a focused node selects it and moves focus to its stage controls, connectors are no longer tab stops, and an invalid draft field is shown as an alert above the stage panel. Every step ran through the guarded serial runner, one at a time.
+
+Agent build, agent tests, console type check and the four console vitest files passed:
+
+```
+> tsc -p tsconfig.json
+Whole-word labels, fail-closed replies, described views, presentation fallbacks and separator rejection passed.
+> tsc -p tsconfig.check.json --noEmit && tsc -p tsconfig.translation-batches.json --noEmit && tsc -p tsconfig.session-recovery.json --noEmit && tsc -p tsconfig.deployment-bindings.json --noEmit
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+```
+
+The settings fixture ran with `FRONTAGENT_M41=1` against the rebuilt agent dist. It used a controlled provider: the backend ran in memory and `workspaceAI.run` returned a substituted stream, so "Docker" and "remote" are the two hosted bindings of the fixture, not a live Docker daemon or remote credentials. Each loop was compiled through the graph before publication. Exact result lines:
+
+```
+Frozen revision 2 53fc07086ebe43b7604ae09efb40f086626e8a8f7c3b2a1b03eb89c8d50d86b3
+Round trip and rollback 27 loop, 16 context, 3 generation fields
+PASS Docker modes × views, pass limit, grants, retries, two revocation windows and rollback
+Frozen revision 2 53fc07086ebe43b7604ae09efb40f086626e8a8f7c3b2a1b03eb89c8d50d86b3
+Round trip and rollback 27 loop, 16 context, 3 generation fields
+PASS remote modes × views, pass limit, grants, retries, two revocation windows and rollback
+```
+
+The profile and F6.1 parity fixtures passed:
+
+```
+Legacy profiles, draft isolation, publication, rollback, concurrency, tenant isolation and public projection passed.
+Workspace chat picker passed for hosted and remote bindings.
+PASS two passes, one authorized read and identical history, schema and tool result
+```
+
+Not run in this session: `pnpm --filter @frontbase/console run build` and the Chrome graph fixture. The console build was started once and the runner's memory guard killed it during `vite build` (free memory fell to 2,051 MiB, below the step's 2,300 MiB floor) while other sessions shared the 16 GiB host. The remaining headroom stayed within a few hundred MiB of the 2 GiB floor, so the build and `graph-browser.mjs` were not retried. The previous Chrome evidence above therefore predates the keyboard and focus changes in `BranchEditor.tsx`; both steps remain for the orchestrator to run when memory allows.

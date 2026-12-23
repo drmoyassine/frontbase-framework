@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import ReactFlow, { Background, Controls, Handle, MarkerType, Position, type NodeProps } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { editWorkspaceStage, KERNEL_MAX_TOOL_STEPS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, workspaceGraph, workspaceLimits, type LoopSettings, type Stage } from '@frontbase/agent/control-plane';
+import { editWorkspaceStage, graphPolicyError, KERNEL_MAX_TOOL_STEPS, WORKSPACE_DEFAULT_TOOL_CALLS, WORKSPACE_MAX_TOOL_CALLS, WORKSPACE_MAX_TURN_MS, workspaceGraph, workspaceLimits, type LoopSettings, type Stage } from '@frontbase/agent/control-plane';
 import { flowKey, type FlowReplay } from './workspaceTestTrace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ const rules={never:'No exception',first:'First message',followup:'Follow-up',ima
 const exceptions=['first','followup','image'] as const;
 type Props={
     loop?:LoopSettings;update:(patch:LoopSettings)=>void;replay?:FlowReplay;
-    openTools:()=>void;openSettings:()=>void;
+    openTools:()=>void;openSettings:()=>void;toolCount:number;
 };
 
 function Step({id,data}:NodeProps<{summary:string;active:boolean;focused:boolean;timing?:string;tools:boolean}>){
@@ -50,16 +50,22 @@ function Step({id,data}:NodeProps<{summary:string;active:boolean;focused:boolean
 const nodeTypes={stage:Step};
 const selectClass='min-h-9 rounded-md border bg-background px-2 text-sm';
 
-export default function BranchEditor({loop={},update,replay,openTools,openSettings}:Props){
+export default function BranchEditor({loop={},update,replay,openTools,openSettings,toolCount}:Props){
     const [selected,select]=useState<Stage>('choice');
     const [positions,move]=useState<Partial<Record<Stage,{x:number;y:number}>>>({});
     const [error,fail]=useState('');
     const [replaying,seek]=useState<{replay:FlowReplay;index:number}>();
     const [recoveryOpen,setRecoveryOpen]=useState(false);
+    // Enter/Space on a focused node selects it and moves focus to the first control of its stage; a pointer click does not.
+    const panel=useRef<HTMLDivElement>(null),keyboard=useRef(false);
+    const [focusPanel,setFocusPanel]=useState(false);
+    useEffect(()=>{ if(focusPanel){setFocusPanel(false);panel.current?.querySelector<HTMLElement>('input,select,button')?.focus();} },[focusPanel]);
     const graph=workspaceGraph(loop);
     const limits=workspaceLimits(loop);
     const preset=loop.mode??'smart';
     const tools=limits.calls>0;
+    // Shown before any stage edit: an invalid unrelated field makes every stage edit fail with this message.
+    const draftError=graphPolicyError(loop);
     const active=tools || (selected!=='action' && selected!=='retrieval') ? selected : 'choice';
     const compatible=replay?.policy===flowKey(loop);
     const events=compatible && replay?replay.events:[];
@@ -98,7 +104,7 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
             labelBgStyle:{fill:'hsl(var(--background))'},labelStyle:{fill:'hsl(var(--foreground))',fontSize:11},
             markerEnd:{type:MarkerType.ArrowClosed}};
     });
-    return <div className="space-y-3 rounded-lg border p-3">
+    return <div className="space-y-3 rounded-lg border p-3" onKeyDownCapture={()=>{keyboard.current=true;}} onPointerDownCapture={()=>{keyboard.current=false;}}>
         <div className="flex flex-wrap items-center gap-2">
             <label className="flex min-w-0 flex-1 flex-wrap items-center gap-2">Edit step
                 <select className={selectClass} value={active} onChange={e=>select(e.target.value as Stage)}>
@@ -110,8 +116,11 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
         <div className="h-80 min-w-0 overflow-hidden rounded-md bg-muted/40">
             <ReactFlow key={tools?'loop':'direct'} fitView fitViewOptions={{padding:0.14}} minZoom={0.2}
                 nodes={nodes} edges={edges} nodeTypes={nodeTypes} zoomOnScroll={false} preventScrolling={false}
-                deleteKeyCode={null}
+                deleteKeyCode={null} edgesFocusable={false}
                 onNodeClick={(_,n)=>select(n.id as Stage)}
+                // reactflow 11 has no node key handler and only emits select changes for controlled nodes.
+                onNodesChange={changes=>{for(const c of changes)if(c.type==='select' && c.selected){
+                    select(c.id as Stage);if(keyboard.current)setFocusPanel(true);}}}
                 onNodeDrag={(_,n)=>move(prev=>({...prev,[n.id]:n.position}))}
                 isValidConnection={c=>c.source==='choice' && c.target==='context' && !c.targetHandle && exceptions.some(k=>k===c.sourceHandle)}
                 onConnect={c=>{
@@ -124,7 +133,8 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                 <Background/><Controls showInteractive={false} position="bottom-left"/>
             </ReactFlow>
         </div>
-        <div className="space-y-2 text-xs">
+        <div ref={panel} className="space-y-2 text-xs">
+            {draftError && <p role="alert">Fix the loop settings first: {draftError}</p>}
             {active==='trigger' && <div className="space-y-2">
                 <p>Each message starts a turn.</p>
                 <label className="grid max-w-xs gap-1">Stage deadline (ms)
@@ -142,7 +152,7 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                         <option value="smart">Smart</option>
                     </select>
                 </label>
-                {tools?<label className="grid gap-1">Skip tools when
+                {tools && toolCount>0?<label className="grid gap-1">Skip tools when
                     <select className={selectClass} value={loop.directWhen??'never'}
                         onChange={e=>change('choice',{directWhen:e.target.value as LoopSettings['directWhen']})}>
                         {Object.entries(rules).map(([k,v])=><option key={k} value={k}>{v}</option>)}

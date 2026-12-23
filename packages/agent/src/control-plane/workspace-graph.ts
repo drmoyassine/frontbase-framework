@@ -52,6 +52,8 @@ export function graphPolicyError(loop:LoopSettings):string{
         return 'Tool calls per turn must be a whole number from 1 to '+WORKSPACE_MAX_TOOL_CALLS+'.';
     if(ms!=null && (!Number.isSafeInteger(ms)||ms<1||ms>WORKSPACE_MAX_TURN_MS))
         return 'Turn deadline must be a whole number from 1 to '+WORKSPACE_MAX_TURN_MS+' ms.';
+    if(loop.toolCalling!==undefined && !['auto','native','text'].includes(loop.toolCalling as string))
+        return 'Choose automatic, native or text tool calls.';
     return loopPolicyError(loop);
 }
 
