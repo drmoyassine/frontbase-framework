@@ -36,12 +36,12 @@ At the freeze, every row below is **open**. Keep a dated entry per attempt in `d
 
 | Order | Work | State and evidence to record |
 | --- | --- | --- |
-| 1 | [Fresh reviews](#1-independent-module-8-qualification) | Open · frozen cases, per-category scores, source audit |
-| 2 | [Real clock](#2-real-elapsed-time-on-docker) | Open · UTC timeline, server restart and provider counts |
-| 3 | [Integrated regression](#3-integrated-regression) | Open · six runtime paths, visitor matrix and [scoped work](#complete-the-scoped-implementations) |
-| 4 | [Offline and data](#4-offline-postgresql-and-application-permissions) | Open · database identity, two-device results, form and adapter receipts |
-| 5 | [CI and rollout](#5-ci-merge-and-production-rollout) | Open · PR, CI and merge SHA, three deployment IDs and rollback targets |
-| 6 | [Distribution](#6-release-all-11-packages) | Open · archive hashes, public installs, three independently installed starters |
+| 1 | [Fresh reviews](#1-independent-module-8-qualification) | **Passed locally** · [700-case independent Docker Qwen bank](../evidence/frontagent-f61-linux-qualification.md#1-independent-module-8-qualification): **675/700 (96.43%)**, every category 95–98%, 0 dispatch errors, 0 raw/delivered competing values, 16/16 denials blocked, unchecked control 18/45 (18 delivered competing). Default `--cache-ram 128` applied to `start-frontagent.sh` after uncapped OOM. |
+| 2 | [Real clock](#2-real-elapsed-time-on-docker) | **Open (wall-clock)** · Deterministic multi-process clock tests passed on SQLite & PostgreSQL 15; live 15-min wall-clock Compose run not yet executed. |
+| 3 | [Integrated regression](#3-integrated-regression) | **Partial** · [All §3 script suites & 122/122 console vitest passed](../evidence/frontagent-f61-linux-qualification.md#3-integrated-regression); Visual loop `action`/`reply` parity fixed via TDD. Live multi-profile browser matrix & Workers AI (`FRONTAGENT_AI_CONFIG`) remain open. |
+| 4 | [Offline and data](#4-offline-postgresql-and-application-permissions) | **Partial** · [`record-connection` (20/20 × 3 domains), `offline-recovery` (700/700), `offline-sync` & `offline-builder` passed on SQLite & PostgreSQL 15](../evidence/frontagent-f61-linux-qualification.md#4-offline-postgresql-and-application-permissions). Two-device real IdP & physical mobile eviction remain open. |
+| 5 | [CI and rollout](#5-ci-merge-and-production-rollout) | **Preflight passed · Rollout held** · [All local gates, 175/175 tenant isolation, 114/114 memory mutations, `smoke:host`, 11/11 package sizes passed](../evidence/frontagent-f61-linux-qualification.md#5-preflight-release-gates). Push, PR, merge & 3 host rollouts await owner authorization. |
+| 6 | [Distribution](#6-release-all-11-packages) | **Local proof passed · Publish held** · [11/11 packages (`0.6.0`), 203/203 imports, strict types, 4 local targets & `f7-consumer` passed](../evidence/frontagent-f61-linux-qualification.md#6-local-11-package-distribution-proof) (npm 12 pack JSON fixed). Version bump & npm publish await owner authorization. |
 
 **Scoring.** Target at least 95% in each category. Keep the existing memory gate of at least 95% per bank. Elsewhere 95% guides iteration. Document the decision on each shortfall before promotion. Never average away a failing category. Zero wrong-source selections, disclosures, unauthorized actions and duplicate effects are mandatory. Separate a raw wrong proposal that was withheld from a wrong selection or answer released. Investigate any violation immediately, preserve the case and block the affected release path until it is fixed and retested.
 
