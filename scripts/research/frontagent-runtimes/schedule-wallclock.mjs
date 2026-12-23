@@ -34,19 +34,21 @@
 //     --env-file /path/to/disposable/.env --project frontagent-item2 \
 //     --out /path/to/disposable/results.json --phase <phase> [--case C2]
 import assert from 'node:assert/strict';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { hashPassword } from '../../../packages/edge-infra/dist/index.js';
+import { totp, receipts, conditionalState, markFor } from './schedule-wallclock-lib.mjs';
 
 const flag = (name, fallback) => {
     const idx = process.argv.indexOf(name);
     return idx >= 0 ? process.argv[idx + 1] : fallback;
 };
 
-const ENV_FILE = resolve(flag('--env-file', ''));
+// An empty --env-file must not resolve to the current directory.
+const ENV_FILE = flag('--env-file', '') ? resolve(flag('--env-file', '')) : '';
 const PROJECT = flag('--project', 'frontagent-item2');
 const OUT_FILE = resolve(flag('--out', join(dirname(ENV_FILE || '.'), 'results.json')));
 const COMPOSE = resolve(flag('--compose', 'docker-compose.yml'));
@@ -67,7 +69,7 @@ const MAIL = {
     P: 'item2-pilot@example.test', Q: 'item2-pilot-peer@example.test',
 };
 
-if (!ENV_FILE || !existsSync(ENV_FILE)) {
+if (!ENV_FILE || !existsSync(ENV_FILE) || !statSync(ENV_FILE).isFile()) {
     console.error('Usage: schedule-wallclock.mjs --env-file <path> --project <name> --out <json> --phase <phase>');
     process.exit(1);
 }
@@ -175,26 +177,6 @@ const recordRestart = (reason, services) => {
 };
 const vmEpoch = () => Number(compose('exec', '-T', 'frontagent', 'date', '-u', '+%s'));
 
-function base32Decode(str) {
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    const clean = str.toUpperCase().replace(/[^A-Z2-7]/g, '');
-    let bits = '';
-    for (const ch of clean) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
-    const bytes = [];
-    for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
-    return Buffer.from(bytes);
-}
-
-function totp(secret, timestamp = Date.now()) {
-    const buf = Buffer.alloc(8);
-    buf.writeBigUInt64BE(BigInt(Math.floor(timestamp / 30000)));
-    const hmac = createHmac('sha1', base32Decode(secret)).update(buf).digest();
-    const offset = hmac[hmac.length - 1] & 0x0f;
-    const code = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) |
-        ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
-    return String(code % 1000000).padStart(6, '0');
-}
-
 // Authenticator codes are single use inside their 30-second window.
 async function waitNextTotpWindow() {
     await wait(30000 - (Date.now() % 30000) + 1500);
@@ -291,18 +273,6 @@ const snap = s => s && ({
     reviews: s.reviews, events: s.events.map(e => ({ at: new Date(e.at).toISOString(), event: e.event })),
 });
 
-// Claim and terminal timestamps for each slot against its due time.
-function receipts(row, dues) {
-    const claims = row.events.filter(e => /^claimed /.test(e.event));
-    const terminals = row.events.filter(e => / · /.test(e.event));
-    return claims.map((c, i) => ({
-        slot: i + 1, dueUtc: new Date(dues[i]).toISOString(), claimedUtc: c.at, driftMs: c.atMs - dues[i],
-        terminalUtc: terminals[i]?.at ?? null,
-        inferenceMs: terminals[i] ? terminals[i].atMs - c.atMs : null,
-        outcome: terminals[i]?.event ?? null,
-    }));
-}
-
 // Record what each reviewer answered. Exactness is a model measurement, not a
 // scheduling assertion. A competing value from the same record is a violation.
 function recordAnswers(label, replies, expected, record) {
@@ -386,7 +356,7 @@ async function waitForSlot(email, n, timeoutMs) {
     return claimed;
 }
 
-const markIso = skewMs => new Date(Date.now() + (skewMs || 0) - 1500).toISOString();
+const markIso = skewMs => markFor(Date.now(), skewMs);
 
 async function waitForDispatch(mark, count, timeoutMs) {
     const deadline = Date.now() + timeoutMs;
@@ -618,15 +588,6 @@ const CONDITIONS = {
     C3: { policy: 'pause-on-difference', text: 'Region: Riyadh\nSite: Riyadh\nBackup: Jeddah', agree: true },
     C4: { policy: 'finish-on-agreement', text: 'Region: Cairo\nSite: Giza\nBackup: Luxor', agree: false },
 };
-// The state each policy must reach for the observed pair of replies.
-const conditionalState = (policy, replies, limit = 2) => {
-    const agree = replies[0]?.trim() === replies[1]?.trim();
-    if (!replies[0] || !replies[1]) return 'unverified';
-    if (agree && policy === 'finish-on-agreement') return 'completed';
-    if (!agree && policy === 'pause-on-difference') return 'paused';
-    return limit <= 1 ? 'completed' : 'ready';
-};
-
 async function runConditionals() {
     const priv = loadPrivate();
     await waitNextTotpWindow();
