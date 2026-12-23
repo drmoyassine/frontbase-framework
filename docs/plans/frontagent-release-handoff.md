@@ -113,6 +113,7 @@ node scripts/research/frontagent-runtimes/f61-parity.mjs
 node scripts/research/frontagent-runtimes/settings.mjs
 node packages/backend/test/workspace-agent-profiles.mjs
 node packages/backend/test/workspace-models.mjs
+node packages/backend/test/workspace-schedule-closed.mjs
 node packages/backend/test/workspace-run.mjs 20
 node packages/backend/test/workspace-run-processes.mjs
 node packages/backend/test/workspace-run-processes.mjs --postgres

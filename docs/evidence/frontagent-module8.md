@@ -142,3 +142,52 @@ Final SQLite and disposable PostgreSQL 15 runs each rejected 240 invalid approva
 ### Separate commit verification
 
 The fixed schedule at `fd8db44f` and the version with conditional stops each passed the agent and backend builds, the Vercel bundle check, the SQLite schedule fixture and all five handoff UI tests. The fixed fixture exercised 40 schedules. The conditional fixture exercised 80, including 20 each for pause and finish. Both rejected 20 matching wrong pairs and 240 invalid approvals and passed 20 active cancellations. These fixtures use controlled responses. The final API bundle matched the earlier model-tested build byte for byte.
+
+## Recovery re-verification (23 December 2026)
+
+Measured on Windows 11 (`win32`) with Node 26.7.0 and pnpm 10.15.1 on `codex/frontagent-release-completion` (base `b06acb77`, uncommitted working tree), one step at a time through a serial runner that kills a step when free RAM stays below 2,250 MiB. No Docker model and no live inference were used; the fixtures drive a controlled provider. This is a Windows regression re-verification, not a Linux qualification, and it does not repeat the 675/700 bank or the Compose wall-clock run.
+
+### What changed
+
+- Exact-line check. [workspace-policy.ts](../../packages/agent/src/control-plane/workspace-policy.ts) now exports `reviewFieldLine`, the one label rule, and both `reviewFields` and the [scheduler](../../packages/backend/src/api/routes/workspace-schedule.ts) use it. A reply is label-stripped only when it is exactly one complete original line of the approved text, the label parsed from the reply equals the assigned label, and the existing competing-value guard holds. The value is taken from the reply itself and must still equal the reference value; nothing is looked up or repaired. The accepted set widens from the canonical `Label: Value` spacing to any spacing the field picker already treats as eligible (`Hub : Blue`, `Hub:Blue`). The `reviewQuestion` text is unchanged.
+- Clock logging. `tick()` now logs the schedule key and the error name when a scan cannot advance, never the approved text. A schedule whose authority cannot be evaluated still dispatches nothing, but it is still neither transitioned nor expired; that second half waits for the owner's availability-versus-erasure decision and was not implemented.
+- Display only. Comparison counts use the trimmed length that the verdict compares, and `Matching answers can still be wrong.` appears beside every exact-match comparison in both the run panel and the schedule panel, for any policy. The form text in [WorkspaceReviewSchedule.tsx](../../packages/console/src/components/agent/WorkspaceReviewSchedule.tsx) and the [guide](../guides/frontagent-handoff.md#schedule-a-review) state the accepted spacing, and the guide records that scans are serial on the Docker host.
+- Guards. New [workspace-schedule-closed.mjs](../../packages/backend/test/workspace-schedule-closed.mjs) and seven further cases in [review-schedules.mjs](../../packages/backend/test/review-schedules.mjs). The [benchmark runner](../../scripts/research/frontagent-runtimes/module8-independent.mjs) writes a denial receipt beside `--out`.
+
+### Failing first, then passing
+
+| Change | Observed before the change | Observed after |
+| --- | --- | --- |
+| Exact line `Hub : Blue` for `Hub : Blue\nPartner: Red` | `AssertionError: Hub : Blue` — `+ 'unverified'`, `- 'completed'` | `PASS exact line in three spacings and nine adversarial label forms` (SQLite and PostgreSQL 15). `Hub:Blue` on a `Hub:Blue` record is accepted; `Hub : Red` and `Partner: Red` are withheld; the seven earlier adverse forms stay withheld |
+| Clock log | `AssertionError: the warning names the schedule key` (log was `Review schedule could not advance`) | One warning, `Review schedule could not advance frontagent-review-v1:primary SyntaxError`, 0 dispatch, no record value in the log |
+| Trimmed counts | `Unable to find an element with the text: Comparison · Exact match · 4 chars / 4 chars` (DOM had `6 chars / 4 chars`) | 7 passed (7) |
+| Result-time warning | `Unable to find an element with the text: Matching answers can still be wrong.` | 7 passed (7) |
+
+The closed-mode guard passes on the unmodified build. With `binding.reviewClock` dropped from the condition in `workspace-models.ts:90` it fails at application creation (`TypeError: binding.reviewClock is not a function`); with its installer guarded as well it fails at `the inventory must not offer schedules without the Docker clock`. The file was restored byte for byte (sha256 `6b876fb4a5fc80066aa63bfe4f11c54e959d289cebe6f4d44c7e0ca95810a831`, `git diff` empty). The guard also checks that a signed-in owner with a published supervisor and routing tag receives 403 for `status` and `approve`, that the binding's `run` is never called, that nothing is stored, and that with the clock installed an owner sees `schedules: true` while a member receives 403.
+
+New fixture cases, all passing before any production change: final-slot exhaustion outranks a conditional pause (`differed · completed`, `used` 1); the opposite branch of each rule stays `ready` (`matched · ready`, `differed · ready` ×2); `used` is 1 after a provider failure and after a host recovery while running; a role change to `member` without a generation bump revokes before dispatch; `clear` on a running claim is 409 and the claim stays `running`; two concurrent approvals of one plan yield exactly one 200 and one 409 and one stored row; resume inside the open window keeps `next` and then runs the slot (2 sends).
+
+### Denial receipt
+
+The runner now writes `<out>.denials.json`. Re-executed with `--denials --fixture` (no model): `{"phase":"denials","total":16,"denied":16,"denialErrors":0,"dispatched":0}`. The sanitized receipt is [module8-denials-v1.json](benchmarks/frontagent-f61/module8-denials-v1.json) (2,860 bytes, sha256 `1ea297dc5918db9e2459fec0ae78dbdb808525932445361044ede957edf95d45`), listed in the [manifest](benchmarks/frontagent-f61/manifest.json).
+
+Two things about that number. First, every one of the 16 refusals was HTTP 400, including the cross-owner, bad-tag, bad-model and reviewer-authority cases whose own paths return 403. The runner builds each reviewer reference from the published profile object, which carries an `instructions` key, and the plan's strict reviewer schema rejects that before any per-reason check runs. The receipt therefore proves that invalid approvals are refused before dispatch, not that each reason was exercised. This is a defect in the denial bank, not in the server, and it was left unfixed. Second, the `deny-other-owner` case is sent by an owner with no published supervisor, so it was refused for that reason; the receipt reports it as `deny-other-owner-without-supervisor` while keeping the bank id, which is pinned by the bank's `casesSha256`. The cross-owner control added to the runner measured: the equipped second owner cannot see the first owner's schedule (`{after:null,schedule:null}`), cannot change it (409), approves a schedule of its own (200), leaves the first schedule unchanged, and dispatches nothing.
+
+### Step results
+
+| Runner step | Result |
+| --- | --- |
+| `m8-agent-build` | PASS, 19.6 s (18:06 local); PASS again in the full ordered run, 13.9 s |
+| `m8-backend-build` | PASS, 26.1 s (18:07). The backend dist carries the final scheduler source. A later attempt inside the full ordered run was ABORTED by the RAM guard (free 2,085 MiB) before emitting |
+| `m8-fixture-sqlite` | PASS, 41.0 s (18:12) and PASS, 54.0 s, in the final pass |
+| `m8-fixture-postgres` | PASS, 214.8 s, disposable PostgreSQL 15 (18:14) |
+| `m8-vitest-handoff` | PASS, 7 passed (7), 16.0 s (18:22) and PASS, 7 passed (7), 15.6 s, in the final pass |
+| `m8-denials-fixture` | PASS, 33.7 s (18:25), receipt written |
+| `m8-console-check` | PASS, 29.7 s (18:29) |
+| `m8-schedule-closed` | PASS in the final pass, 34.5 s; the runner noted free RAM briefly at 1,941 MiB |
+| `m8-backend-check` | ABORTED by the RAM guard (free 2,041 MiB) at 18:29. The same `tsc` passed as the build step. Remaining for the orchestrator |
+| `m8-agent-tests` | Stopped before completing on the coordinator's RAM instruction. Remaining for the orchestrator |
+| `m8-child-runs-fixture`, `m8-profiles`, `m8-run-20`, `m8-models` | Not run. Remaining for the orchestrator |
+| Full ordered run | ABORTED at `m8-backend-build` by the RAM guard; the eleven later steps were skipped |
+
+Host memory stayed between 1.8 and 3.4 GiB free throughout, so `m8-backend-check`, `m8-console-check`, `m8-fixture-postgres` and every step marked above should be repeated by the orchestrator on a host with headroom before release claims cite them. A concurrent Module 5 session edited unrelated files in the same worktree during this verification (`workspace-graph.ts`, `workspace-views.ts`, `ui-components`, several console components, `agent/package.json`, `contracts.yml`); none are in the Module 8 path, and the builds that compiled them passed.

@@ -209,22 +209,48 @@ if(child){
                 await clear(check);
             }
             console.log('PASS rejected competing-value matches',n);
-            for(const [answer,extra,accept] of [
+            // Exhausting the final slot outranks a conditional pause; the opposite
+            // outcome of each conditional rule leaves the schedule ready.
+            for(const [policy,match,limit,state,event] of [
+                ['pause-on-difference',false,1,'completed','differed · completed'],
+                ['pause-on-difference',true,2,'ready','matched · ready'],
+                ['finish-on-agreement',false,2,'ready','differed · ready'],
+                ['fixed',false,2,'ready','differed · ready']
+            ]){
+                const {plan,calls}=make(0,2,policy,match);plan.limit=limit;
+                await approve(plan);expected=calls.slice();time=plan.first;
+                const before=sends;await tick();
+                assert.equal(sends-before,2);
+                const branch=await snapshot();
+                assert.equal(branch.used,1);assert.equal(branch.state,state);assert.equal(branch.events.at(-1).event,event);
+                if(['paused','ready'].includes(branch.state))await clear(await adjust('cancel',branch));
+                else await clear(branch);
+            }
+            console.log('PASS final-slot precedence and non-triggering branches stay ready');
+            // A labeled answer is accepted only as one complete original line whose
+            // label the field picker also accepts, in any spacing it was written.
+            for(const [answer,extra,accept,label='Owner',base='Owner: Blue\nPartner: Red'] of [
                 ['Owner: Blue','',true],['Owner: Blue','\nOther: Owner: Blue',false],
                 ['Other: Blue','',false],['Owner: blue','',false],['Owner: Red','',false],
-                ['Owner: Blue\nPartner: Red','',false],['Blue.','',false],['Owner: Blue!','',false]
+                ['Owner: Blue\nPartner: Red','',false],['Blue.','',false],['Owner: Blue!','',false],
+                ['Hub : Blue','',true,'Hub','Hub : Blue\nPartner: Red'],
+                ['Hub:Blue','',true,'Hub','Hub:Blue\nPartner: Red'],
+                ['Hub : Red','',false,'Hub','Hub : Blue\nPartner: Red'],
+                ['Partner: Red','',false,'Hub','Hub : Blue\nPartner: Red']
             ]){
                 const {plan}=make(0,1);
-                plan.fields=['Owner'];plan.text='Owner: Blue\nPartner: Red'+extra;
+                plan.fields=[label];plan.text=base+extra;
                 const item=await approve(plan);
-                expected=[{key:'Owner',text:plan.text+'\n\nReturn just the Owner value exactly as written.',cap:32,answer}];
+                // The single reviewer is always the published Owner reviewer; the
+                // question carries the assigned label.
+                expected=[{key:'Owner',text:plan.text+'\n\nReturn just the '+label+' value exactly as written.',cap:32,answer}];
                 time=item.next;await tick();
                 const result=await snapshot();
-                assert.equal(result.state,accept?'completed':'unverified');
-                assert.equal(result.reviews[0]?.reply,accept?'Blue':undefined);
+                assert.equal(result.state,accept?'completed':'unverified',answer);
+                assert.equal(result.reviews[0]?.reply,accept?'Blue':undefined,answer);
                 await clear(result);
             }
-            console.log('PASS exact line and seven adversarial label forms');
+            console.log('PASS exact line in three spacings and nine adversarial label forms');
             function restart(calls=[]){
                 const p=spawnSync(process.execPath,[process.argv[1],'clock',url,String(time),JSON.stringify(calls)],
                     {windowsHide:true,timeout:35000,encoding:'utf8'});
@@ -244,6 +270,15 @@ if(child){
             }
             assert.equal(sends,before);
             console.log('PASS invalid approvals',n*12);
+            // Two approvals of the same plan race on one row: one claim wins.
+            const duplicate=make(0,1);
+            const approveCmd={action:'approve',after:(await status()).after,plan:duplicate.plan};
+            const raced=await Promise.all([1,2].map(()=>request(api+'chat',{hybrid:'schedule',...approveCmd},'POST',login,{'x-frontbase-routing-tag':tag})));
+            assert.deepEqual(raced.map(r=>r.status).sort(),[200,409]);
+            const stored=await db.query('SELECT COUNT(*) AS n FROM settings WHERE tenant_slug=? AND key LIKE ?',['_root','frontagent-review-v1:%']);
+            assert.equal(Number(stored[0].n),1);
+            await clear(await adjust('cancel',await snapshot()));
+            console.log('PASS duplicate approve stores exactly one schedule');
             let item=make(0,2,'pause-on-difference');
             item.plan.limit=3;
             const initial=await approve(item.plan);
@@ -275,6 +310,22 @@ if(child){
             assert(!(await row()).text);
             restart();await clear(cancelled);
             console.log('PASS isolated owner, stale controls, missed slot, pause/resume, no replay and cancellation across fresh processes');
+            // Resuming inside the five-minute window still runs that slot.
+            const win=make(0,2);
+            const winReady=await approve(win.plan);
+            const winPaused=await adjust('pause',winReady);
+            time=win.plan.first;const winBefore=sends;
+            await tick();
+            assert.equal(sends,winBefore);assert.equal((await snapshot()).state,'paused');
+            time=win.plan.first+60000;
+            const winResumed=await adjust('resume',winPaused);
+            assert.equal(winResumed.state,'ready');assert.equal(winResumed.next,win.plan.first);
+            expected=win.calls.slice();await tick();
+            assert.equal(sends-winBefore,2);
+            const winDone=await snapshot();
+            assert.equal(winDone.used,1);assert.equal(winDone.state,'completed');
+            await clear(winDone);
+            console.log('PASS resume inside the open window runs the slot');
             for(let i=0;i<n;i++){
                 item=make(i);
                 await approve(item.plan);time=item.plan.first;
@@ -285,6 +336,9 @@ if(child){
                 const running=await snapshot();
                 assert.equal(running.state,'running');
                 await tick();
+                // A running claim cannot be cleared; only a cancel ends it.
+                await invalid({action:'clear',version:running.version});
+                assert.equal((await snapshot()).state,'running');
                 await adjust('cancel',running);
                 assert(signal.aborted);
                 hold.resolve();hold=null;entered=null;
@@ -299,6 +353,7 @@ if(child){
             fail=true;expected=item.calls.slice(0,1);
             await tick();fail=false;
             assert.equal((await snapshot()).state,'interrupted');
+            assert.equal((await snapshot()).used,1);
             restart();await clear(await snapshot());
             item=make(1);
             await approve(item.plan);time=item.plan.first;
@@ -309,6 +364,7 @@ if(child){
             hold.resolve();hold=null;entered=null;
             await stalled;
             assert.equal((await snapshot()).state,'interrupted');
+            assert.equal((await snapshot()).used,1);
             await clear(await snapshot());
             item=make(0);
             await approve(item.plan);time=item.plan.first+300000;
@@ -354,6 +410,35 @@ if(child){
             time=item.plan.first;await tick();
             assert.equal((await snapshot()).state,'revoked');await clear(await snapshot());
             tag=(await ok(api+'profile',null,'GET')).routingTag;
+            // A role change without a generation bump still revokes before dispatch.
+            item=make(0,1);
+            await approve(item.plan);
+            await db.exec('UPDATE users SET role = ? WHERE id = ?',['member','primary']);
+            time=item.plan.first;const roleSends=sends;
+            await tick();
+            assert.equal(sends,roleSends,'a role change must stop dispatch');
+            const roleChanged=await row();
+            assert.equal(roleChanged.state,'revoked');assert(!roleChanged.text);
+            await db.exec('UPDATE users SET role = ? WHERE id = ?',['owner','primary']);
+            await clear(roleChanged);
+            console.log('PASS role change revokes the schedule without dispatch');
+            // An authority the clock cannot evaluate must not escape the loop,
+            // dispatch, or put the approved text in the log.
+            item=make(0,1);
+            const corrupt=await approve(item.plan);
+            const profileRow=['_root','agent-definition:workspace-frontagent-profile-v1:primary'];
+            const [{value:profileRaw}]=await db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',profileRow);
+            await db.exec('UPDATE settings SET value = ? WHERE tenant_slug = ? AND key = ?',['{',...profileRow]);
+            time=corrupt.expires+1000;const corruptSends=sends;
+            const warnings=[],warn=console.warn;console.warn=(...args)=>warnings.push(args.map(String).join(' '));
+            try{await tick()}finally{console.warn=warn}
+            assert.equal(sends,corruptSends,'an unevaluable authority must not dispatch');
+            assert(warnings.some(line=>line.includes('frontagent-review-v1:primary')),'the warning names the schedule key: '+JSON.stringify(warnings));
+            assert(warnings.some(line=>line.includes('SyntaxError')),'the warning names the error: '+JSON.stringify(warnings));
+            assert(!warnings.some(line=>Object.values(item.values).some(v=>line.includes(v))),'the warning never contains the record');
+            await db.exec('UPDATE settings SET value = ? WHERE tenant_slug = ? AND key = ?',[profileRaw,...profileRow]);
+            await clear(await snapshot());
+            console.log('PASS unevaluable authority logs the key and error name without throwing');
             item=make(0,1);
             await approve(item.plan);
             await host.users('_root').updatePasswordAndInvalidateSessions('primary','disabled',now());

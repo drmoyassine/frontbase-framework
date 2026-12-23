@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,expect,it,vi} from 'vitest';
 import {WorkspaceTransfers} from './WorkspaceHandoff';
 import type {WorkspaceRunCommand} from '@frontbase/agent/control-plane';
@@ -154,6 +154,32 @@ it('shows deterministic comparison and budget diagnostics for paired completed r
     render(<WorkspaceTransfers {...props} message={undefined} sources={sources} loop={loop}/>);
     expect(await screen.findByText('Comparison · Replies differ · 5 chars / 4 chars')).toBeVisible();
     fireEvent.click(await screen.findByText(/Scheduled review · completed/));
-    expect(screen.getByText('Comparison · Exact match · 6 chars / 4 chars')).toBeVisible();
+    expect(screen.getByText('Comparison · Exact match · 4 chars / 4 chars')).toBeVisible();
     expect(screen.getAllByText('Up to 16 tokens').length).toBeGreaterThanOrEqual(4);
+});
+
+it('warns that an exact match does not establish truth on completed results',async()=>{
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,schedules:true,name:'Docker'}];
+    const loop={mode:'tools' as const,handoff:'ask' as const};
+    const runReplies=['Alpha','Beta'];
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        if(cmd.hybrid==='status')return {after:'1',run:{id:'r',state:'completed',attempt:2,mode:'handoff',destination:targets[1],
+            reviews:[{id:'r1',revision:1,name:'First',maxOutputTokens:16,reply:runReplies[0]},{id:'r2',revision:2,name:'Second',maxOutputTokens:16,reply:runReplies[1]}]}};
+        return {after:'2',schedule:{version:'2',state:'completed',used:1,limit:2,policy:'fixed',model:'beta',maxOutput:32,
+            timeZone:'UTC',next:Date.now()+900000,expires:Date.now()+1200000,events:[{at:Date.now(),event:'matched · completed'}],
+            reviews:[{id:'r1',revision:1,name:'First',maxOutputTokens:16,reply:' Same '},{id:'r2',revision:2,name:'Second',maxOutputTokens:16,reply:'Same'}]}};
+    });
+    const {rerender}=render(<WorkspaceTransfers {...props} message={undefined} sources={sources} loop={loop}/>);
+    expect(await screen.findByText('Comparison · Replies differ · 5 chars / 4 chars')).toBeVisible();
+    // A differing pair carries no warning, even beside a matching schedule.
+    const panel=()=>screen.getByText('Background reply · completed').closest('div')!;
+    expect(within(panel()).queryByText('Matching answers can still be wrong.')).toBeNull();
+    fireEvent.click(await screen.findByText(/Scheduled review · completed/));
+    expect(screen.getByText('Comparison · Exact match · 4 chars / 4 chars')).toBeVisible();
+    expect(screen.getAllByText('Matching answers can still be wrong.').length).toBe(1);
+    runReplies[0]='Same';runReplies[1]='Same';
+    rerender(<WorkspaceTransfers {...props} message={undefined} sources={sources} loop={loop} tag={'b'.repeat(64)}/>);
+    await waitFor(()=>expect(within(panel()).getByText('Matching answers can still be wrong.')).toBeVisible());
+    expect(within(panel()).getByText('Comparison · Exact match · 4 chars / 4 chars')).toBeVisible();
 });
