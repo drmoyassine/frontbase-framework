@@ -125,6 +125,15 @@ The harness was repaired and extended. **It has not been executed against Docker
 - The phases were ordered so that the step which must stop Frontbase before a due slot depended on three earlier phases finishing within about 30 seconds of slack. The order is now `setup, slot1, interrupt, revoke, conditionals, slot2, expiry, final` and the slot times are chosen for it: the two phases that count model tasks (`interrupt`, `revoke`) run while no fixed slot is due; the second slots of the three-slot and two-slot schedules fall while `conditionals` waits for a missed slot; the paused schedule's first slot and its whole window pass before it is resumed; its second slot falls due only after the host was restarted past the other schedule's expiry.
 - Before the second attempt the request shapes of the `revoke` phase and the survival of a session across a Frontbase restart were rehearsed against the first, discarded stack with separate rehearsal accounts: a new published reviewer revision turned an approved schedule `revoked` with no result and no text; a password change with an authenticator code returned 200 and the old session 401; a session cookie still worked after `compose restart frontbase`.
 
+**Second attempt (stopped after its first slot; harness repaired).** The harness treated a reviewer's wrong answer in a schedule *without* the exact-field check as a scheduler violation: one reviewer named the value of another field of the record (`Kyoto` for `Site`). Without that check a review delivers what the reviewer wrote, by design; the Module 8 evidence records the same for the checks-off control. The two-slot schedule now runs with the check on and the harness asserts that no competing value is delivered there. The three-slot, the expiry and the resumed schedules keep no check, so that their states depend only on the scheduler; their answers are recorded and the summary reports them separately with and without the check.
+
+**Third attempt (first phase passed; harness repaired).** Three first slots were claimed 5.3, 5.7 (and A's within the window) seconds after their due times; PostgreSQL and Frontbase were restarted four seconds apart with the schedule, its results and its next slot intact. The next phase stopped at its first approval with 403: the server derives the routing tag from the login session, so that a new login invalidates in-flight selections, and the harness had reused the tags of the setup phase. Every sign-in now reads the tag of its own session. The two phases that had not run yet were then run on that discarded stack and passed:
+
+- *Cancel while the model is generating:* claimed 20:55:34.509Z with one provider task running; cancelled 0.9 s later; final state `cancelled`, no result, no text; the provider recorded one launch, one cancellation and no release.
+- *Crash after a durable claim:* Frontbase was stopped 1.2 s after the claim and healthy again 9.7 s later; the claim stayed `running` until its deadline and was marked `interrupted` 12.4 s after it; the slot stayed counted, no second task was started after the restart, no result and no text remained.
+- *New published reviewer revision:* the approved schedule turned `revoked`, no result, no text, no dispatch.
+- *Password change:* the old session was refused with 401; the schedule turned `revoked` 0.6 s after its due time; no dispatch.
+
 ## CI and merge facts
 
 - A pull request triggers only the `contracts` workflow. The three fresh-deploy workflows (Vercel, Deno, Cloudflare) are manual dispatch only.
@@ -132,6 +141,8 @@ The harness was repaired and extended. **It has not been executed against Docker
 - `contracts` in full mode runs `plan`, `build`, `checks`, `api`, nine mutation shards and `contracts`. The post-merge run reuses the pull request's run only for a two-parent merge commit whose base, head and tree match and whose run succeeded within 24 hours, so the branch must be merged with a merge commit, not squashed or rebased.
 - CI today runs none of the Module 4–8 suites and no agent-package tests. A drafted change adds them to the `checks` job (uncommitted until Module 6's new test file exists). The `--postgres` variants of the schedule tests start their own container from a locally cached image and are not added.
 - `scripts/ci/vercel-snapshot.mjs` refuses a stale `examples/cf-full/api/cms.mjs`, so the artifact must be regenerated and committed before the pull request.
+- **The first pull request CI run (`51429230385`) refused the artifact committed at `7b312656`.** It had been built on Windows and is byte-identical to the Windows build, but the neutral build that CI compares against is built on Linux and differs. The local snapshot check cannot see this. The replacement is built from the committed tree in a Linux container (see the next section).
+- Draft pull request: #88.
 
 ## Standing constraints read from the history ledgers
 
