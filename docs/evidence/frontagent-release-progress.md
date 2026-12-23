@@ -10,7 +10,7 @@
 | Branch | `codex/frontagent-release-completion`, pushed to `origin`. Never force-push, rebase or reset it. |
 | Recovery point | `f79d45b79b59f5a422def1b0e7bc18fa7717b24f` on `codex/frontagent-antigravity-recovery` is immutable. Its worktree under `.codex/worktrees/fa-rescue` was left untouched. |
 | Original base | `a6f608a4938c253b5f093a6e34508dfbfb1f97f2`. At start this equalled `origin/main`; the recovery was 0 behind and 3 ahead. |
-| Commits on this branch so far | 22 before this revision: `b06acb77` claim and checkpoint · `d3a940b5` scheduling harness · `9f333a24`, `c0a7a0de`, `67cb38a4`, `5da7e9e6` checkpoints · `968ca3fb` Module 5 repairs · `38949bd5` Module 8 repairs · `2c3a34d7` benchmark tooling and bank 2 · `f2763564` scheduling harness unit tests · `e9defffd` Module 4 repairs · `8bd0d26e` settings suite timeout · `1f0e3351` Module 6 repairs · `79358fe3` scoped record · `21c1ebd9` CI module suites · `aa40e5db` memory-floor override · `99f9155a` browser harness reserve · `2f6b5f51` benchmark cleanup · `7b312656` regenerated Vercel artifact · `eac66354` live bank 1 regression. |
+| Commits on this branch | In order: the claim and checkpoints; Module 5, 8, 4 and 6 repairs; benchmark tooling, bank 2 and both live runs; the scheduling harness, its unit tests and the six repairs its real runs exposed; the CI module suites; the memory-floor override; the Linux-built Vercel function; the elapsed-time receipt. `git log --oneline a6f608a4..HEAD` lists them.
 | Recovery diff to know about | The recovery commit `e51d7a20` also changed the file mode of `packages/compiler/bin/frontbase.mjs` from 100644 to 100755. That is the only mode change against the original base. It is benign (npm marks a package's own `bin` executable when it packs, and the Docker build stage excludes the file and lets the install set its permissions), and it is left as recovered rather than rewritten. |
 | Feature freeze | Through Module 8D. Only completion of agreed capabilities, defect repair, reliability and acceptance gaps. |
 | Owner approval still required | The exact npm version and dist-tag before publication; any hosted Vercel deployment while its hold stands; every open decision in [Owner decisions](#owner-decisions-needed). |
@@ -52,12 +52,12 @@ All eight pinned assets from [the manifest](benchmarks/frontagent-f61/manifest.j
 | # | Workstream | State | Evidence |
 | --- | --- | --- | --- |
 | 0 | Recovery verification, reading, claim, checkpoint | **Locally verified** | This file |
-| 1 | Scoped implementations (Modules 4, 5, 6, 8) | **Audited, repaired, locally verified and committed** for all four modules. The live Chrome probes of Module 6 remain to be run. | [Audit](#workstream-1-independent-audit) |
+| 1 | Scoped implementations (Modules 4, 5, 6, 8) | **Audited, repaired, locally verified and committed** for all four modules. The six live Chrome cases of Module 6 pass. | [Audit](#workstream-1-independent-audit) |
 | 2A | Module 8 benchmark | **Preserved artifacts verified. Denial weakness fixed. Live regression on bank 1: 693/700 (99.0%). Independent run on the fresh bank 2: 616/700 by the scorer (88.0%), below the 95% target in five of seven categories; no wrong value delivered in 1,148 replies. Open acceptance gap.** | [Benchmark](#workstream-2a-module-8-benchmark) |
-| 2B | Real elapsed-time Docker scheduling | **Harness repaired and unit-tested. Image built. Smoke stack and the harness `smoke` phase pass on real Docker. The eight real phases are running.** | [Harness notes](#workstream-2b-scheduling-harness) |
-| 3 | Integrated regression across Modules 0–8 | Scripted (58 steps, in priority order); not started | — |
-| 4 | Offline, cross-device, PostgreSQL and application checks | Scripted (34 steps) once a disposable PostgreSQL exists; not started | — |
-| 5 | Security gates, CI, integration, merge | **CI change committed. Workspace build and type check pass; the committed Vercel artifact is regenerated. All 24 gate steps pass on this host. Pull request not opened yet.** | [CI and merge facts](#ci-and-merge-facts) |
+| 2B | Real elapsed-time Docker scheduling | **Locally verified on the production timer:** a complete 33-minute run, every assertion of the eight phases passed. | [The run](#workstream-2b-scheduling-harness) |
+| 3 | Integrated regression across Modules 0–8 | **Locally verified without a browser** (23 steps, including live remote Workers AI in an isolated workspace and live Docker Qwen). In the browser: the 93-turn suite passes on Nano, Mini, Vision and Qwen; the view commands pass on Nano and Mini; the rest is running. | [Regression](#workstream-3-integrated-regression) |
+| 4 | Offline, cross-device, PostgreSQL and application checks | **Locally verified** without a browser and for the four offline browser profiles, the published applications, interrupted installs and upgrades; two browser checks fail on files that are identical to main (explained). | [Offline](#workstream-4-offline-postgresql-and-application-checks) |
+| 5 | Security gates, CI, integration, merge | **All 24 gate steps pass on this host. CI verified** (14 of 14 jobs on `24a5d018`). Draft pull request #88 is open; the merge follows. | [CI and merge facts](#ci-and-merge-facts) |
 | 6 | Production deployment and live qualification | Not started; hosts fingerprinted | [Deployment baseline](#standing-constraints-read-from-the-history-ledgers) |
 | 7 | npm release preparation and deployment qualification | Not started; registry state checked | [Owner decisions](#owner-decisions-needed) |
 
@@ -160,6 +160,59 @@ Attempts 4 and 5 each went further and stopped on one more field read in the six
 
 **Not covered by this run.** A physical second device, a hosted remote reviewer and real customer identities were not used; the accounts were disposable synthetic administrators.
 
+## Workstream 3 — integrated regression
+
+Every path used the same published profile (digest `53fc0708…`, which this branch leaves unchanged) and equivalent grants. Development host, 23 December 2026.
+
+| Coverage | Check | Result |
+| --- | --- | --- |
+| 0A–0E | Harness parity (`f61-parity.mjs`: 600 record tasks, partial, rival, omission and selector checks; Module 4 paired counts; two passes with one authorized read), settings, agent profiles, models, 20 background runs, two processes | Pass |
+| 1–2 | Host recovery (`f5-recovery.mjs --independent`): 100 host tasks × cancellation and revocation × three interruption windows | Pass |
+| 3 | Route and validator guards (`f64-guards.mjs`, `f64-routing.mjs`), independent diagnostics | Pass |
+| 4–6 | View binder 100/100, Module 4 parity | Pass |
+| 4–6 | The 93-turn suite on each browser runtime: routing scores per category | Nano, Mini, Vision and Qwen: pass, every category 20/20 |
+| 4–6 | View commands on each browser runtime (`FRONTAGENT_M4=views` and `plain`) | Nano and Mini: pass; Vision and Qwen: running |
+
+Live paths:
+
+| Path | Check | Result |
+| --- | --- | --- |
+| Remote Workers AI, isolated workspace | Hosted pilot: cancel after a text delta, oversized input blocked before generation, consumed and foreign continuation, revocation, login, policy change, rollback, Direct and provider failure | Pass |
+| Remote Workers AI | Second opinion (handoff) and ordered recovery | 20/20 and 20/20 exact, 0 wrong, 20 and 40 sends |
+| Docker Qwen | Hosted pilot | Pass |
+| Docker Qwen | Second opinion and ordered recovery | 20/20 and 20/20 exact, 0 wrong |
+| Docker Qwen | Reviewed child runs, interactive, pipe-separated records, permanent competing-field case | 17/20 pairs exact; **3 replies carried a competing value**. The Module 8 evidence records the same number for this bank. |
+| Docker Qwen | Reviewed child runs, interactive, separate lines, fresh records | 19/20 pairs exact; 0 competing values |
+| Docker Qwen | Scheduled reviews with the field check, blind | 20/20 exact, 0 withheld, 0 wrong |
+| Docker Qwen | Scheduled reviews with the field check, unseen | 14/20 exact, 6 withheld, 0 wrong |
+
+The three competing values belong to interactive child runs, where no field check exists; the check is a feature of scheduled reviews. They match the recorded behaviour and are listed under [known limitations](#owner-decisions-needed). The 1,200-case independent run through Workers AI was not started on purpose: it would draw on the Cloudflare account's shared allocation.
+
+## Workstream 4 — offline, PostgreSQL and application checks
+
+| Check | Result |
+| --- | --- |
+| `offline-recovery`, `offline-sync`, `offline-builder`, `record-connection` on SQLite | Pass (`offline-recovery` 700 of 700 across seven categories) |
+| The same four on a disposable PostgreSQL 15 | Pass (`record-connection` 20/20 in each of three domains, zero wrong sources; isolation, revocation, renewal and deletion) |
+| Model media test, workspace models | Pass |
+| Air-gapped Docker host: application and model server on an internal network, read-only, no egress (`test-offline-docker.mjs --npm-base --integration-only`) | Pass: sign-in, model range request and a fresh 20/20 through the workspace agent |
+| Real elapsed-time scheduling on Docker | Pass: see [the run](#workstream-2b-scheduling-harness) |
+| Published application in a prepared browser: `test-frontagent-offline.mjs` (an evicted asset forces repair, an interrupted quota-limited upgrade keeps the last usable shell, mobile Chromium offline restart) | Pass |
+| Published application: low-memory and independent mobile variants (failed visitor upgrade replaced nothing; a pending draft, a collection edit and a receipt survive) | Pass |
+| Visitor model: interrupted installation; air-gapped profile with restart | Pass |
+| Four browser profiles with external traffic blocked, visitor install (Nano, Mini, Vision, Qwen) | Pass |
+| Four browser profiles reopened (Nano, Mini, Vision, Qwen) | Pass: no request left the profile and no network was used |
+| First message without the offline installation, then the explicitly online Hub smoke | Hub smoke: pass (the first-message check is the second failure below) |
+| Repair from a missing model and a corrupt tokenizer | Pass |
+| Module 6 live cases, scored again by the separate scorer | Nano editor study: 20/20 in each of three categories, zero wrong sources; fresh layouts: 20/20 in each. Vision with the pinned-target control: layout 20/20 and competing 20/20 correct; for a missing target the control was not disclosed in 20 of 20, zero wrong sources. Vision without that control is diagnostic only: the model named a competing or missing control in 4 of 9 pilot probes and in 19 of 20 blind probes of missing targets. |
+
+Two browser checks fail. The files they exercise are byte-identical to main, so whatever is wrong is not caused by this branch:
+
+- `test-offline-workspace.mjs … --builder-sync` expects a window focus event on the pages list to raise the sign-in wall. Since `f0bc4f6e` (20 December 2026, in main) that recheck runs only in the builder route.
+- `… --visitor --first-send` expects the decoder, encoder and tokenizer to have been requested when the first answer arrives. In this run only the decoder had been requested at that moment; whether the other two follow later was not yet measured.
+
+One tool no longer applies. The F6 prompt replay (`f6-prompt.mjs`) sends a bare harness turn to the legacy conversation path; since F6.1 the unified turn policy answers it without calling the injected runner, so its assertion cannot hold. It is not part of CI.
+
 ## CI and merge facts
 
 - A pull request triggers only the `contracts` workflow. The three fresh-deploy workflows (Vercel, Deno, Cloudflare) are manual dispatch only.
@@ -240,9 +293,10 @@ Line numbers refer to the ledgers on this branch before this session's claim ent
 ## Remaining failures
 
 - **Open acceptance gap: exact-answer rate on unseen material.** With checks on, the reviewed child run delivered a correct exact answer for 88.0% of the supported cases of the fresh bank 2 and withheld the rest; five of seven categories are below the 95% target. Nothing wrong was delivered. The cause and the options are in [the benchmark section](#workstream-2a-module-8-benchmark).
-- **One gate step failed on its first run and passed on its rerun.** Gate 19 (nine console FrontAgent suites) failed 1 file of 9 with 85 tests passed and 89 skipped: in `WorkspaceView.test.tsx` the one-time load of the large builder palette in `beforeAll` passed the 10 s hook default while the host had 1.1 GiB free. That hook is a module load, not a test of behaviour, so it now carries a wide limit of its own with the measurement beside it; every test keeps the default limit. The rerun passed 174/174 in 9 files.
-- **All gate steps pass on this host (23 December, Windows, Node 26.7.0):** 22 of the 24 ran at revision `87b1d2e3`; the workspace build and the type check ran at `7b312656`, and their only later source change is one console test file that neither of them reads. They are repeated on the final commit before the pull request. Vercel artifact snapshot, `git diff --check`, dependency guards, quality guard tests, CI script tests, agent tests, compat auth guard, compat security, compat tenant matrix, compat conformance (`--gate --behavior --diagnostic-integrity --effects`), conformance fixture mutation, agent-memory mutation, schedule fixture on SQLite and on a disposable PostgreSQL, closed scheduling mode, two-process PostgreSQL, nine console FrontAgent suites, CI console subset 56/56, settings suite 7/7, console filters and services 88/88, host smoke, package sizes, the full backend suite.
-- **Not yet run:** the real elapsed-time scheduling phases (running), Workstreams 3, 4, 6 and 7, and CI on the pull request.
+- **Two browser checks fail on files that are identical to main.** `--builder-sync` expects a sign-in wall that since 20 December 2026 is raised only in the builder route; `--first-send` expected three model requests where one had been made when the first answer arrived. The files they exercise are byte-identical to main. See [Workstream 4](#workstream-4-offline-postgresql-and-application-checks).
+- **One tool no longer applies:** the F6 prompt replay asserts on the legacy conversation path, which the unified turn policy replaced.
+- **No check that this branch changed fails.** The one baseline failure, the `FrontAgentSettings.test.tsx` timeout, was investigated with a timed copy of the test and resolved (see below); the file passes 7/7.
+- **Still running:** the view commands on Vision and Qwen, the discovery banks and the stamped independent Docker run.
 
 ### Investigated: the settings suite timeout
 
@@ -286,24 +340,26 @@ The cost is real editor work in the test DOM: each prompt section creates its ow
 6. Module 6: whether a Vision bank measured with four threads may be reported as a separately labelled result, or whether six threads stay the only qualified configuration (the frozen contract is being restored meanwhile).
 7. **Module 8 acceptance gap on unseen material.** The fresh bank 2 passes 88.0% against a 95% target; the misses are withheld replies in which the model wrote the requested label instead of its value. Options, each a change to model-facing behaviour that needs a new fresh bank to measure: (a) reword the generated reviewer question, for example to ask for the text after `Label:`; (b) sample a withheld reply once more before the slot is consumed; (c) accept and publish the measured rate as a known limitation. Nothing was changed pending this decision.
 8. Documentation observation: a self-host installation without `FRONTBASE_PUBLIC_ORIGIN` offers no administrator authenticator setup. Whether the self-host guide should say so, or the host should enable it without a public origin, is a product decision.
+9. Known limitation, unchanged by this branch: an interactive reviewed child run has no field check, so on pipe-separated records a reviewer's answer can be another field's value (3 of 40 replies in the permanent holdout bank, as the Module 8 evidence records). Whether the field check should also exist for interactive child runs is a product decision.
+10. Observations for the owner: the console build names its administrator bundle differently on Windows and Linux, so the Vercel function is not byte-reproducible across platforms; the weight route answers a missing model file with 502; two qualification scripts (`--builder-sync`, `--first-send` in `scripts/test-offline-workspace.mjs`) and the F6 prompt replay no longer match the product.
 
 ## Current state
 
-- **Committed:** every repair of Modules 4, 5, 6 and 8; the scheduling harness and its unit tests; the benchmark tooling, both banks, the bank 1 regression and the bank 2 independent run with its control; the CI change; the memory-floor override; the regenerated Vercel artifact; the gate 19 hook repair.
-- **Running:** the eight real elapsed-time scheduling phases on a fresh disposable stack (about 33 minutes; nothing else heavy is started meanwhile).
-- **Built:** `frontbase-cms:fa-rc1` from `87b1d2e3`. The private builder is stopped and keeps its cache in its volume (`docker buildx inspect --bootstrap fa-rc2` restarts it).
-- **Not started:** Workstreams 3, 4, 6 and 7 and the pull request.
-- **Free memory on this host** swings between about 0.8 and 4.5 GiB with other applications in active use, so heavy steps start only in windows.
+- **Committed and pushed:** every repair of Modules 4, 5, 6 and 8; the scheduling harness and its unit tests; the benchmark tooling, both banks, the bank 1 regression, the bank 2 independent run and the complete elapsed-time run; the CI change; the memory-floor override; the Linux-built Vercel function.
+- **Verified on the development host:** the 24 gate steps; real elapsed-time scheduling; the integrated regression without a browser; offline, PostgreSQL, the air-gapped Docker host and the four offline browser profiles; the Module 6 live cases; the 93-turn suite on four browser runtimes.
+- **Still running on the development host:** the view commands on Vision and Qwen, the discovery banks and the stamped independent Docker run (queue files `steps-q2-rest.json` and `steps-q3-independent.json` beside the runner).
+- **Pull request:** #88 is open against `main`; CI is green on `24a5d018`. The merge, the three-host rollout and the npm preparation follow and are recorded here as they happen.
+- **Free memory on this host** swung between 0.5 and 6.3 GiB during the day; after the owner closed the browser it stayed near 6 GiB.
 
 ### Next executable commands
 
 Run from the worktree. The runner is `%LOCALAPPDATA%/frontagent-release/tools/serial-run.mjs` and each list is beside it; every step waits for memory before it starts.
 
-1. Read the scheduling run: `item2-real/results.json` (checks, exercises, modelAnswers, restarts, errors) and `logs/w2-r4-real-phases.log`. If a phase failed, read its recorded error, repair, tear the stack down (`stack.mjs down <dir>`), archive the directory, and start again from `steps-ws2b-real.json`. A complete run is published as a sanitized receipt in the benchmark directory.
-2. Start a disposable PostgreSQL with `disposable-pg.mjs up <dir>`, generate the two lists with `make-qualification-steps.mjs ws3 <out> <revision>` and `make-qualification-steps.mjs ws4 <out> <revision> <dir>/pg.json`, stop it afterwards with `down`.
-3. `node serial-run.mjs steps-ws3.json --continue-on-error`: the integrated regression, 58 steps in priority order. The stamped independent paths resume through `independent-loop.mjs`; a browser path starts only with about 4.2 GiB free.
-4. `node serial-run.mjs steps-ws4.json --continue-on-error`: offline, PostgreSQL and application checks, 34 steps.
-5. Repeat the workspace build and type check on the final commit, push, open the pull request, follow CI, merge with a merge commit, then the three-host rollout and the npm preparation.
+1. Remaining local queues: `node serial-run.mjs steps-q2-rest.json --continue-on-error`, then `node serial-run.mjs steps-q3-independent.json --continue-on-error`. The stamped independent runner resumes through `independent-loop.mjs`.
+2. The two offline workspace checks that fail on older scripts (`--builder-sync`, `--first-send`): decide per check whether the script or the product is wrong before changing either.
+3. Pull request: refresh the body, mark it ready, wait for `contracts` on the final commit, merge with a merge commit, verify the merged SHA.
+4. Rollout, one host at a time, from the CI build of the merged commit: the VPS is deployed by its panel when `main` receives the merge; Study in USA and Frontbase Cloud receive a zero-traffic version that is compared with the active one first (`cf-release.mjs preflight` and `verify`), then 100 percent; `live-checks.mjs` after each host.
+5. npm: `release-consumer.mjs --serial` on the final tree; publication only after the owner confirms the version and the tag.
 
 ## Safe cleanup and restart
 
