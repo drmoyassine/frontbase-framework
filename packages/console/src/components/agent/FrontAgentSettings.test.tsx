@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { browserModels, miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/browser-models';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { FrontAgentSettings } from './FrontAgentSettings';
 import { WorkspacePromptEditor } from './WorkspacePromptEditor';
@@ -28,6 +28,24 @@ vi.mock('@/services/agentSettingsApi', () => ({
 vi.mock('@/services/agentCatalogueApi', () => ({
     agentCatalogueApi: { get: async () => ({ mcpServers: [], skills: [], coreTools: [] }) },
 }));
+
+// Every test here mounts the real prompt editor, which creates several
+// ProseMirror editors. Measured on a slow Windows host (23 December 2026):
+// 4.4–5.7 s for each of the three tests that open the sections editor, against
+// the 5 s default, with no file under test changed on that branch. The timed
+// profile is recorded in docs/evidence/frontagent-release-progress.md.
+vi.setConfig({ testTimeout: 15_000 });
+
+// These tests mount the real prompt editor. Its lazily loaded modules (the
+// rich-text sections, the preview and the test panel) are large, and loading
+// them inside a test took about two seconds of its five-second budget on a
+// slow host. Load them once here; the per-test timeout is unchanged.
+let editorModules: unknown;
+beforeAll(async () => {
+    [editorModules] = await Promise.all([
+        import('./PromptSectionsEditor'), import('./PromptRichText'), import('./WorkspaceTestPanel'),
+    ]);
+});
 
 afterEach(() => {
     cleanup();
