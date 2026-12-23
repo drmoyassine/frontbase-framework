@@ -265,7 +265,15 @@ function makeClient(cookie, acct, tag) {
 
 async function clientFor(key, priv) {
     const entry = priv.accounts[key];
-    return makeClient(await signInWithMfa(entry), entry, priv.tags[key]);
+    const client = makeClient(await signInWithMfa(entry), entry, priv.tags[key]);
+    // The routing tag is bound to the login: the server derives it from the
+    // session, the principal and the active revision, so that a new login
+    // invalidates in-flight selections. A tag saved in an earlier phase belongs
+    // to that session and is refused with 403 by a later one.
+    client.tag = (await client.ok(API + 'profile', undefined, 'GET')).routingTag;
+    priv.tags = { ...priv.tags, [key]: client.tag };
+    savePrivate(priv);
+    return client;
 }
 const emailOf = (key, priv) => key === 'A' ? env.ADMIN_EMAIL : MAIL[key];
 
