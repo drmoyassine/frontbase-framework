@@ -133,18 +133,37 @@ All passed under Node `v22.23.5`:
 - `scripts/quality/package-sizes.mjs`: PASS (all **11/11** packages under packed & unpacked limits)
 - `examples/cf-full/api/cms.mjs` vs `dist/vercel.mjs`: byte-identical
 
+### PR #86 CI, merge and 3-host production rollout (`bd9415d`)
+
+- **PR #86** (`codex/frontagent-foundation-f61` head `b9c38734e44f537d77744fa7a826b6ba82d5988c` → `main` **`bd9415d2f521239773ab37b956c3d30fd7f3cd84`**; identical Git tree `fce0255ddfa5dc4663eb30e43f44d7f72870e175`):
+  - Pre-merge `contracts` run `51254695374`: **14/14 jobs passed** (`plan`, `build`, `api`, `checks`, all 9 `mutations` shards, `contracts`).
+  - Post-merge `contracts` run `51257479818`: **passed** via exact tree match.
+  - Local `b9c3873` 11-package proof receipt: `/tmp/fb-proof-b9c-rNTRZIIb` (11/11 packages, 203/203 imports, strict types, 4 local targets, `f7-consumer` passed).
+- **Cloudflare Worker build SHA-256 (`examples/cf-full/dist/`):**
+  - `worker.mjs`: `ed40d8d8a0ad6f0ac3ac62328b52443191d6e123257318965fc4952a56d5efb8`
+  - `pg-worker.mjs`: `e596f6c6712771e9791d87fddf56453bf17520250f04b2e9005782089eca6eea`
+- **All three hosts upgraded from `index-CIopASqb-49503221038102.js` to `index-oLs5Jb7J-84012817111997.js`:**
+
+| Target | Live deployment / version | Rollback point | Preserved bindings / services | Live checks |
+| --- | --- | --- | --- | --- |
+| **VPS** (`frontbase-frontbase-selfhost.4ky7uo.easypanel.host`) | Easypanel action `cmxzp8q4o00ic07s45mj0ckig` (`Success`, `2026-12-23T05:40:17Z`; `frontbase-cms:local` `sha256:6d6277f0f392b15ed5aa499110ddadcdb264ba77de09dbc4910a9a74cdb09215` / list `sha256:48eff2e62fd8bd6f0796fabbcb85d14b11c8fd4b7854c6e6355448d2bf0db8a1`; `frontbase-frontagent:local` rebuilt with `--cache-ram 128`) | Action `cmxvu9oxc002c07s4ekl68r73` (`12dc2e7e`) | 6 runtime services (`postgres`, `redis`, `frontbase-tools`, `frontagent`, `s3-garage`, `frontbase`) | `/` `200`, `/health` `200`, `/setup` `200`, `/sw.js` `200` (`2,783` B), `/api/auth/me` `401`, `/api/setup/status` `401`, anon schedule `401`, `/frontbase-admin` `200` (`index-oLs5Jb7J-84012817111997.js`) |
+| **Study in USA** (`study-in-usa-frontbase.frontbase.workers.dev`) | Deployment `4937afe4-da99-400b-b6ee-f06ab48cfbd5`, version **`308b69f4-18ca-4849-a028-a49820191377`** @ **100%** (tag `bd9415d`, `2026-12-23T06:29:29Z`) | `1c224cb4-24fb-43c1-bfe3-63e49bc54580` (`frontagent-3b4` / `12dc2e7e`) | **23/23** bindings (`nodejs_compat`, `global_fetch_strictly_public`, cron `11 3 * * *`) | `/` `200`, `/ar` `200`, `/health` `200`, `/sw.js` `200` (`2,783` B), `/api/auth/me` `401`, `/api/setup/status` `401`, anon schedule `401`, `/frontbase-admin` `200` (`index-oLs5Jb7J-84012817111997.js`) |
+| **Frontbase Cloud** (`app.frontbase.dev` / `frontbase-cloud-staging`) | Deployment `5377b24b-f381-45fb-a1e9-53a9bdc6b9a8`, version **`2b0bd45d-d47c-4b60-a2d1-d6d3445e3be0`** @ **100%** (tag `bd9415d`, `2026-12-23T06:32:49Z`; zero-traffic preview passed first) | `2b04e89f-1e8d-45e1-8e4e-7e19bcdf45bd` (`frontagent-3b4` / `12dc2e7e`) | **17/17** bindings (`nodejs_compat`, D1 + Hyperdrive) | `/` `302 → /admin`, `/health` `200`, `/sw.js` `200` (`2,783` B), `/api/auth/me` `401`, `/api/setup/status` `401`, anon schedule `401`, `/admin/` `200` (`index-BrQk2dio-84012817111997.js`), `/frontbase-admin` `200` (`index-oLs5Jb7J-84012817111997.js`) |
+
+- Note on Study in USA preview URL: preview URLs are disabled on that Worker subdomain (`404`), so bindings/flags/handlers were verified 100% identical via Cloudflare API before promotion and live checks ran immediately after with rollback `1c224cb4-24fb-43c1-bfe3-63e49bc54580` ready.
+
 ## 6. Local 11-package distribution proof
 
-Receipt directory: `/tmp/fb-proof-S7ydRv5k` (`@frontbase-framework/*@0.6.0`).
+Receipt directory: `/tmp/fb-proof-b9c-rNTRZIIb` (and earlier `/tmp/fb-proof-S7ydRv5k`, `@frontbase-framework/*@0.6.0`).
 - `release-consumer.mjs --serial`: PASS — all **11/11** packages packed, SHA-512 verified, installed in isolation, **203/203** exports imported, strict `NodeNext` + `Bundler` types passed.
 - All 4 local runtime targets passed (`health`, `first admin`, `closed setup`, `console assets`, `published page /npm-proof`): full package on Node, Docker Compose, Cloudflare Workers + D1 (local), Vercel function + HTTP libSQL (local).
 - `f7-consumer.mjs`: PASS for both `@frontbase-framework/agent` and `@frontbase-framework/frontbase`.
 
 ## Remaining open / external / blocked items
 
-- **§2 Post-fix live re-verification note:** the `b1bc44e` expiry-before-`next` fix is verified on SQLite and PostgreSQL 15 via TDD regression tests; `frontbase-cms:local` and a fresh Docker Compose re-run were not repeated after `b1bc44e`. (Also `in-flight cancel` and `restart after durable claim` were verified deterministically in `review-schedules.mjs` rather than mid-second in wall-clock Compose.)
+- **§2 Post-fix live re-verification note:** the `b1bc44e` expiry-before-`next` fix is verified on SQLite and PostgreSQL 15 via TDD regression tests and now deployed on all 3 production surfaces; a fresh wall-clock Compose re-run after `b1bc44e` was not executed. (Also `in-flight cancel` and `restart after durable claim` were verified deterministically in `review-schedules.mjs` rather than mid-second in wall-clock Compose.)
 - **§3 Live multi-profile browser (`Nano`/`Mini`/`Vision`/`Qwen`) & remote Workers AI (`FRONTAGENT_AI_CONFIG`)**: remote Cloudflare Workers AI credentials not provided; live browser matrix not executed in this turn (all 8 pinned assets downloaded and verified locally under `/home/antigravity/frontagent-assets/`).
 - **§4 Two-device real IdP & physical mobile storage eviction tests**: deferred/external.
-- **§5 Git push, Draft PR, merge, and production rollouts (Study in USA, Frontbase Cloud, VPS)**: held pending explicit owner authorization.
+- **Authenticated live smoke on the 3 production dashboards**: unauthenticated public/auth-denial/asset-hash checks passed on all 3 hosts; signed-in administrator profile turns remain a separate manual/authorized credential check.
 - **§6 Public npm version bump, registry publish, and live-host starters**: held pending owner approval of coordinated version/tag.
-- **Applied with owner approval:** added `--cache-ram "${FRONTAGENT_CACHE_RAM:-128}"` (with non-negative integer validation) to [start-frontagent.sh](../../scripts/self-host/start-frontagent.sh) and rebuilt `frontbase-frontagent:local` (`sha256:246e74b1e51959b692d01627fadcfd8c3c66d8b7bd399ee962ae52f28d8508b8`).
+- **Applied with owner approval:** added `--cache-ram "${FRONTAGENT_CACHE_RAM:-128}"` (with non-negative integer validation) to [start-frontagent.sh](../../scripts/self-host/start-frontagent.sh) and rebuilt `frontbase-frontagent:local` locally and on the VPS.
