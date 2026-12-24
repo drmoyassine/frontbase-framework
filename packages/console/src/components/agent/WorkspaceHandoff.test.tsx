@@ -123,8 +123,8 @@ it('sends one assigned field per reviewer only when asked, and hides a reply tha
     fireEvent.change(screen.getByLabelText(/Field for reviewer 1/),{target:{value:'Service'}});
     expect(compare()).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Field for reviewer 2/),{target:{value:'Region'}});
-    expect(screen.getByText(/Return just the Service/)).toBeVisible();
-    expect(screen.getByText(/Return just the Region/)).toBeVisible();
+    expect(screen.getByText(/Repeat the line that begins with "Service/)).toBeVisible();
+    expect(screen.getByText(/Repeat the line that begins with "Region/)).toBeVisible();
     // A label the message no longer contains withdraws the checked run.
     fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nZone: Blue'}});
     expect(compare()).toBeDisabled();
@@ -188,7 +188,7 @@ it('requires separate approval for a bounded Docker schedule and manages it afte
     expect(approve).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Field for reviewer 1/),{target:{value:'Service'}});
     fireEvent.change(screen.getByLabelText(/Field for reviewer 2/),{target:{value:'Region'}});
-    expect(screen.getByText(/Return just the Service/)).toBeVisible();
+    expect(screen.getByText(/Repeat the line that begins with "Service/)).toBeVisible();
     expect(log).toHaveLength(0);
     fireEvent.click(approve);
     fireEvent.click(await screen.findByText(/Scheduled review · ready/));

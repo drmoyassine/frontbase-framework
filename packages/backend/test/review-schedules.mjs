@@ -143,7 +143,7 @@ if(child){
             const plan={model,text,first:time+60000,timeZone:'Asia/Tokyo',intervalMinutes:15,limit:policy==='fixed'?1:2,
                 policy,reviewers:list.map(r=>r.ref)};
             if(checked)plan.fields=list.map(({key})=>key);
-            const calls=list.map(({key})=>({key,text:checked?text+'\n\nReturn just the '+key+' value exactly as written.':text,
+            const calls=list.map(({key})=>({key,text:checked?text+'\n\nRepeat the line that begins with "'+key+':" exactly as written. Output nothing else.':text,
                 cap:32/size,answer:values[key]}));
             return {plan,calls,values};
         };
@@ -201,7 +201,7 @@ if(child){
                 await invalid({...cmd,plan:{...plan,fields:['Owner','Unknown']}});
                 await invalid({...cmd,plan:{...plan,text:plan.text+'\nowner: Green'}});
                 const item=await approve(plan);
-                expected=calls.map(c=>({...c,text:plan.text+'\n\nReturn just the '+c.key+' value exactly as written.',answer:'Green'}));
+                expected=calls.map(c=>({...c,text:plan.text+'\n\nRepeat the line that begins with "'+c.key+':" exactly as written. Output nothing else.',answer:'Green'}));
                 time=item.next;await tick();
                 const check=await snapshot();
                 assert.equal(check.state,'unverified');
@@ -244,7 +244,7 @@ if(child){
                 const item=await approve(plan);
                 // The single reviewer is always the published Owner reviewer; the
                 // question carries the assigned label.
-                expected=[{key:'Owner',text:plan.text+'\n\nReturn just the '+label+' value exactly as written.',cap:32,answer}];
+                expected=[{key:'Owner',text:plan.text+'\n\nRepeat the line that begins with "'+label+':" exactly as written. Output nothing else.',cap:32,answer}];
                 time=item.next;await tick();
                 const result=await snapshot();
                 assert.equal(result.state,accept?'completed':'unverified',answer);

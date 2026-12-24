@@ -330,8 +330,13 @@ export function reviewFields(text:string) {
     }
     return [...rows.values()].filter(r=>r!==null);
 }
+/** The line-repeat form qualified on three frozen banks (694, 682 and 686 of
+ * 700, zero competing deliveries; see the Module 8 reviewer-question records).
+ * Asking for the complete labelled line keeps small decoders anchored on the
+ * approved text and outperforms asking for the bare value. The exact-field
+ * validator below is unchanged and remains the sole acceptance authority. */
 export function reviewQuestion(label:string){
-    return 'Return just the '+label+' value exactly as written.';
+    return 'Repeat the line that begins with "'+label+':" exactly as written. Output nothing else.';
 }
 /** The one exact-field check for scheduled and interactive reviews. Accept the
  * bare value or the assigned label's complete original line in the spacing it
