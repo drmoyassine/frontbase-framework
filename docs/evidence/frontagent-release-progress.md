@@ -209,7 +209,7 @@ The three competing values belong to interactive child runs, where no field chec
 Two browser checks fail. The files they exercise are byte-identical to main, so whatever is wrong is not caused by this branch:
 
 - `test-offline-workspace.mjs … --builder-sync` expects a window focus event on the pages list to raise the sign-in wall. Since `f0bc4f6e` (20 December 2026, in main) that recheck runs only in the builder route.
-- `… --visitor --first-send` expects the decoder, encoder and tokenizer to have been requested when the first answer arrives. In this run only the decoder had been requested at that moment; whether the other two follow later was not yet measured.
+- `… --visitor --first-send` expects the decoder, encoder and tokenizer to have been requested when the first answer arrives. A probe with a copy of the script showed that only the decoder is requested, and that the other two are not requested within 45 seconds. That is the product as written: `prepareVisitor` in `packages/frontagent/src/visitor-offline.ts` returns before the router prefetch on a first send (“First-send and profiles without the clock grant still skip router prefetch”). The expectation of the script is stale.
 
 One tool no longer applies. The F6 prompt replay (`f6-prompt.mjs`) sends a bare harness turn to the legacy conversation path; since F6.1 the unified turn policy answers it without calling the injected runner, so its assertion cannot hold. It is not part of CI.
 
