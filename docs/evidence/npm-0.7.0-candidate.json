@@ -1,0 +1,166 @@
+{
+ "state": "candidate",
+ "published": false,
+ "source": "8b212e07dbf5092783f7bf7b80e81add5342bce7",
+ "baseMain": "67d2627cef1df2381b721bb9969d3cad2390d398",
+ "version": "0.7.0",
+ "registry": "https://registry.npmjs.org/",
+ "tag": "pending owner confirmation (recommendation: latest)",
+ "producedAt": "2026-12-24T01:56:39.338Z",
+ "packages": 11,
+ "verifiedExports": 203,
+ "strictTypes": [
+  "NodeNext",
+  "Bundler"
+ ],
+ "cleanInstalls": [
+  {
+   "name": "@frontbase-framework/frontbase",
+   "kind": "unified framework",
+   "exports": 102,
+   "integrity": "sha512-+VuEbeUPcuQsUHYG0HWRWDGTuwJ/j0aoizZgG0m+8zemY2bHuoqLzs1NbRH5XfUt+HoBCDFIi8NekTVtWpKFog==",
+   "compressedBytes": 28726941,
+   "unpackedBytes": 113947424
+  },
+  {
+   "name": "@frontbase-framework/agent",
+   "kind": "standalone",
+   "exports": 23,
+   "integrity": "sha512-1Fp5o2kwIeJbACIksvdPPhM81wcZe5Jq0Vix77jP4jdyVAsnUht9Su82xkozqmJUeCJner1O8E2uNxyFmtHzPg==",
+   "compressedBytes": 7833322,
+   "unpackedBytes": 29422294,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/agent"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/backend",
+   "kind": "standalone",
+   "exports": 1,
+   "integrity": "sha512-JKuTkmRXAhHP+/1qGGSCDm1r9nq7Hn0LC8SRod0/3Ur+BtmDwuvt+QGJkZLVsrIJ5m2H/QjDIV6XUKLQ0iyfoQ==",
+   "compressedBytes": 2353007,
+   "unpackedBytes": 16395600,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/agent",
+    "@frontbase-framework/backend",
+    "@frontbase-framework/compiler",
+    "@frontbase-framework/edge-core",
+    "@frontbase-framework/edge-infra",
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/builder",
+   "kind": "standalone",
+   "exports": 8,
+   "integrity": "sha512-09DLnjqkErNQwS1VfvTOGC8vBlvO5QP7/F2q85eTRgvd2whEMyoAbpPF9yESbxNoito+MyS2+mwYALXrA/SeEg==",
+   "compressedBytes": 93591,
+   "unpackedBytes": 517926,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/builder",
+    "@frontbase-framework/edge-core",
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/compiler",
+   "kind": "standalone",
+   "exports": 6,
+   "integrity": "sha512-NTjVVjmxK0ITf3Sw7/rI7lYwXed1UTLPy3/BhZNNP3GMfE95eJZHhxOOp/ojTPbcz+S6DUHBXJl2SVvcYQiY4g==",
+   "compressedBytes": 115037,
+   "unpackedBytes": 418658,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/compiler",
+    "@frontbase-framework/edge-core",
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/console",
+   "kind": "standalone",
+   "exports": 1,
+   "integrity": "sha512-7gQ7D21X47DDV+QXe+V5Ag9KlrPGntsGW5n8ufBVjnqOWf1SK+7v9rt2dhyfrl4zLDf2rXXtBWLXrivwvG3eHw==",
+   "compressedBytes": 16982915,
+   "unpackedBytes": 56172620,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/console"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/edge-core",
+   "kind": "standalone",
+   "exports": 32,
+   "integrity": "sha512-6XUu/Sb/f6YF4VqXJ1vtq32MrDw+seJ2KTPkUzMFT+xiIeWplWvibIMQvY+Hk2imZdLpupoMm0DdJMDlsQvJxA==",
+   "compressedBytes": 513047,
+   "unpackedBytes": 3283322,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/edge-core",
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/edge-infra",
+   "kind": "standalone",
+   "exports": 6,
+   "integrity": "sha512-902Y0xadnlADhjZkgsoHBDfmygTapwTHjNR2GOzXSQ50qQGfE3chB8eqSG54+v4D4rTkKlza+5okuGD+63AMEg==",
+   "compressedBytes": 159146,
+   "unpackedBytes": 587717,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/edge-core",
+    "@frontbase-framework/edge-infra",
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/liteparse",
+   "kind": "standalone",
+   "exports": 11,
+   "integrity": "sha512-cgCzaTiRynakPQxTsUuSa8uxYMCZLc1cgG5q7acYxvER7hmj8gsHYwSOG5R2wvQWb7AXiz3MnANj/2r4DWPq4g==",
+   "compressedBytes": 1969886,
+   "unpackedBytes": 8058115,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/liteparse"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/translation",
+   "kind": "standalone",
+   "exports": 12,
+   "integrity": "sha512-CPyCKxvrJg8Zxf9q30AopmKLLccpygYty6ntg0rcJZrFMggegvIoxeWm9elk/WZcEqZt6KC049rkjj8A+DHo+A==",
+   "compressedBytes": 65813,
+   "unpackedBytes": 388627,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/translation"
+   ]
+  },
+  {
+   "name": "@frontbase-framework/ui-components",
+   "kind": "standalone",
+   "exports": 1,
+   "integrity": "sha512-cL1eYI4gEH6tcxlKU2acd8KotPX2H+RSlbKk3e+rMo8v0VBwaeHnAdYqNAk7DT1WSRE8TcvY1lQJ8/gYRPwGLg==",
+   "compressedBytes": 6177,
+   "unpackedBytes": 17193,
+   "frontbasePackagesInstalled": [
+    "@frontbase-framework/ui-components"
+   ]
+  }
+ ],
+ "hosts": {
+  "docker": {
+   "setupClosed": true,
+   "consoleAsset": "/frontbase-admin/assets/index-B92OcLd9-51793657520569.js",
+   "publishedPage": "/npm-proof"
+  },
+  "cloudflareLocal": {
+   "setupClosed": true,
+   "consoleAsset": "/frontbase-admin/assets/index-B92OcLd9-51793657520569.js",
+   "publishedPage": "/npm-proof"
+  },
+  "vercelFunctionLocal": {
+   "setupClosed": true,
+   "consoleAsset": "/frontbase-admin/assets/index-B92OcLd9-51793657520569.js",
+   "publishedPage": "/npm-proof"
+  }
+ },
+ "note": "Local proof only. Nothing was uploaded to the registry. Each archive was packed from the staged tree, installed in isolation from the archive with its siblings at exact versions, and every export was imported under strict NodeNext and Bundler type checks. The integrity values are those of the local archives; a published archive has the same integrity only if it is packed from the identical tree with the same npm version."
+}
