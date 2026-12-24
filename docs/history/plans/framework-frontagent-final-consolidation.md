@@ -12,7 +12,11 @@ Durable handoff for the owner-approved consolidation program. A future agent mus
 
 ## Status
 
-- 2026-12-25: claimed in `PUBLIC-RELEASE-AUDIT.md`; worktree and branch created; read-only recon running; merge of `28a04db4` next.
+- 2026-12-25: claimed in `PUBLIC-RELEASE-AUDIT.md`; worktree and branch created.
+- 2026-12-25 · `9574f609` — merge of `28a04db4` complete: ledger docs union-merged, `app.ts` both-sides wiring preserved, `cms.mjs` (checked-in bundle) regenerated from merged sources via `examples/cf-full/build.mjs` (budgets PASS). `pnpm -r check` and `pnpm -r build` green on the merged tree.
+- 2026-12-25 · `0d9953ff` — D2: W1 line-repeat reviewer question adopted in production `reviewQuestion`; 5 test files updated (one obsolete no-label-colon expectation superseded by the bank evidence per the repair rule); agent/backend/console suites + 11-mutation gate green. Model-level confirmation on frozen banks still owed on this branch.
+- 2026-12-25 — reconciled matrix recorded at `docs/evidence/framework-frontagent-reconciliation.md` (cleanup phases, M1–M6, P15–P21, archived branches, modules 0A–8, D1–D5, remaining work queue). Recon artifacts: 7 read-only analysts; archived branches dispositioned by patch-id/symbol evidence; closed-channel recon produced 8 ranked hypotheses (rank 1: PGlite worker close/reopen race across tabs, `store.ts:66-76`; rank 2: "closed BroadcastChannel" text originates in built PGlite 0.6.3).
+- Next executable task: A3 closed-channel reproduction (handoff sequence: built checkout, `P21_ENGINE=chrome node --expose-gc examples/cf-full/test/offline-checkpoints.mjs --resilience`, two tabs EN/AR, disposable profile); then D2 model-level confirmation; then D4 targeted browser rerun.
 
 ## Workstreams (owner work order, sections 6–12)
 
