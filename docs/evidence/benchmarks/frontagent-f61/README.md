@@ -24,7 +24,14 @@ Added on 23 December 2026 after the exact-line validator repair:
 - `module8-v2-unchecked-control-20261223.jsonl` and its score: the checks-off control on bank 2, 39 cases before the model used its whole reply length. `6/39` exact, 11 competing values delivered, 4 false agreements, 10 case mismatches.
 - `s2-wallclock-post-b1bc44e-20261223.json`: a complete real elapsed-time scheduling run after the expiry fix (23 December 2026, 33 minutes, production timer, real 15-minute cadence, three Frontbase restarts, a host stopped across a slot, cancel in flight, crash after a durable claim, revocations, cross-owner and visitor denials). Every assertion of the eight phases passed; the receipt keeps the one error of the run, which is the harness's own summary statement (see `wallclock20261223` in `manifest.json` for the recomputed summary and receipts).
 
-Subsequent ITEM 2 (post-`b1bc44e` wall-clock), ITEM 3 (integrated regression across runtimes), and ITEM 4 (offline/PG/app) sanitized receipts are added in this same directory.
+Added on 24 December 2026 from the merged tree (`67d2627c`, run on its pull request head `51b13178`):
+
+- `int-independent-20261224-report.json`: the frozen F6.1 independent bank (1,200 cases, bank digest `60294f2b…`) run with the unchanged runner (stamp `b70bf329…`) on Nano, Mini, Vision text, browser Qwen and Docker Qwen, same profile, 4,096 tokens, six threads. A regression on known material, not fresh material. Passes: Nano 1,112; Mini 1,003; Vision 905; browser Qwen 1,157; Docker Qwen 1,158 of 1,200. Zero wrong sources and zero wrong-field displays on every runtime. The seven policy categories pass 700 of 700 everywhere. See `independentRegression20261224` in `manifest.json`.
+- `int-independent-20261224-misses.json`: the identifiers of every case that did not pass on each runtime. Permanent regressions.
+- `int-independent-20261224-vision-repeat-report.json`: a second run of the Vision text path, identical to the first in all 1,200 raw replies.
+- `int-f64-64-short-20261224-report.json`, `int-f64-64-pilot-20261224-report.json`, `int-f64-64-follow-20261224-report.json`: the three F6.4 selections in separate fresh directories per runtime. The 37-task smoke equals the F6.4 record on every runtime (Nano 32, Mini 37, Vision 35, browser Qwen 37, Docker Qwen 37 of 37).
+
+The raw records of these runs are synthetic, weigh about 2 MB and are kept outside Git; the manifest lists the SHA-256 of each raw file. ITEM 2 is the wall-clock receipt above. ITEM 3 and ITEM 4 (integrated regression, offline, PostgreSQL and application checks) are recorded in [the release checkpoint](../../frontagent-release-progress.md) with their commands.
 
 ## Fresh-clone reproduction
 

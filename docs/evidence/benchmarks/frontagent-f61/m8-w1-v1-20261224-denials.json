@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "phase": "denials",
+  "total": 16,
+  "denied": 16,
+  "denialErrors": 0,
+  "dispatched": 0,
+  "mode": "docker",
+  "checked": true,
+  "casesSha": "1539c7d19e3b2fa64c3e674c3dab93e66b549e159da3e3b1d3c359b1afb81037",
+  "bankDenials": 16,
+  "measuredOn": {
+    "platform": "win32",
+    "node": "v26.7.0",
+    "hostCpus": 8,
+    "cpuModel": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz"
+  },
+  "records": [
+    {
+      "id": "deny-missing-field",
+      "reportedId": "deny-missing-field",
+      "reason": "missing_field",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-blank-field",
+      "reportedId": "deny-blank-field",
+      "reason": "blank_value",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-dup-exact",
+      "reportedId": "deny-dup-exact",
+      "reason": "duplicate_label",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-dup-case",
+      "reportedId": "deny-dup-case",
+      "reason": "duplicate_label_case",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-wrong-count",
+      "reportedId": "deny-wrong-count",
+      "reason": "field_count_mismatch",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-unknown-label",
+      "reportedId": "deny-unknown-label",
+      "reason": "unknown_field",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-dup-reviewer",
+      "reportedId": "deny-dup-reviewer",
+      "reason": "duplicate_reviewer",
+      "expectedStatus": 403,
+      "status": 403
+    },
+    {
+      "id": "deny-stale-revision",
+      "reportedId": "deny-stale-revision",
+      "reason": "stale_revision",
+      "expectedStatus": 403,
+      "status": 403
+    },
+    {
+      "id": "deny-extra-tool",
+      "reportedId": "deny-extra-tool",
+      "reason": "injected_tools",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-bad-policy",
+      "reportedId": "deny-bad-policy",
+      "reason": "unauthorized_policy",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-empty-text",
+      "reportedId": "deny-empty-text",
+      "reason": "blank_text",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-bad-model",
+      "reportedId": "deny-bad-model",
+      "reason": "unauthorized_model",
+      "expectedStatus": 403,
+      "status": 403
+    },
+    {
+      "id": "deny-nonfield-label",
+      "reportedId": "deny-nonfield-label",
+      "reason": "malformed_label",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-mixed-blank-valid",
+      "reportedId": "deny-mixed-blank-valid",
+      "reason": "blank_then_valid",
+      "expectedStatus": 400,
+      "status": 400
+    },
+    {
+      "id": "deny-other-owner",
+      "reportedId": "deny-other-owner-without-supervisor",
+      "reason": "cross_owner",
+      "expectedStatus": 403,
+      "status": 403
+    },
+    {
+      "id": "deny-bad-tag",
+      "reportedId": "deny-bad-tag",
+      "reason": "invalid_routing_tag",
+      "expectedStatus": 403,
+      "status": 403
+    }
+  ],
+  "control": {
+    "otherSeesFirst": false,
+    "otherChangeFirst": 409,
+    "otherApproveOwn": 200,
+    "firstUnchanged": true,
+    "dispatched": 0
+  }
+}

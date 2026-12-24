@@ -86,10 +86,11 @@ A fallback can advance if a destination is missing, unavailable before dispatch 
 
 1. Publish the Docker visitor profiles you want to use as reviewers. Enable second opinions on the workspace profile and permit its Docker destination.
 2. Open **Ask a hosted model**, select Docker and choose a published revision under **Who should answer?** Edit the outgoing text. **Send text** streams one answer. **Ask reviewer in background** saves it for later.
-3. For a separate opinion on the same material, choose **Compare with** and **Compare in background**. This appears only when two distinct reviewers are available and the parent permits two passes and at least two output tokens. Both reviewers see exactly the same text. Neither sees the other’s reply. They run in sequence and share the deadline. Each gets half the output allowance, rounded down.
+3. For a separate opinion on the same material, choose **Compare with** and **Compare in background**. This appears only when two distinct reviewers are available and the parent permits two passes and at least two output tokens. Both reviewers see exactly the same text, unless an exact-field check gives each one its own question. Neither sees the other’s reply. They run in sequence and share the deadline. Each gets half the output allowance, rounded down.
 4. Check the names and revisions beside the answers. Cancelling the parent discards incomplete results. If a published reviewer changes, start a fresh review before using the new revision.
+5. To require an exact value, tick **Require an exact field value in this run** and pick one `Label: value` line of your own text for each reviewer. Each reviewer then receives your text plus one question about its field. The server stores the replies only when every one is that field’s exact value. A copy of the whole labeled line, in the spacing it was written, is accepted without its label. Any other reply, including a different case, discards the whole set and the run shows `unverified`. No value is copied from your text into an answer. The check applies to background runs only, so **Send text** is hidden while it is on.
 
-The parent supplies no tools, private instructions or memory to reviewers. See the [reviewer tests](../evidence/frontagent-module8.md).
+The parent supplies no tools, private instructions or memory to reviewers. An exact-field check never widens what a reviewer may receive: it adds one question built from a label you chose from your own text. See the [reviewer tests](../evidence/frontagent-module8.md).
 
 ### Schedule a review
 

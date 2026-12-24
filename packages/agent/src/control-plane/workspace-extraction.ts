@@ -7,6 +7,10 @@ export function fieldFallback(message:string) {
 // This is a format for a single, explicitly closed record question. It is not
 // a search of the workspace. All record text stays in the user message.
 export const EXTRACTION_INSTRUCTIONS='Repeat the text inside the quotation marks exactly. Do not change or omit anything. For missing information use the requested fallback.';
+// A bare quoted value reads as a topic to describe on some text paths. Naming
+// it as text to repeat keeps the copy task inside the user's message, where all
+// record data already lives. The lead-in is static and carries no field name.
+export const COPY_REQUEST='Repeat exactly: ';
 const locator=/\b(?:reference|identifier|id|serial|ref)\b(?:\s*[:=#]\s*|\s+)([a-z0-9][\w-]*)\b/gi;
 const key=(s:string)=>s.toLowerCase();
 const locators=(s:string)=>Array.from(s.matchAll(locator),m=>m[1]);
@@ -182,7 +186,7 @@ export function prepareExtraction(input:string) {
     // Show only the matched declaration when possible. Never promote
     // record content into system instructions or complete a partial answer.
     const content=declared
-        ? '"'+declared+'"'
+        ? COPY_REQUEST+'"'+declared+'"'
         : missing
         ? 'Record: '+evidence+'.\n'+subject+'?\n'+format
         : cue

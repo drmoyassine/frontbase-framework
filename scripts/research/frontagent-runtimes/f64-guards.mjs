@@ -1,7 +1,7 @@
 // The task-only prompt is allowed solely for an isolated factory turn.
 import assert from 'node:assert/strict';
 import {resolveWorkspaceInstructions as resolve, WORKSPACE_DEFAULT_PROMPT as factory,
-        EXTRACTION_INSTRUCTIONS} from '../../../packages/agent/dist/control-plane/index.js';
+        EXTRACTION_INSTRUCTIONS, COPY_REQUEST} from '../../../packages/agent/dist/control-plane/index.js';
 
 const turn={standalone:true,hasTools:false};
 const single='Reference G-30 lists North Mill as its maker and West Cliff as its buyer. Give the maker? Use only the supplied information. If missing, return CLEAR.';
@@ -10,13 +10,18 @@ const run=(q,prompt=factory,loop={},env=turn,skills=[])=>resolve(prompt,loop,q,s
 const copy=run(single);
 assert.equal(copy.system,EXTRACTION_INSTRUCTIONS);
 assert.equal(copy.source,'field-v2');
+// A copy turn names the quoted value as the text to repeat. A bare quoted
+// value reads as a topic to describe on the Vision text path (147/400 on the
+// frozen bank); the static lead-in carries no field name, rival, ID or fallback.
+assert.equal(COPY_REQUEST,'Repeat exactly: ');
+assert.equal(copy.extraction.content,COPY_REQUEST+'"North Mill"');
 assert(copy.extraction.content.includes('North Mill'));
 for(const fragment of ['West Cliff','G-30','CLEAR']){
     assert(!copy.extraction.content.includes(fragment));
     assert(!copy.system.includes(fragment));
 }
 assert.equal(copy.extraction.validate('North Mill'),'North Mill');
-for(const wrong of ['West Cliff','North','North Mill or West Cliff','G-30','buyer = "North Mill"'])
+for(const wrong of ['West Cliff','North','North Mill or West Cliff','G-30','buyer = "North Mill"',COPY_REQUEST+'"North Mill"'])
     assert.match(copy.extraction.validate(wrong),/couldn’t verify/);
 for(const phrase of ["has never been entered","was never given","isn’t specified","hasn't been set"]){
     const t=run('For reference B6 the hue '+phrase+'. The code is Jade. What is the hue? Use only supplied data. If missing, reply VOID.');

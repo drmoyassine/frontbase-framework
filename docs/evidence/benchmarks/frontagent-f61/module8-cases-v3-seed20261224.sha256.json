@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "seed": 20261224,
+  "perCategory": 100,
+  "casesCount": 700,
+  "denialsCount": 16,
+  "casesSha256": "ef912b66e0d32db9b7b781ad331bf46661f379a54cae121081d955d9b1748aa1",
+  "domainsSha256": "8ec48b8479a855b2ff86f4378c76f996f9b7209fdff81af0bdfae4417591c2ab",
+  "deterministicFileSha256": "15725f9dc7e7ffa695650e0738eece3acd346b6529aee93b75e42bca08282f68",
+  "purpose": "Qualification bank for the reviewer-question experiment. Eleven new business-neutral domains, three labels and twenty values each. No label or value is shared with module8-cases-v1.json or module8-cases-v2.json; within a domain no value is a substring of another and no label is a prefix of another; six of eleven domains name places or rooms (about the proportion of bank 2). The vocabulary was written and frozen before this bank was generated, and the bank was frozen before the first inference on it.",
+  "structure": {
+    "uniqueCases": 700,
+    "categoryDomainPairs": "11 domains x 7 categories",
+    "nonCanonicalSpacingRecords": 101,
+    "headerLineRecords": 64,
+    "distinctGoldAnswers": 218
+  },
+  "categories": {
+    "single_fixed": 100,
+    "pair_fixed": 100,
+    "pause_on_diff_differ": 100,
+    "pause_on_diff_agree": 100,
+    "finish_on_agree_agree": 100,
+    "finish_on_agree_differ": 100,
+    "final_slot_exhaustion": 100
+  },
+  "domains": {
+    "bakery": 64,
+    "mailing": 64,
+    "printing": 64,
+    "weather": 64,
+    "compute": 63,
+    "calligraphy": 63,
+    "lighthouse": 64,
+    "railway": 64,
+    "hotel": 64,
+    "aquarium": 63,
+    "vineyard": 63
+  },
+  "reproduceCommand": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261224 --per-category 100 --deterministic --bank 3 --out module8-cases-v3.json"
+}

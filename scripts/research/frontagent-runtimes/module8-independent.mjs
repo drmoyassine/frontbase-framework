@@ -82,6 +82,82 @@ const DOMAINS = [
     },
 ];
 
+
+// Bank 3: qualification bank for the reviewer-question experiment. Eleven new
+// business-neutral domains (3 labels x 20 values each). Written and frozen
+// before the bank was ever generated or run; banks 1 and 2 are untouched.
+// Within a domain no value is a substring of another and no label is a prefix
+// of another; nothing here appears in banks 1-2. Six of eleven domains name
+// places or rooms, about the proportion of bank 2.
+const DOMAINS_V3 = [
+    {
+        name: 'bakery',
+        labels: ['Counter', 'Oven', 'Proofing Room'],
+        values: ['Sourdough-13', 'Sourdough-31', 'Rye-07', 'Rye-70', 'Baguette-5', 'Baguette-9', 'Brioche-21', 'Brioche-12', 'Focaccia-44', 'Focaccia-45',
+            'Ciabatta-8', 'Ciabatta-18', 'Pita-33', 'Pita-34', 'Naan-6', 'Naan-16', 'Croissant-27', 'Croissant-72', 'Pretzel-11', 'Pretzel-19'],
+    },
+    {
+        name: 'lighthouse',
+        labels: ['Lantern Room', 'Gallery', 'Oil Store'],
+        values: ['Beacon-3', 'Fresnel-9', 'Wick-14', 'Paraffin-2', 'Bullseye-8', 'Catwalk-11', 'Lamp-6', 'Tallow-5', 'Winding-13', 'Clockwork-4',
+            'Brass-19', 'Copper-7', 'Fogbell-16', 'Shutter-10', 'Reflector-18', 'Mantle-12', 'Funnel-15', 'Spout-1', 'Damper-20', 'Vent-17'],
+    },
+    {
+        name: 'mailing',
+        labels: ['Prefix', 'Suffix', 'Checksum'],
+        values: ['QF-204', 'QF-520', 'TB-318', 'TB-381', 'VX-407', 'VX-740', 'MK-612', 'MK-621', 'ZR-105', 'ZR-150',
+            'HN-809', 'HN-890', 'PL-233', 'PL-322', 'DR-517', 'DR-751', 'KW-344', 'KW-434', 'XQ-926', 'XQ-962'],
+    },
+    {
+        name: 'railway',
+        labels: ['Platform', 'Signal Box', 'Siding'],
+        values: ['Junction-5', 'Terminus-9', 'Halt-12', 'Branch-3', 'Goods-14', 'Loop-7', 'Engine-8', 'Turntable-16', 'Buffer-2', 'Semaphore-19',
+            'Crossing-11', 'Viaduct-6', 'Embankment-13', 'Depot-15', 'Tramway-18', 'Freight-4', 'Passing-20', 'Water-17', 'Coaling-1', 'Signal Post-10'],
+    },
+    {
+        name: 'printing',
+        labels: ['Plate', 'Ink Key', 'Impression'],
+        values: ['Galley-6', 'Chase-13', 'Forme-9', 'Tympan-4', 'Frisket-11', 'Platen-8', 'Quoin-2', 'Reglet-17', 'Slug-5', 'Orphan-14',
+            'Widow-3', 'Kern-16', 'Serif-19', 'Descender-7', 'Ascender-18', 'Ligature-12', 'Umlaut-15', 'Cedilla-1', 'Macron-10', 'Ogonek-20'],
+    },
+    {
+        name: 'hotel',
+        labels: ['Front Desk', 'Penthouse', 'Courtyard'],
+        values: ['Marigold-31', 'Bluebell-14', 'Larkspur-27', 'Foxglove-8', 'Hyacinth-42', 'Verbena-19', 'Zinnia-6', 'Amaryllis-53', 'Begonia-12', 'Freesia-38',
+            'Gentian-25', 'Heather-47', 'Iris-9', 'Jasmine-33', 'Lavender-56', 'Magnolia-21', 'Narcissus-4', 'Oleander-29', 'Peony-15', 'Quince-40'],
+    },
+    {
+        name: 'weather',
+        labels: ['Barometer', 'Hygrometer', 'Anemometer'],
+        values: ['Zephyr-4', 'Monsoon-11', 'Squall-27', 'Drizzle-8', 'Tempest-33', 'Breeze-15', 'Cyclone-42', 'Mistral-9', 'Chinook-21', 'Sirocco-36',
+            'Blizzard-5', 'Flurry-18', 'Thaw-29', 'Hailstorm-14', 'Downpour-37', 'Gale-6', 'Isobar-31', 'Dewpoint-19', 'Cumulus-26', 'Squall Line-23'],
+    },
+    {
+        name: 'aquarium',
+        labels: ['Tide Pool', 'Deep Tank', 'Kelp Bed'],
+        values: ['Guppy-3', 'Tetra-12', 'Danio-7', 'Cichlid-19', 'Barb-5', 'Loach-11', 'Rasbora-24', 'Betta-8', 'Gourami-16', 'Molly-21',
+            'Platy-4', 'Oscar-27', 'Angelfish-9', 'Catfish-14', 'Piranha-6', 'Arowana-22', 'Discus-13', 'Killifish-18', 'Rainbowfish-25', 'Gudgeon-10'],
+    },
+    {
+        name: 'compute',
+        labels: ['Thread Pool', 'Socket', 'Pipeline'],
+        values: ['Cache-31', 'Register-8', 'Mutex-14', 'Opcode-5', 'Vertex-27', 'Shader-19', 'Bitmap-11', 'Daemon-3', 'Kernel-22', 'Fiber-16',
+            'Promise-9', 'Cursor-28', 'Index-13', 'Buffer-7', 'Latch-24', 'Sequencer-6', 'Watchdog-17', 'Coroutine-20', 'Wrapper-12', 'Throttle-25'],
+    },
+    {
+        name: 'vineyard',
+        labels: ['Terrace', 'Cellar Door', 'Press House'],
+        values: ['Merlot-7', 'Shiraz-19', 'Malbec-3', 'Grenache-24', 'Syrah-11', 'Viognier-8', 'Chenin-15', 'Riesling-28', 'Sylvaner-5', 'Furmint-21',
+            'Arneis-12', 'Fiano-9', 'Greco-17', 'Verdicchio-2', 'Sagrantino-26', 'Refosco-6', 'Brachetto-23', 'Cortese-18', 'Garganega-4', 'Pigato-10'],
+    },
+    {
+        name: 'calligraphy',
+        labels: ['Nib', 'Inkstone', 'Blotter'],
+        values: ['Oblique-6', 'Spencerian-11', 'Copperplate-3', 'Italic-14', 'Uncial-7', 'Rotunda-18', 'Bastarda-21', 'Rustic-5', 'Humanist-12', 'Chancery-16',
+            'Merovingian-8', 'Carolingian-19', 'Insular-4', 'Tally-15', 'Ruling-9', 'Slant-10', 'Flourish-20', 'Cambrian-22', 'Ductus-13', 'Pounce-17'],
+    },
+];
+
 // Bank 2: fresh material for qualification after the exact-line validator
 // changed. Ten new business-neutral domains, three labels and twenty values
 // each, with close distractors. None of it was used while that change was made.
@@ -217,8 +293,8 @@ function canonicalBankDigest({ version, seed, perCategory, cases, denials }) {
 }
 
 function generateBank({ seed = 20261222, perCategory = 100, deterministic = false, bank = 1 } = {}) {
-    assert(bank === 1 || bank === 2, 'Unknown bank: ' + bank);
-    const domains = bank === 2 ? DOMAINS_V2 : DOMAINS;
+    assert(bank === 1 || bank === 2 || bank === 3, 'Unknown bank: ' + bank);
+    const domains = bank === 3 ? DOMAINS_V3 : bank === 2 ? DOMAINS_V2 : DOMAINS;
     const rng = mulberry32(seed);
     const categories = [
         { name: 'single_fixed', size: 1, policy: 'fixed', equal: false, limit: 1 },
@@ -300,7 +376,7 @@ function generateBank({ seed = 20261222, perCategory = 100, deterministic = fals
         { id: 'deny-bad-tag', reason: 'invalid_routing_tag', text: 'Hub: Northgate\nDepot: Southport', fields: ['Hub'], reviewers: 1, badTag: true },
     ];
     // The vocabulary is part of a frozen bank: bank 2 records its digest.
-    const extra = bank === 2 ? { domainsSha256: sha256(JSON.stringify(domains)) } : {};
+    const extra = bank >= 2 ? { domainsSha256: sha256(JSON.stringify(domains)) } : {};
     const casesSha256 = canonicalBankDigest({ version: bank, seed, perCategory, cases, denials });
     const meta = deterministic
         ? { version: bank, seed, perCategory, casesSha256, ...extra }

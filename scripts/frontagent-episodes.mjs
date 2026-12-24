@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 import {cases} from '../packages/backend/test/episode-cases.mjs';
 import {WORKSPACE_DEFAULT_PROMPT} from '../packages/agent/dist/control-plane/index.js';
 
@@ -30,8 +31,8 @@ async function run({chromium,origin,path,free},resources){
             const latency=[];
             for(const [index,test] of rows.entries()){
                 // Allow a brief fluctuation to recover with the engine idle.
-                for(let pause=0;free()<1750&&pause<12;pause++)await new Promise(done=>setTimeout(done,2500));
-                assert(free()>=1750,'Low physical memory before next probe');
+                for(let pause=0;free()<memoryFloor(1750)&&pause<12;pause++)await new Promise(done=>setTimeout(done,2500));
+                assert(free()>=memoryFloor(1750),'Low physical memory before next probe');
                 const {question,field,selected}=test;
                 if(!selected)continue;
                 const r=await page.evaluate(async({content,fragment,path,system,conversationId})=>{

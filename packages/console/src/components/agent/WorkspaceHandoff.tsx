@@ -4,12 +4,13 @@ import { modelApi, modelRequest, sourceLabel, useSourceModels, type WorkspaceSou
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
 
 import {offlineBuilderActive} from '@/lib/offline-builder/mode';
-import {workspaceReviewLimit} from '@frontbase/agent/control-plane';
+import {workspaceReviewLimit,reviewFields} from '@frontbase/agent/control-plane';
 import type { LoopSettings,WorkspaceReviewer,WorkspaceDestination,WorkspaceRun,WorkspaceRunCommand,WorkspaceRunMode } from '@frontbase/agent/control-plane';
 
-import {ScheduleForm,ScheduleStatus,useReviewSchedule,type ScheduleOffer} from './WorkspaceReviewSchedule';
+import {ScheduleForm,ScheduleStatus,ReviewFieldCheck,useReviewSchedule,type ScheduleOffer} from './WorkspaceReviewSchedule';
 
-type Props = {offer?:ScheduleOffer;allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
+type Props = {offer?:ScheduleOffer;allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[],fields?:string[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
+const runFieldNote='Each reviewer sees all the text and its own question below, in the background run only. An exact copy of the assigned line is accepted without its label, with the spacing it was written. Any other mismatch, including case, discards every reply.';
 
 /** No automatic handoff on a failed turn. Expose the exact payload before opening the stream. */
 export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,allowPair,offer,ready:canStart}:Props) {
@@ -34,6 +35,13 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,a
     useEffect(()=>()=>controller.current?.abort(),[scope]);
     const other=allowPair?reviewers.find(r=>r.id===secondId && r.id!==reviewerId):undefined;
     const reviewer=selected?.hosted ? reviewers.find(r=>r.id===reviewerId) : undefined;
+    const [checked,verify]=useState(false);
+    const [selection,choose]=useState<Record<string,string>>({});
+    // One assigned field label per reviewer, or none. Labels come only from the
+    // user's own `Label: value` lines; the server compares each reply with them.
+    const pair=reviewer?(other?[reviewer,other]:[reviewer]):[];
+    const labels=pair.map(r=>selection[r.id]??'');
+    const check=checked && labels.length>0 && labels.every(label=>reviewFields(message).some(f=>f.label===label));
     useEffect(()=>{
         if(!open || !selected?.hosted) return;
         const request=new AbortController();
@@ -91,17 +99,22 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,a
                     {reviewers.filter(r=>r.id!==reviewer.id).map(r=><option key={r.id} value={r.id}>{r.name} · revision {r.revision}</option>)}
                 </select>
             </label>}
-            {reviewer && other && <p>Both reviewers receive the same text separately. They share the deadline and split the reply limit equally.</p>}
+            {reviewer && other && <p>Both reviewers receive the same text separately{checked?' except for each one’s field question':''}. They share the deadline and split the reply limit equally.</p>}
+            {reviewer && background && <ReviewFieldCheck text={message} reviewers={pair} checked={checked} onChecked={verify}
+                selection={selection} onSelection={choose} note={runFieldNote} caption="Require an exact field value in this run"/>}
             {((reviewerId && !reviewer)||(secondId && !other)) && <p role="alert">This reviewer is unavailable. Select a destination again.</p>}
             {discovered.error && <p role="alert">Could not load models for this destination.</p>}
             <textarea aria-label="Message to send" className={field} rows={3} maxLength={32000}
                 value={message} onChange={e=>{setMessage(e.target.value);setReply('')}} />
-            {!secondId && <Button type="button" size="sm" disabled={!message.trim()||!selected||!target||!!reviewerId&&!reviewer} onClick={()=>void send()}>Send text</Button>}
+            {/* A streamed reply is shown here and never stored, so it cannot be
+                field-checked. While a check is requested only the checked
+                background run is offered. */}
+            {!secondId && !checked && <Button type="button" size="sm" disabled={!message.trim()||!selected||!target||!!reviewerId&&!reviewer} onClick={()=>void send()}>Send text</Button>}
             {background && <>
                 <p>{storageNote}</p>
-                <Button type="button" size="sm" variant="outline" disabled={!canStart||!message.trim()||!selected||!target||!!reviewerId&&!reviewer||!!secondId&&!other}
+                <Button type="button" size="sm" variant="outline" disabled={!canStart||!message.trim()||!selected||!target||!!reviewerId&&!reviewer||!!secondId&&!other||(checked&&!check)}
                     onClick={()=>selected && background({source:selected.id,model:target},message,reviewer?
-                        (other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision})):undefined)}>
+                        (other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision})):undefined,check?labels:undefined)}>
                     {other?'Compare in background':reviewer?'Ask reviewer in background':'Run in background'}
                 </Button>
             </>}
@@ -169,9 +182,9 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         const timer=setTimeout(()=>void request({hybrid:'status'}),1800);
         return ()=>clearTimeout(timer);
     },[snapshot,pending,error,running]);
-    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[]){
+    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[],fields?:string[]){
         if(!tag || !ready || !text.trim() || !snapshot)return;
-        void request({hybrid:'start',mode,targets,text,tag,reviewers,after:snapshot.after,id:crypto.randomUUID()});
+        void request({hybrid:'start',mode,targets,text,tag,reviewers,fields,after:snapshot.after,id:crypto.randomUUID()});
     }
     const enabled=sources.some(s=>s.hosted && s.schedules) && !temporary;
     const control=useReviewSchedule(enabled,tag);
@@ -191,6 +204,7 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
             </p>}
             {run.reviews?.length===2 && run.reviews.every(r=>typeof r.reply==='string') && run.reviews[0]!.reply!.trim()===run.reviews[1]!.reply!.trim() && <p className="text-muted-foreground">Matching answers can still be wrong.</p>}
             {run.state==='withdrawn' && <p>A reviewer changed. The previous result is no longer available.</p>}
+            {run.state==='unverified' && <p>A reply didn’t match its assigned field. No answer was saved.</p>}
             {run.reply && <p className="whitespace-pre-wrap break-words">{run.reply}</p>}
             {run.state==='interrupted' && <p>Delivery was uncertain. No automatic retry was sent.</p>}
             {run.state==='unavailable' && <p>No approved model could start this request.</p>}
@@ -212,7 +226,7 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         {message && loop.handoff==='ask' && <WorkspaceHandoff key={message.id} scope={scope} sources={sources}
             offer={enabled&&stored?{control,maxOutput:Math.min(1024,maxOutputTokens??1024)}:undefined}
             allowPair={workspaceReviewLimit(loop,maxOutputTokens)>1} text={message.text} fallbackModels={loop.fallbackModels} ready={ready}
-            background={stored?(target,text,reviewers)=>start('handoff',[target],text,reviewers):undefined}/>}
+            background={stored?(target,text,reviewers,fields)=>start('handoff',[target],text,reviewers,fields):undefined}/>}
     </div>;
 }
 const storageNote='The latest background reply is saved on this server until cleared or replaced. Reopen chat to check it.';

@@ -89,6 +89,36 @@ export function ScheduleStatus({control}:{control:Control}){
 }
 
 export type ScheduleOffer={control:Control;maxOutput:number};
+/** The exact-field check shared by a scheduled review and a background child
+ * run. It only picks one eligible label per reviewer from the user's own text;
+ * the server compares each reply with that field. The last paragraph names the
+ * consequence for the caller, because the next button stays disabled until
+ * every reviewer has a field. */
+export function ReviewFieldCheck({text,reviewers,checked,onChecked,selection,onSelection,note,caption}:{
+    text:string;reviewers:{id:string}[];checked:boolean;onChecked:(value:boolean)=>void;
+    selection:Record<string,string>;onSelection:(value:Record<string,string>)=>void;note:string;caption:string;
+}){
+    const fields=reviewFields(text);
+    const labels=reviewers.map(r=>selection[r.id]??'');
+    const complete=labels.every(label=>fields.some(f=>f.label===label));
+    return <>
+        {(fields.length>0||checked)&&<label className="block">
+            <input type="checkbox" checked={checked} onChange={e=>onChecked(e.target.checked)}/> {caption}
+        </label>}
+        {checked&&<div className="space-y-2">
+            <p>{note}</p>
+            {reviewers.map(({id},i)=><label className="block" key={id}>Field for reviewer {i+1}
+                <select className={field} value={labels[i]} onChange={e=>onSelection({...selection,[id]:e.target.value})}>
+                    <option value="">Choose a unique label</option>
+                    {fields.map(f=><option key={f.label} value={f.label}>{f.label}</option>)}
+                </select>
+                {labels[i]&&<span>{reviewQuestion(labels[i]!)}</span>}
+            </label>)}
+            {!complete&&<p>Choose a field for each reviewer, or turn off the exact-field check.</p>}
+        </div>}
+    </>;
+}
+const scheduleFieldNote='Each reviewer sees all the text and one question below. An exact copy of the assigned line is accepted without its label, with the spacing it was written. Any other mismatch, including case, stops the schedule and hides the result.';
 export function ScheduleForm({offer,reviewers,text,model}:{offer:ScheduleOffer;reviewers:ReviewPlan['reviewers'];text:string;model:string}){
     const [checked,verify]=useState(false);
     const [selection,choose]=useState<Record<string,string>>({});
@@ -120,19 +150,8 @@ export function ScheduleForm({offer,reviewers,text,model}:{offer:ScheduleOffer;r
                 <option value={15}>Every 15 minutes</option><option value={60}>Every hour</option><option value={1440}>Every 24 hours</option>
             </select>
         </label>}
-        {(fields.length>0||checked)&&<label className="block">
-            <input type="checkbox" checked={checked} onChange={e=>verify(e.target.checked)}/> Require an exact field value
-        </label>}
-        {checked&&<div className="space-y-2">
-            <p>Each reviewer sees all the text and one question below. An exact copy of the assigned line is accepted without its label, with the spacing it was written. Any other mismatch, including case, stops the schedule and hides the result.</p>
-            {reviewers.map(({id},i)=><label className="block" key={id}>Field for reviewer {i+1}
-                <select className={field} value={labels[i]} onChange={e=>choose({...selection,[id]:e.target.value})}>
-                    <option value="">Choose a unique label</option>
-                    {fields.map(f=><option key={f.label} value={f.label}>{f.label}</option>)}
-                </select>
-                {labels[i]&&<span>{reviewQuestion(labels[i]!)}</span>}
-            </label>)}
-        </div>}
+        <ReviewFieldCheck text={text} reviewers={reviewers} checked={checked} onChecked={verify}
+            selection={selection} onSelection={choose} note={scheduleFieldNote} caption="Require an exact field value on every run"/>
         {pair&&<label className="block">After both replies
             <select className={field} value={policy} onChange={e=>rule(e.target.value as ReviewPlan['policy'])}>
                 <option value="fixed">Continue to the limit</option>

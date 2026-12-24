@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {
-    workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, WORKSPACE_MAX_TURN_MS,
+    workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, reviewExactReply, reviewFields, reviewQuestion,
+    WORKSPACE_MAX_TURN_MS,
     type WorkspaceReviewer, type WorkspaceReview, type WorkspaceDestination, type WorkspaceRun, type WorkspaceRunMode,
 } from '@frontbase/agent/control-plane';
 import type {KeyValueStore} from '../store.js';
@@ -13,6 +14,9 @@ const command=z.union([
     z.object({hybrid:z.enum(['cancel','clear']),id}).strict(),
     z.object({hybrid:z.literal('start'),id,after:id.nullable(),mode:z.enum(['handoff','recovery']),
         reviewers:z.array(z.object({id,revision:z.number().int().positive()}).strict()).min(1).max(2).optional(),
+        // One assigned field label per reviewer, checked with the scheduled
+        // review's rule. It never selects a field on the model's behalf.
+        fields:z.array(z.string().min(1).max(60)).min(1).max(2).optional(),
         tag:z.string().length(64),targets:z.array(pair).min(1).max(4),text:z.string().max(32000).refine(s=>!!s.trim())}).strict(),
 ]);
 type Slot=WorkspaceRun & {tag:string;until:number};
@@ -101,6 +105,13 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
     const reviews=cmd.reviewers && mode==='handoff' && targets[0]?.source==='binding:local-edge'
         ? await resolveReviews(cmd.reviewers) : undefined;
     if(cmd.reviewers && !reviews)return unavailable(403);
+    // An exact-field check needs a reviewer per field. Without one it is never
+    // an unchecked handoff in disguise. Stale and unauthorized starts were
+    // refused above, in the same order as a scheduled review.
+    const fields=cmd.fields;
+    if(fields && (!reviews || fields.length!==reviews.length ||
+        fields.some(name=>!reviewFields(text).some(r=>r.label===name)) ||
+        text.length+2+Math.max(...fields.map(name=>reviewQuestion(name).length))>32000))return unavailable(400);
     const duration=Math.min(auth.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS);
     const first:Slot={...(reviews && {reviews}),id:cmd.id,mode,tag,until:clock()+duration,state:'running',destination:targets[0]!,attempt:1};
     if(!await store.compareJson(key,existing?.raw??null,first,now()))return unavailable();
@@ -139,7 +150,9 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                     if(dispatched)throw Error('Already dispatched.');
                     dispatched=true;
                 },refused(){rejected=true;}};
-                const stream=await ctx.dispatch(target,text,attempt);
+                // With an exact-field check each reviewer is asked for its own
+                // field, exactly as a scheduled review asks.
+                const stream=await ctx.dispatch(target,review && fields ? text+'\n\n'+reviewQuestion(fields[index]!) : text,attempt);
                 if(!stream.ok && !dispatched && [404,503].includes(stream.status)){
                     await stream.body?.cancel();
                     if(review)break;
@@ -159,6 +172,22 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                 if(review){
                     results.push({...review,reply:answer});
                     if(results.length<reviews!.length)continue;
+                    // Check the whole set before publishing any of it. One
+                    // mismatch withholds every reply. Nothing is retried and no
+                    // value is ever filled in from the source text.
+                    if(fields){
+                        const checked=results.map((result,i)=>{
+                            const out=reviewExactReply(text,fields[i]!,result.reply!);
+                            return out && {...result,...out};
+                        });
+                        if(checked.some(item=>!item)){
+                            const next:Slot={...cursor,state:'unverified'};
+                            delete next.reviews;
+                            await transition(next);
+                            return;
+                        }
+                        results.splice(0,results.length,...checked as WorkspaceReview[]);
+                    }
                     await transition({...cursor,state:'completed',reviews:results});
                     return;
                 }
