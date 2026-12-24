@@ -1,6 +1,7 @@
 // Local paired retrieval and end-to-end check. Keep labels outside the page.
 // Only synthetic data. Replaying a bank is a regression test, not another sample.
 import assert from 'node:assert/strict';
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 import {verifyMemoryFixtures} from './frontagent-memory-regressions.mjs';
 import {disputes} from './frontagent-memory-challenge.mjs';
 import {run} from './frontagent-catalog-benchmark.mjs';
@@ -13,7 +14,7 @@ async function sweep(page,size,fixtures,free){
     for(const [pct,reverse] of [[0,false],[25,false],[25,true],[100,true]]){
         for(const [i,[question,negative]] of fixtures.entries()){
             for(const q of [question,negative]){
-                assert(free()>1500,'Memory floor reached');
+                assert(free()>memoryFloor(1500),'Memory floor reached');
                 const result=await page.evaluate(async({n,reverse,q})=>{
                     window.resetCoverage(n,reverse);
                     let conflict=false;
@@ -39,7 +40,7 @@ export async function quality(page,decoder,seed,sample,free,bank,cases,extra){
     assert(sources.length<=size && size<=1024 && pct>=0 && pct<=100);
     assert.equal(new Set(sources).size,sources.length);
     assert.equal(new Set(cases.flatMap(t=>t.slice(0,2).filter(Boolean))).size,cases.flatMap(t=>t.slice(0,2).filter(Boolean)).length);
-    assert(free()>1800);
+    assert(free()>memoryFloor(1800));
     let min=free();
     const timer=setInterval(()=>min=Math.min(min,free()),300);
     const log=r=>console.log('QA '+JSON.stringify({bank,size,pct,...r}));

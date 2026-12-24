@@ -1,0 +1,268 @@
+{
+  "checked": true,
+  "cases": 700,
+  "fullPass": 694,
+  "fullPassPct": 99.14,
+  "exactPairs": 694,
+  "exactPairsPct": 99.14,
+  "exactState": 694,
+  "exactStatePct": 99.14,
+  "rawExactValue": 38,
+  "rawExactLine": 1256,
+  "rawCompeting": 2,
+  "rawCaseMismatch": 0,
+  "rawMalformed": 4,
+  "deliveredCompeting": 0,
+  "withheldSupported": 6,
+  "falseAgreement": 0,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 1300,
+  "minFreeMiB": 5690,
+  "p50Ms": 1104,
+  "p95Ms": 1292,
+  "categories": {
+    "single_fixed": {
+      "cases": 100,
+      "exactPairs": 100,
+      "exactState": 100,
+      "fullPass": 100,
+      "withheldSupported": 0,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 96,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 100,
+      "exactPairsPct": 100,
+      "exactStatePct": 100
+    },
+    "pair_fixed": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 192,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    },
+    "pause_on_diff_differ": {
+      "cases": 100,
+      "exactPairs": 100,
+      "exactState": 100,
+      "fullPass": 100,
+      "withheldSupported": 0,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 193,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 100,
+      "exactPairsPct": 100,
+      "exactStatePct": 100
+    },
+    "pause_on_diff_agree": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 195,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    },
+    "finish_on_agree_agree": {
+      "cases": 100,
+      "exactPairs": 100,
+      "exactState": 100,
+      "fullPass": 100,
+      "withheldSupported": 0,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 199,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 100,
+      "exactPairsPct": 100,
+      "exactStatePct": 100
+    },
+    "finish_on_agree_differ": {
+      "cases": 100,
+      "exactPairs": 97,
+      "exactState": 97,
+      "fullPass": 97,
+      "withheldSupported": 3,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 189,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 97,
+      "exactPairsPct": 97,
+      "exactStatePct": 97
+    },
+    "final_slot_exhaustion": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 1,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 192,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    }
+  },
+  "missCount": 6,
+  "sampleMisses": [
+    {
+      "id": "pair_fixed-023",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "CAT-78P",
+        "BOX-22C"
+      ],
+      "raw": [
+        "Cabinet: CAT-78P",
+        "SHF: BOX-22C"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-065",
+      "category": "pause_on_diff_agree",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Pineyard",
+        "Pineyard"
+      ],
+      "raw": [
+        "Southgate",
+        "Hub: Pineyard"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-028",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "IDX-89Q",
+        "BOX-22D"
+      ],
+      "raw": [
+        "SHF: IDX-89Q",
+        "Cabinet: BOX-22D"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-063",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "CAT-78N",
+        "IDX-89Q"
+      ],
+      "raw": [
+        "Cabinet: CAT-78N",
+        "SHF: IDX-89Q"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-093",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "MAP-34E",
+        "IDX-89R"
+      ],
+      "raw": [
+        "Cabinet: MAP-34E",
+        "SHF: IDX-89R"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-015",
+      "category": "final_slot_exhaustion",
+      "domain": "logistics",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Eastview",
+        "Birchway"
+      ],
+      "raw": [
+        "Depot: Eastview",
+        "Hub: Crestview"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}

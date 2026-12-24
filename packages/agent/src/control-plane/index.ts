@@ -52,7 +52,7 @@ export * from "./workspace-graph.ts";
 export * from "./screen-inspector.ts";
 export * from "./workspace-inspection.ts";
 export * from "./workspace-resolution.ts";
-export { EXTRACTION_INSTRUCTIONS, prepareExtraction, type FieldExtraction } from "./workspace-extraction.ts";
+export { COPY_REQUEST, EXTRACTION_INSTRUCTIONS, prepareExtraction, type FieldExtraction } from "./workspace-extraction.ts";
 export * from "./visitor-turn.ts";
 
 export * from "./workspace-stream.ts";

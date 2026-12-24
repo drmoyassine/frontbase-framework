@@ -287,10 +287,32 @@ Without the check the same model delivered wrong values. The control stopped at 
 ### Reading
 
 - On material it has never seen, the reviewed child run with checks on delivers a correct exact answer for 88.0% of supported cases and withholds the rest. It delivered no wrong value in 1,148 replies, showed no false agreement or disagreement, made no dispatch error and refused every invalid approval.
-- Five of the seven categories are below the 95% target on this bank. This is recorded as an **open acceptance gap**, not closed by changing the measurement.
+- All seven categories are below the 95% target on this bank (88, 89, 85, 86, 89, 94 and 85). This is recorded as an **open acceptance gap**, not closed by changing the measurement.
 - The reviewer question is production text of the frozen harness (`reviewQuestion` in `workspace-policy.ts`). It was left unchanged: changing model-facing text now would invalidate the independent qualification recorded for every module and would need a new fresh bank, because bank 2 has now been seen. Whether to reword the question, or to sample a withheld reply a second time before the slot is consumed, is an owner decision.
 - Bank 2 stays frozen as a second regression bank. Its 82 withheld cases are permanent regressions: a later change must be shown against them and against a new fresh bank.
 
 The run was made in two sessions (381 cases, then the remaining 319 after a resume) because the host ran out of memory twice; the lowest free memory observed was 762 MiB, just above the owner's 768 MiB floor. After the control stopped, the harness did not exit while cleaning up on Windows and was ended by hand after nine minutes. No result was lost.
 
 Artifacts: [results](benchmarks/frontagent-f61/module8-v2-fresh-20261223.jsonl), [score](benchmarks/frontagent-f61/module8-v2-fresh-20261223-score.json), [live denial receipt](benchmarks/frontagent-f61/module8-v2-denials-live-20261223.json), [control results](benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223.jsonl), [control score](benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223-score.json).
+
+## Reviewer-question qualification on three banks (24 December 2026)
+
+The 24 December release closure measured candidate wordings for the reviewer field question against the frozen banks. Banks 1 and 2 stayed byte-identical; [bank 3](benchmarks/frontagent-f61/module8-cases-v3.json) was written and frozen before any inference (eleven new business-neutral domains, no label or value shared with banks 1–2, no value a substring of another in its domain, no label a prefix of another; sidecar `module8-cases-v3-seed20261224.sha256.json`, commit `d78658b3`).
+
+Pilot on the 82 bank-2 cases that had not delivered (Docker Qwen, isolated export, product untouched): the recorded wording re-produced its own result (1/82 full pass, 81 withheld, 77 label echoes). The line-repeat candidate **"Repeat the line that begins with "{L}:" exactly as written. Output nothing else."** recovered **75/82** with zero competing values in any raw reply, zero case mismatches and zero dispatch errors. A copy-after-label candidate recovered 74/82 but showed 4 raw competing values; an interrogative form 7/82; a find-and-return form 23/82 with 15 raw competing values and a container interruption.
+
+Full-bank qualification with the line-repeat candidate (same runtime, isolated export; the product question is unchanged pending the owner's adoption decision):
+
+| Bank | Kind | Full pass | Categories | Competing delivered | Withheld | Denials |
+| --- | --- | ---: | --- | ---: | ---: | --- |
+| 1 · regression | recorded material | **694/700 (99.1%)** | 100, 99, 100, 99, 100, 97, 99 | 0¹ | 6 | 16/16 |
+| 2 · regression | recorded material | **682/700 (97.4%)** (was 616/700) | 97, 98, 99, 99, 96, 96, 97 (was 88, 89, 85, 86, 89, 94, 85) | 0¹ | 16 | 16/16 |
+| 3 · fresh | never seen | **686/700 (98.0%)** | 99, 99, 98, 99, 98, 97, 96 | 0 | 14 | 16/16 |
+
+¹ Two scorer flags per bank are substring artifacts, not wrong deliveries: the delivered reply is exactly the gold value (`Sample-20` contains the distractor `Sample-2`; `Hanaa` contains `Hana`). Zero replies differed from the assigned value. Zero false agreements or disagreements, zero dispatch errors on the completed banks. Bank 1 also keeps 2 raw-only competing mentions under the recorded wording's accounting (the recorded 23 December bank-1 run: 693/700, 7 withheld, 0 raw competing).
+
+Reading: with the line-repeat question every bank clears the 95 % directional target per category (lowest 96/100 on fresh material). The remaining misses are 15–16 per bank: label echoes on records with unusual spacing and a few elaborations, all withheld, none delivered wrong. The candidate changes model-facing text of the frozen harness, so **adopting it into the product stays an owner decision**; `reviewQuestion` in `workspace-policy.ts` is unchanged in this tree, and the interactive exact-field check shipped in this sprint asks the recorded question until the owner adopts.
+
+Artifacts: [bank 1 score](benchmarks/frontagent-f61/m8-w1-v1-20261224-score.json) · [bank 2 score](benchmarks/frontagent-f61/m8-w1-v2-20261224-score.json) · [bank 3 score](benchmarks/frontagent-f61/m8-w1-v3-20261224-score.json) · denial receipts `m8-w1-v{1,2,3}-20261224-denials.json` (16/16 refused before dispatch on every bank, zero dispatches). JSONL result files stay in the private run directory; the scores carry per-case detail.
+
+Reproduce: generate bank 3 with the sidecar's command, then run `module8-independent.mjs run --cases <bank> --denials --resume --out <file>` with the line-repeat question applied to `workspace-policy.ts` (`reviewQuestion`) and to `REVIEW_QUESTION` in the harness, then `score`. The frozen banks and denials are unchanged.

@@ -1,5 +1,6 @@
 // Local CPU-only Nano replay. Serve only the pinned fixture and an in-memory test build.
 import assert from 'node:assert/strict';
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import {freemem} from 'node:os';
@@ -118,7 +119,7 @@ try{
         const {compareRefresh}=await import('./frontagent-context-refresh.mjs');
         await compareRefresh(page,nanoModel.path,free,assert,process.argv.includes('--held-out'));
     } else for(const test of ['short','overflow','custom','smart','retry']){
-        assert(free()>=1750,'Low RAM. Stopping before next replay.');
+        assert(free()>=memoryFloor(1750),'Low RAM. Stopping before next replay.');
         const row=await page.evaluate(async({test,path})=>{
             const history=Array.from({length:32},(_,i)=>[
                 {role:'user',content:'Review application '+i+'. '+'Check the date and confirm that the applicant has signed the form. '.repeat(3)},

@@ -102,7 +102,7 @@
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "test": "node src/acceptance/run.mjs . && node --test src/acceptance/mcp-sdk.test.mjs && node test-context-budget.mjs && node test-working-state.mjs && node test-intelligence.mjs && node test-proposals.mjs && node test-learning.mjs && node test-views.mjs",
+    "test": "node src/acceptance/run.mjs . && node --test src/acceptance/mcp-sdk.test.mjs && node test-context-budget.mjs && node test-working-state.mjs && node test-intelligence.mjs && node test-proposals.mjs && node test-learning.mjs && node test-views.mjs && node test-review-fields.mjs",
     "test:source": "deno test --no-lock --node-modules-dir=manual --allow-all --no-check src"
   },
   "dependencies": {

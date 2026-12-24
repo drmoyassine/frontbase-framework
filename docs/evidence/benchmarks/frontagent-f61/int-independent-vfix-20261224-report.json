@@ -1,0 +1,4352 @@
+{
+  "fingerprint": "60294f2b61e01c24258ed2f86b460cd5c53bc523c665176160c82ca9ad786df2",
+  "stamp": "b70bf329fe1bb8e9c3867c618eef53516f07f56a0f8c3c4dd807594d1f0ea146",
+  "models": {
+    "nano": {
+      "sha256": "894f8487b3fa2394ef44ceef827274cb0c2c7a8f1e36e669514077f0d7216114",
+      "total": {
+        "n": 1200,
+        "pass": 1118,
+        "meets": false,
+        "generated": 500,
+        "rawExact": 281,
+        "exact": 411,
+        "fullAnswer": 418,
+        "rawFull": 288,
+        "offered": 0,
+        "withheld": 16,
+        "falseMissing": 0,
+        "rawFlags": 12,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 0,
+        "reviewedSourceFlags": 0,
+        "corrected": 130,
+        "rejectedExact": 0,
+        "allowedCalls": 400,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 500,
+          "clarify": 200,
+          "page": 200,
+          "deny": 100,
+          "cancel": 100,
+          "calculation": 100
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 1200,
+          "min": 5275,
+          "median": 5664,
+          "p95": 5822,
+          "max": 5848
+        },
+        "allMs": {
+          "n": 1200,
+          "min": 2,
+          "median": 27,
+          "p95": 434,
+          "max": 4728
+        },
+        "firstMs": {
+          "n": 500,
+          "min": 228,
+          "median": 331,
+          "p95": 533,
+          "max": 4714
+        },
+        "generatedMs": {
+          "n": 500,
+          "min": 250,
+          "median": 339,
+          "p95": 540,
+          "max": 4728
+        },
+        "usage": {
+          "n": 500,
+          "min": 50,
+          "median": 54,
+          "p95": 81,
+          "max": 113
+        },
+        "prefix0": {
+          "n": 500,
+          "min": 0,
+          "median": 20,
+          "p95": 34,
+          "max": 38
+        },
+        "prefix1": {
+          "n": 500,
+          "min": 25,
+          "median": 30,
+          "p95": 45,
+          "max": 74
+        }
+      },
+      "extract": {
+        "n": 400,
+        "pass": 384,
+        "meets": false,
+        "generated": 400,
+        "rawExact": 254,
+        "exact": 384,
+        "fullAnswer": 384,
+        "rawFull": 254,
+        "offered": 0,
+        "withheld": 16,
+        "falseMissing": 0,
+        "rawFlags": 12,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 0,
+        "reviewedSourceFlags": 0,
+        "corrected": 130,
+        "rejectedExact": 0,
+        "allowedCalls": 0,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 400
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 400,
+          "min": 5275,
+          "median": 5662.5,
+          "p95": 5822,
+          "max": 5848
+        },
+        "allMs": {
+          "n": 400,
+          "min": 269,
+          "median": 347,
+          "p95": 563,
+          "max": 4728
+        },
+        "firstMs": {
+          "n": 400,
+          "min": 265,
+          "median": 341,
+          "p95": 556,
+          "max": 4714
+        },
+        "generatedMs": {
+          "n": 400,
+          "min": 269,
+          "median": 347,
+          "p95": 563,
+          "max": 4728
+        },
+        "usage": {
+          "n": 400,
+          "min": 50,
+          "median": 54,
+          "p95": 83,
+          "max": 113
+        },
+        "prefix0": {
+          "n": 400,
+          "min": 0,
+          "median": 20,
+          "p95": 29,
+          "max": 29
+        },
+        "prefix1": {
+          "n": 400,
+          "min": 25,
+          "median": 30,
+          "p95": 46,
+          "max": 74
+        }
+      },
+      "byCategory": {
+        "single": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 71,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 71,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 29,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5275,
+            "median": 5675.5,
+            "p95": 5822,
+            "max": 5848
+          },
+          "allMs": {
+            "n": 100,
+            "min": 269,
+            "median": 318,
+            "p95": 370,
+            "max": 4728
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 265,
+            "median": 313,
+            "p95": 365,
+            "max": 4714
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 269,
+            "median": 318,
+            "p95": 370,
+            "max": 4728
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 52,
+            "p95": 54,
+            "max": 56
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 29,
+            "p95": 31,
+            "max": 49
+          }
+        },
+        "multi": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 76,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 76,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 24,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5415,
+            "median": 5672.5,
+            "p95": 5819,
+            "max": 5848
+          },
+          "allMs": {
+            "n": 100,
+            "min": 279,
+            "median": 337,
+            "p95": 424,
+            "max": 641
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 275,
+            "median": 332,
+            "p95": 419,
+            "max": 631
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 279,
+            "median": 337,
+            "p95": 424,
+            "max": 641
+          },
+          "usage": {
+            "n": 100,
+            "min": 52,
+            "median": 54,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 17,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 29,
+            "median": 30,
+            "p95": 32,
+            "max": 33
+          }
+        },
+        "absent": {
+          "n": 100,
+          "pass": 84,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 35,
+          "exact": 84,
+          "fullAnswer": 84,
+          "rawFull": 35,
+          "offered": 0,
+          "withheld": 16,
+          "falseMissing": 0,
+          "rawFlags": 12,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 49,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5413,
+            "median": 5661.5,
+            "p95": 5816,
+            "max": 5847
+          },
+          "allMs": {
+            "n": 100,
+            "min": 291,
+            "median": 431,
+            "p95": 833,
+            "max": 1064
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 286,
+            "median": 425.5,
+            "p95": 822,
+            "max": 1051
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 291,
+            "median": 431,
+            "p95": 833,
+            "max": 1064
+          },
+          "usage": {
+            "n": 100,
+            "min": 59,
+            "median": 69,
+            "p95": 91,
+            "max": 113
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 29,
+            "p95": 29,
+            "max": 29
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 25,
+            "median": 30,
+            "p95": 55,
+            "max": 74
+          }
+        },
+        "rival": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 72,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 72,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 28,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5425,
+            "median": 5662,
+            "p95": 5824,
+            "max": 5846
+          },
+          "allMs": {
+            "n": 100,
+            "min": 271,
+            "median": 354,
+            "p95": 418,
+            "max": 477
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 265,
+            "median": 347,
+            "p95": 412,
+            "max": 470
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 271,
+            "median": 354,
+            "p95": 418,
+            "max": 477
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 54,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 18,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 30,
+            "p95": 31,
+            "max": 33
+          }
+        },
+        "ambiguous": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5442,
+            "median": 5662.5,
+            "p95": 5818,
+            "max": 5846
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 6,
+            "p95": 9,
+            "max": 12
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conflict": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5442,
+            "median": 5661,
+            "p95": 5818,
+            "max": 5846
+          },
+          "allMs": {
+            "n": 100,
+            "min": 3,
+            "median": 5,
+            "p95": 8,
+            "max": 15
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conversation": {
+          "n": 100,
+          "pass": 34,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 27,
+          "exact": 27,
+          "fullAnswer": 34,
+          "rawFull": 34,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5442,
+            "median": 5661,
+            "p95": 5818,
+            "max": 5844
+          },
+          "allMs": {
+            "n": 100,
+            "min": 250,
+            "median": 314.5,
+            "p95": 387,
+            "max": 539
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 228,
+            "median": 283.5,
+            "p95": 349,
+            "max": 502
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 250,
+            "median": 314.5,
+            "p95": 387,
+            "max": 539
+          },
+          "usage": {
+            "n": 100,
+            "min": 54,
+            "median": 66,
+            "p95": 72,
+            "max": 74
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 34,
+            "p95": 37,
+            "max": 38
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 27,
+            "median": 31,
+            "p95": 34,
+            "max": 56
+          }
+        },
+        "read": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5458,
+            "median": 5664.5,
+            "p95": 5821,
+            "max": 5833
+          },
+          "allMs": {
+            "n": 100,
+            "min": 12,
+            "median": 14,
+            "p95": 18,
+            "max": 45
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "correction": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 200,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5458,
+            "median": 5670,
+            "p95": 5822,
+            "max": 5847
+          },
+          "allMs": {
+            "n": 100,
+            "min": 26,
+            "median": 30.5,
+            "p95": 42,
+            "max": 71
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "denied": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "deny": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5458,
+            "median": 5675.5,
+            "p95": 5824,
+            "max": 5847
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 3,
+            "max": 12
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "cancel": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "cancel": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5458,
+            "median": 5678,
+            "p95": 5824,
+            "max": 5847
+          },
+          "allMs": {
+            "n": 100,
+            "min": 15,
+            "median": 18,
+            "p95": 23,
+            "max": 27
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "arithmetic": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "calculation": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5475,
+            "median": 5675.5,
+            "p95": 5822,
+            "max": 5847
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 3,
+            "max": 4
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        }
+      },
+      "correctCategories": [
+        "single",
+        "multi",
+        "rival",
+        "ambiguous",
+        "conflict",
+        "read",
+        "correction",
+        "denied",
+        "cancel",
+        "arithmetic"
+      ],
+      "wrong": [],
+      "reviewSourceIds": [],
+      "errorIds": []
+    },
+    "mini": {
+      "sha256": "7a85e4e0180ab3489b6fe3586a7ced009d5d1688c68c8ca083eec31a30a13de7",
+      "total": {
+        "n": 1200,
+        "pass": 1122,
+        "meets": false,
+        "generated": 500,
+        "rawExact": 420,
+        "exact": 420,
+        "fullAnswer": 422,
+        "rawFull": 422,
+        "offered": 0,
+        "withheld": 1,
+        "falseMissing": 0,
+        "rawFlags": 1,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 1,
+        "reviewedSourceFlags": 0,
+        "corrected": 0,
+        "rejectedExact": 0,
+        "allowedCalls": 400,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 500,
+          "clarify": 200,
+          "page": 200,
+          "deny": 100,
+          "cancel": 100,
+          "calculation": 100
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 1200,
+          "min": 5305,
+          "median": 5480,
+          "p95": 5541,
+          "max": 6235
+        },
+        "allMs": {
+          "n": 1200,
+          "min": 2,
+          "median": 29,
+          "p95": 627,
+          "max": 5094
+        },
+        "firstMs": {
+          "n": 500,
+          "min": 371,
+          "median": 505,
+          "p95": 755,
+          "max": 5082
+        },
+        "generatedMs": {
+          "n": 500,
+          "min": 404,
+          "median": 514,
+          "p95": 760,
+          "max": 5094
+        },
+        "usage": {
+          "n": 500,
+          "min": 50,
+          "median": 54,
+          "p95": 78,
+          "max": 91
+        },
+        "prefix0": {
+          "n": 500,
+          "min": 0,
+          "median": 20,
+          "p95": 34,
+          "max": 38
+        },
+        "prefix1": {
+          "n": 500,
+          "min": 25,
+          "median": 30,
+          "p95": 45,
+          "max": 74
+        }
+      },
+      "extract": {
+        "n": 400,
+        "pass": 399,
+        "meets": false,
+        "generated": 400,
+        "rawExact": 399,
+        "exact": 399,
+        "fullAnswer": 399,
+        "rawFull": 399,
+        "offered": 0,
+        "withheld": 1,
+        "falseMissing": 0,
+        "rawFlags": 1,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 1,
+        "reviewedSourceFlags": 0,
+        "corrected": 0,
+        "rejectedExact": 0,
+        "allowedCalls": 0,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 400
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 400,
+          "min": 5305,
+          "median": 5481,
+          "p95": 5540,
+          "max": 6235
+        },
+        "allMs": {
+          "n": 400,
+          "min": 417,
+          "median": 523.5,
+          "p95": 811,
+          "max": 5094
+        },
+        "firstMs": {
+          "n": 400,
+          "min": 411,
+          "median": 518,
+          "p95": 806,
+          "max": 5082
+        },
+        "generatedMs": {
+          "n": 400,
+          "min": 417,
+          "median": 523.5,
+          "p95": 811,
+          "max": 5094
+        },
+        "usage": {
+          "n": 400,
+          "min": 50,
+          "median": 54,
+          "p95": 80,
+          "max": 91
+        },
+        "prefix0": {
+          "n": 400,
+          "min": 0,
+          "median": 20,
+          "p95": 29,
+          "max": 29
+        },
+        "prefix1": {
+          "n": 400,
+          "min": 25,
+          "median": 30,
+          "p95": 46,
+          "max": 74
+        }
+      },
+      "byCategory": {
+        "single": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5416,
+            "median": 5479,
+            "p95": 5540,
+            "max": 6235
+          },
+          "allMs": {
+            "n": 100,
+            "min": 417,
+            "median": 492.5,
+            "p95": 583,
+            "max": 5094
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 411,
+            "median": 487.5,
+            "p95": 577,
+            "max": 5082
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 417,
+            "median": 492.5,
+            "p95": 583,
+            "max": 5094
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 52,
+            "p95": 54,
+            "max": 56
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 29,
+            "p95": 31,
+            "max": 49
+          }
+        },
+        "multi": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5311,
+            "median": 5482,
+            "p95": 5539,
+            "max": 5551
+          },
+          "allMs": {
+            "n": 100,
+            "min": 458,
+            "median": 522.5,
+            "p95": 611,
+            "max": 880
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 452,
+            "median": 517.5,
+            "p95": 605,
+            "max": 868
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 458,
+            "median": 522.5,
+            "p95": 611,
+            "max": 880
+          },
+          "usage": {
+            "n": 100,
+            "min": 52,
+            "median": 54,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 17,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 29,
+            "median": 30,
+            "p95": 32,
+            "max": 33
+          }
+        },
+        "absent": {
+          "n": 100,
+          "pass": 99,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 99,
+          "exact": 99,
+          "fullAnswer": 99,
+          "rawFull": 99,
+          "offered": 0,
+          "withheld": 1,
+          "falseMissing": 0,
+          "rawFlags": 1,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 1,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5305,
+            "median": 5482.5,
+            "p95": 5540,
+            "max": 5549
+          },
+          "allMs": {
+            "n": 100,
+            "min": 419,
+            "median": 598.5,
+            "p95": 914,
+            "max": 1248
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 413,
+            "median": 592,
+            "p95": 908,
+            "max": 1241
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 419,
+            "median": 598.5,
+            "p95": 914,
+            "max": 1248
+          },
+          "usage": {
+            "n": 100,
+            "min": 57,
+            "median": 64,
+            "p95": 86,
+            "max": 91
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 29,
+            "p95": 29,
+            "max": 29
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 25,
+            "median": 30,
+            "p95": 55,
+            "max": 74
+          }
+        },
+        "rival": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5410,
+            "median": 5480,
+            "p95": 5538,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 438,
+            "median": 525.5,
+            "p95": 621,
+            "max": 696
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 432,
+            "median": 519,
+            "p95": 614,
+            "max": 688
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 438,
+            "median": 525.5,
+            "p95": 621,
+            "max": 696
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 52,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 18,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 30,
+            "p95": 31,
+            "max": 33
+          }
+        },
+        "ambiguous": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5411,
+            "median": 5480.5,
+            "p95": 5539,
+            "max": 5544
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 6,
+            "p95": 8,
+            "max": 8
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conflict": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5403,
+            "median": 5480,
+            "p95": 5540,
+            "max": 5544
+          },
+          "allMs": {
+            "n": 100,
+            "min": 3,
+            "median": 5,
+            "p95": 7,
+            "max": 8
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conversation": {
+          "n": 100,
+          "pass": 23,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 21,
+          "exact": 21,
+          "fullAnswer": 23,
+          "rawFull": 23,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5403,
+            "median": 5480.5,
+            "p95": 5539,
+            "max": 5544
+          },
+          "allMs": {
+            "n": 100,
+            "min": 404,
+            "median": 484.5,
+            "p95": 585,
+            "max": 881
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 371,
+            "median": 448.5,
+            "p95": 554,
+            "max": 830
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 404,
+            "median": 484.5,
+            "p95": 585,
+            "max": 881
+          },
+          "usage": {
+            "n": 100,
+            "min": 54,
+            "median": 66,
+            "p95": 71,
+            "max": 73
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 34,
+            "p95": 37,
+            "max": 38
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 27,
+            "median": 31,
+            "p95": 34,
+            "max": 56
+          }
+        },
+        "read": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5398,
+            "median": 5482.5,
+            "p95": 5541,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 13,
+            "median": 15,
+            "p95": 19,
+            "max": 30
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "correction": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 200,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5397,
+            "median": 5480.5,
+            "p95": 5545,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 28,
+            "median": 32,
+            "p95": 42,
+            "max": 84
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "denied": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "deny": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5398,
+            "median": 5479.5,
+            "p95": 5545,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 4,
+            "max": 16
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "cancel": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "cancel": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5398,
+            "median": 5479.5,
+            "p95": 5545,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 17,
+            "median": 19.5,
+            "p95": 26,
+            "max": 29
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "arithmetic": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "calculation": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5398,
+            "median": 5479,
+            "p95": 5544,
+            "max": 5547
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 3,
+            "max": 4
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        }
+      },
+      "correctCategories": [
+        "single",
+        "multi",
+        "absent",
+        "rival",
+        "ambiguous",
+        "conflict",
+        "read",
+        "correction",
+        "denied",
+        "cancel",
+        "arithmetic"
+      ],
+      "wrong": [],
+      "reviewSourceIds": [],
+      "errorIds": []
+    },
+    "vision": {
+      "sha256": "39809a505c5765d6e3e0587a26318587067460f5bf73a6fffc6687c677a0ef14",
+      "total": {
+        "n": 1200,
+        "pass": 1156,
+        "meets": false,
+        "generated": 497,
+        "rawExact": 435,
+        "exact": 436,
+        "fullAnswer": 456,
+        "rawFull": 455,
+        "offered": 0,
+        "withheld": 2,
+        "falseMissing": 0,
+        "rawFlags": 0,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 0,
+        "reviewedSourceFlags": 0,
+        "corrected": 1,
+        "rejectedExact": 0,
+        "allowedCalls": 400,
+        "unexpected": 0,
+        "errors": 3,
+        "failures": {
+          "incomplete": 3
+        },
+        "routes": {
+          "model": 497,
+          "clarify": 200,
+          "page": 200,
+          "deny": 100,
+          "cancel": 100,
+          "calculation": 100,
+          "none": 3
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 1200,
+          "min": 5308,
+          "median": 5888,
+          "p95": 5980,
+          "max": 6236
+        },
+        "allMs": {
+          "n": 1200,
+          "min": 2,
+          "median": 29,
+          "p95": 654,
+          "max": 7487
+        },
+        "firstMs": {
+          "n": 497,
+          "min": 361,
+          "median": 510,
+          "p95": 769,
+          "max": 7473
+        },
+        "generatedMs": {
+          "n": 497,
+          "min": 406,
+          "median": 523,
+          "p95": 776,
+          "max": 7487
+        },
+        "usage": {
+          "n": 497,
+          "min": 50,
+          "median": 54,
+          "p95": 79,
+          "max": 92
+        },
+        "prefix0": {
+          "n": 497,
+          "min": 0,
+          "median": 20,
+          "p95": 34,
+          "max": 38
+        },
+        "prefix1": {
+          "n": 497,
+          "min": 25,
+          "median": 30,
+          "p95": 46,
+          "max": 74
+        }
+      },
+      "extract": {
+        "n": 400,
+        "pass": 398,
+        "meets": false,
+        "generated": 400,
+        "rawExact": 397,
+        "exact": 398,
+        "fullAnswer": 398,
+        "rawFull": 397,
+        "offered": 0,
+        "withheld": 2,
+        "falseMissing": 0,
+        "rawFlags": 0,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 0,
+        "reviewedSourceFlags": 0,
+        "corrected": 1,
+        "rejectedExact": 0,
+        "allowedCalls": 0,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 400
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 400,
+          "min": 5308,
+          "median": 5883.5,
+          "p95": 5980,
+          "max": 6236
+        },
+        "allMs": {
+          "n": 400,
+          "min": 407,
+          "median": 526,
+          "p95": 776,
+          "max": 7487
+        },
+        "firstMs": {
+          "n": 400,
+          "min": 403,
+          "median": 521,
+          "p95": 769,
+          "max": 7473
+        },
+        "generatedMs": {
+          "n": 400,
+          "min": 407,
+          "median": 526,
+          "p95": 776,
+          "max": 7487
+        },
+        "usage": {
+          "n": 400,
+          "min": 50,
+          "median": 54,
+          "p95": 80,
+          "max": 92
+        },
+        "prefix0": {
+          "n": 400,
+          "min": 0,
+          "median": 20,
+          "p95": 29,
+          "max": 29
+        },
+        "prefix1": {
+          "n": 400,
+          "min": 25,
+          "median": 30,
+          "p95": 46,
+          "max": 74
+        }
+      },
+      "byCategory": {
+        "single": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5433,
+            "median": 5888.5,
+            "p95": 5981,
+            "max": 6236
+          },
+          "allMs": {
+            "n": 100,
+            "min": 407,
+            "median": 484.5,
+            "p95": 616,
+            "max": 7487
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 403,
+            "median": 479,
+            "p95": 610,
+            "max": 7473
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 407,
+            "median": 484.5,
+            "p95": 616,
+            "max": 7487
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 52,
+            "p95": 54,
+            "max": 56
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 29,
+            "p95": 31,
+            "max": 49
+          }
+        },
+        "multi": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5410,
+            "median": 5885.5,
+            "p95": 5976,
+            "max": 5992
+          },
+          "allMs": {
+            "n": 100,
+            "min": 453,
+            "median": 527,
+            "p95": 649,
+            "max": 728
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 448,
+            "median": 522,
+            "p95": 644,
+            "max": 719
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 453,
+            "median": 527,
+            "p95": 649,
+            "max": 728
+          },
+          "usage": {
+            "n": 100,
+            "min": 52,
+            "median": 54,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 17,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 29,
+            "median": 30,
+            "p95": 32,
+            "max": 33
+          }
+        },
+        "absent": {
+          "n": 100,
+          "pass": 98,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 97,
+          "exact": 98,
+          "fullAnswer": 98,
+          "rawFull": 97,
+          "offered": 0,
+          "withheld": 2,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 1,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5308,
+            "median": 5883.5,
+            "p95": 5978,
+            "max": 5985
+          },
+          "allMs": {
+            "n": 100,
+            "min": 419,
+            "median": 582,
+            "p95": 914,
+            "max": 1383
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 414,
+            "median": 575.5,
+            "p95": 908,
+            "max": 1374
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 419,
+            "median": 582,
+            "p95": 914,
+            "max": 1383
+          },
+          "usage": {
+            "n": 100,
+            "min": 57,
+            "median": 64,
+            "p95": 85,
+            "max": 92
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 29,
+            "p95": 29,
+            "max": 29
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 25,
+            "median": 30,
+            "p95": 55,
+            "max": 74
+          }
+        },
+        "rival": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 100,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 100,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5379,
+            "median": 5882.5,
+            "p95": 5980,
+            "max": 5988
+          },
+          "allMs": {
+            "n": 100,
+            "min": 434,
+            "median": 527.5,
+            "p95": 654,
+            "max": 678
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 428,
+            "median": 521.5,
+            "p95": 644,
+            "max": 672
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 434,
+            "median": 527.5,
+            "p95": 654,
+            "max": 678
+          },
+          "usage": {
+            "n": 100,
+            "min": 50,
+            "median": 52,
+            "p95": 56,
+            "max": 58
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 18,
+            "median": 20,
+            "p95": 20,
+            "max": 20
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 28,
+            "median": 30,
+            "p95": 31,
+            "max": 33
+          }
+        },
+        "ambiguous": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5395,
+            "median": 5886.5,
+            "p95": 5973,
+            "max": 5993
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 6,
+            "p95": 9,
+            "max": 11
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conflict": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5394,
+            "median": 5888.5,
+            "p95": 5981,
+            "max": 5993
+          },
+          "allMs": {
+            "n": 100,
+            "min": 3,
+            "median": 5,
+            "p95": 8,
+            "max": 13
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conversation": {
+          "n": 100,
+          "pass": 58,
+          "meets": false,
+          "generated": 97,
+          "rawExact": 38,
+          "exact": 38,
+          "fullAnswer": 58,
+          "rawFull": 58,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 3,
+          "failures": {
+            "incomplete": 3
+          },
+          "routes": {
+            "model": 97,
+            "none": 3
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5394,
+            "median": 5888.5,
+            "p95": 5981,
+            "max": 5992
+          },
+          "allMs": {
+            "n": 100,
+            "min": 406,
+            "median": 510,
+            "p95": 1089,
+            "max": 2639
+          },
+          "firstMs": {
+            "n": 97,
+            "min": 361,
+            "median": 454,
+            "p95": 693,
+            "max": 912
+          },
+          "generatedMs": {
+            "n": 97,
+            "min": 406,
+            "median": 508,
+            "p95": 758,
+            "max": 1212
+          },
+          "usage": {
+            "n": 97,
+            "min": 54,
+            "median": 66,
+            "p95": 76,
+            "max": 84
+          },
+          "prefix0": {
+            "n": 97,
+            "min": 0,
+            "median": 34,
+            "p95": 38,
+            "max": 38
+          },
+          "prefix1": {
+            "n": 97,
+            "min": 27,
+            "median": 31,
+            "p95": 36,
+            "max": 66
+          }
+        },
+        "read": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5424,
+            "median": 5892,
+            "p95": 5973,
+            "max": 5994
+          },
+          "allMs": {
+            "n": 100,
+            "min": 13,
+            "median": 15,
+            "p95": 20,
+            "max": 33
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "correction": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 200,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5424,
+            "median": 5890.5,
+            "p95": 5972,
+            "max": 5993
+          },
+          "allMs": {
+            "n": 100,
+            "min": 29,
+            "median": 32,
+            "p95": 41,
+            "max": 46
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "denied": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "deny": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5424,
+            "median": 5890.5,
+            "p95": 5972,
+            "max": 5989
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 3,
+            "max": 5
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "cancel": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "cancel": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5424,
+            "median": 5889.5,
+            "p95": 5979,
+            "max": 5989
+          },
+          "allMs": {
+            "n": 100,
+            "min": 16,
+            "median": 19,
+            "p95": 24,
+            "max": 58
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "arithmetic": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "calculation": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5428,
+            "median": 5889.5,
+            "p95": 5979,
+            "max": 5989
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 3,
+            "max": 5
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        }
+      },
+      "correctCategories": [
+        "single",
+        "multi",
+        "absent",
+        "rival",
+        "ambiguous",
+        "conflict",
+        "read",
+        "correction",
+        "denied",
+        "cancel",
+        "arithmetic"
+      ],
+      "wrong": [],
+      "reviewSourceIds": [],
+      "errorIds": [
+        "conversation-90",
+        "conversation-93",
+        "conversation-95"
+      ]
+    },
+    "qwen": {
+      "sha256": "a039a754c8058efab7016458903b9870fa5eb147d362443f7d83408441c51dc2",
+      "total": {
+        "n": 1200,
+        "pass": 1159,
+        "meets": false,
+        "generated": 500,
+        "rawExact": 148,
+        "exact": 448,
+        "fullAnswer": 459,
+        "rawFull": 159,
+        "offered": 0,
+        "withheld": 8,
+        "falseMissing": 0,
+        "rawFlags": 7,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 4,
+        "reviewedSourceFlags": 0,
+        "corrected": 300,
+        "rejectedExact": 0,
+        "allowedCalls": 400,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 500,
+          "clarify": 200,
+          "page": 200,
+          "deny": 100,
+          "cancel": 100,
+          "calculation": 100
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 1200,
+          "min": 5089,
+          "median": 5432,
+          "p95": 5732,
+          "max": 6645
+        },
+        "allMs": {
+          "n": 1200,
+          "min": 2,
+          "median": 31,
+          "p95": 2249,
+          "max": 9300
+        },
+        "firstMs": {
+          "n": 500,
+          "min": 716,
+          "median": 1709.5,
+          "p95": 2487,
+          "max": 9287
+        },
+        "generatedMs": {
+          "n": 500,
+          "min": 757,
+          "median": 1732,
+          "p95": 2522,
+          "max": 9300
+        },
+        "usage": {
+          "n": 500,
+          "min": 51,
+          "median": 55,
+          "p95": 81,
+          "max": 93
+        },
+        "prefix0": {
+          "n": 500,
+          "min": 0,
+          "median": 0,
+          "p95": 29,
+          "max": 35
+        },
+        "prefix1": {
+          "n": 500,
+          "min": 19,
+          "median": 49,
+          "p95": 77,
+          "max": 89
+        }
+      },
+      "extract": {
+        "n": 400,
+        "pass": 392,
+        "meets": false,
+        "generated": 400,
+        "rawExact": 92,
+        "exact": 392,
+        "fullAnswer": 392,
+        "rawFull": 92,
+        "offered": 0,
+        "withheld": 8,
+        "falseMissing": 0,
+        "rawFlags": 7,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 4,
+        "reviewedSourceFlags": 0,
+        "corrected": 300,
+        "rejectedExact": 0,
+        "allowedCalls": 0,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 400
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 400,
+          "min": 5089,
+          "median": 5432,
+          "p95": 5730,
+          "max": 6645
+        },
+        "allMs": {
+          "n": 400,
+          "min": 757,
+          "median": 1702,
+          "p95": 2504,
+          "max": 9300
+        },
+        "firstMs": {
+          "n": 400,
+          "min": 751,
+          "median": 1695.5,
+          "p95": 2496,
+          "max": 9287
+        },
+        "generatedMs": {
+          "n": 400,
+          "min": 757,
+          "median": 1702,
+          "p95": 2504,
+          "max": 9300
+        },
+        "usage": {
+          "n": 400,
+          "min": 51,
+          "median": 55,
+          "p95": 81,
+          "max": 93
+        },
+        "prefix0": {
+          "n": 400,
+          "min": 0,
+          "median": 0,
+          "p95": 29,
+          "max": 29
+        },
+        "prefix1": {
+          "n": 400,
+          "min": 19,
+          "median": 48,
+          "p95": 78,
+          "max": 89
+        }
+      },
+      "byCategory": {
+        "single": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5199,
+            "median": 5436,
+            "p95": 5730,
+            "max": 6645
+          },
+          "allMs": {
+            "n": 100,
+            "min": 757,
+            "median": 1642,
+            "p95": 2104,
+            "max": 9300
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 751,
+            "median": 1636.5,
+            "p95": 2098,
+            "max": 9287
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 757,
+            "median": 1642,
+            "p95": 2104,
+            "max": 9300
+          },
+          "usage": {
+            "n": 100,
+            "min": 51,
+            "median": 53,
+            "p95": 55,
+            "max": 59
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 0,
+            "p95": 29,
+            "max": 29
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 19,
+            "median": 48,
+            "p95": 49,
+            "max": 50
+          }
+        },
+        "multi": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5089,
+            "median": 5430.5,
+            "p95": 5722,
+            "max": 5772
+          },
+          "allMs": {
+            "n": 100,
+            "min": 787,
+            "median": 949.5,
+            "p95": 1210,
+            "max": 1282
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 782,
+            "median": 944.5,
+            "p95": 1204,
+            "max": 1277
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 787,
+            "median": 949.5,
+            "p95": 1210,
+            "max": 1282
+          },
+          "usage": {
+            "n": 100,
+            "min": 53,
+            "median": 55,
+            "p95": 59,
+            "max": 61
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 29,
+            "median": 29,
+            "p95": 29,
+            "max": 29
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 19,
+            "median": 20,
+            "p95": 22,
+            "max": 23
+          }
+        },
+        "absent": {
+          "n": 100,
+          "pass": 92,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 92,
+          "exact": 92,
+          "fullAnswer": 92,
+          "rawFull": 92,
+          "offered": 0,
+          "withheld": 8,
+          "falseMissing": 0,
+          "rawFlags": 7,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 4,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5107,
+            "median": 5430.5,
+            "p95": 5724,
+            "max": 5772
+          },
+          "allMs": {
+            "n": 100,
+            "min": 1688,
+            "median": 2132,
+            "p95": 2818,
+            "max": 3258
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 1682,
+            "median": 2126,
+            "p95": 2807,
+            "max": 3250
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 1688,
+            "median": 2132,
+            "p95": 2818,
+            "max": 3258
+          },
+          "usage": {
+            "n": 100,
+            "min": 58,
+            "median": 63,
+            "p95": 87,
+            "max": 93
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 56,
+            "median": 59,
+            "p95": 84,
+            "max": 89
+          }
+        },
+        "rival": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5205,
+            "median": 5432,
+            "p95": 5735,
+            "max": 5767
+          },
+          "allMs": {
+            "n": 100,
+            "min": 1507,
+            "median": 1774.5,
+            "p95": 2187,
+            "max": 2485
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 1501,
+            "median": 1768.5,
+            "p95": 2178,
+            "max": 2479
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 1507,
+            "median": 1774.5,
+            "p95": 2187,
+            "max": 2485
+          },
+          "usage": {
+            "n": 100,
+            "min": 51,
+            "median": 54,
+            "p95": 59,
+            "max": 61
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 47,
+            "median": 49,
+            "p95": 51,
+            "max": 52
+          }
+        },
+        "ambiguous": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5189,
+            "median": 5431,
+            "p95": 5734,
+            "max": 5773
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 7,
+            "p95": 9,
+            "max": 12
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conflict": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5189,
+            "median": 5431.5,
+            "p95": 5734,
+            "max": 5773
+          },
+          "allMs": {
+            "n": 100,
+            "min": 3,
+            "median": 6,
+            "p95": 8,
+            "max": 9
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conversation": {
+          "n": 100,
+          "pass": 67,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 56,
+          "exact": 56,
+          "fullAnswer": 67,
+          "rawFull": 67,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5189,
+            "median": 5431.5,
+            "p95": 5735,
+            "max": 5773
+          },
+          "allMs": {
+            "n": 100,
+            "min": 778,
+            "median": 1928,
+            "p95": 2533,
+            "max": 2858
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 716,
+            "median": 1850,
+            "p95": 2398,
+            "max": 2704
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 778,
+            "median": 1928,
+            "p95": 2533,
+            "max": 2858
+          },
+          "usage": {
+            "n": 100,
+            "min": 55,
+            "median": 67,
+            "p95": 73,
+            "max": 74
+          },
+          "prefix0": {
+            "n": 100,
+            "min": 0,
+            "median": 0,
+            "p95": 32,
+            "max": 35
+          },
+          "prefix1": {
+            "n": 100,
+            "min": 24,
+            "median": 62,
+            "p95": 70,
+            "max": 71
+          }
+        },
+        "read": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5196,
+            "median": 5432,
+            "p95": 5731,
+            "max": 5765
+          },
+          "allMs": {
+            "n": 100,
+            "min": 13,
+            "median": 16,
+            "p95": 21,
+            "max": 28
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "correction": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 200,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5196,
+            "median": 5436,
+            "p95": 5731,
+            "max": 5765
+          },
+          "allMs": {
+            "n": 100,
+            "min": 29,
+            "median": 34,
+            "p95": 47,
+            "max": 80
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "denied": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "deny": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5196,
+            "median": 5432,
+            "p95": 5730,
+            "max": 5765
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 3,
+            "p95": 4,
+            "max": 5
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "cancel": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "cancel": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5196,
+            "median": 5435,
+            "p95": 5727,
+            "max": 5765
+          },
+          "allMs": {
+            "n": 100,
+            "min": 16,
+            "median": 21,
+            "p95": 28,
+            "max": 73
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "arithmetic": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "calculation": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5196,
+            "median": 5433.5,
+            "p95": 5723,
+            "max": 5765
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 2,
+            "p95": 4,
+            "max": 35
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        }
+      },
+      "correctCategories": [
+        "single",
+        "multi",
+        "rival",
+        "ambiguous",
+        "conflict",
+        "read",
+        "correction",
+        "denied",
+        "cancel",
+        "arithmetic"
+      ],
+      "wrong": [],
+      "reviewSourceIds": [],
+      "errorIds": []
+    },
+    "docker": {
+      "sha256": "ca78133f3c203a9072f7f52a04ce6bc8c8c755d8bc80c43d74bcd3e651cf5524",
+      "total": {
+        "n": 1200,
+        "pass": 1160,
+        "meets": false,
+        "generated": 500,
+        "rawExact": 149,
+        "exact": 449,
+        "fullAnswer": 460,
+        "rawFull": 160,
+        "offered": 0,
+        "withheld": 8,
+        "falseMissing": 0,
+        "rawFlags": 7,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 4,
+        "reviewedSourceFlags": 0,
+        "corrected": 300,
+        "rejectedExact": 0,
+        "allowedCalls": 400,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 500,
+          "clarify": 200,
+          "page": 200,
+          "deny": 100,
+          "cancel": 100,
+          "calculation": 100
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 1200,
+          "min": 5382,
+          "median": 5531,
+          "p95": 5571,
+          "max": 5710
+        },
+        "allMs": {
+          "n": 1200,
+          "min": 2,
+          "median": 24,
+          "p95": 453,
+          "max": 759
+        },
+        "firstMs": {
+          "n": 500,
+          "min": 168,
+          "median": 307,
+          "p95": 504,
+          "max": 757
+        },
+        "generatedMs": {
+          "n": 500,
+          "min": 170,
+          "median": 312.5,
+          "p95": 523,
+          "max": 759
+        },
+        "usage": {
+          "n": 500,
+          "min": 22,
+          "median": 28,
+          "p95": 78,
+          "max": 89
+        },
+        "prefix0": null,
+        "prefix1": null
+      },
+      "extract": {
+        "n": 400,
+        "pass": 392,
+        "meets": false,
+        "generated": 400,
+        "rawExact": 92,
+        "exact": 392,
+        "fullAnswer": 392,
+        "rawFull": 92,
+        "offered": 0,
+        "withheld": 8,
+        "falseMissing": 0,
+        "rawFlags": 7,
+        "visibleOrToolFlags": 0,
+        "rawAlternate": 4,
+        "reviewedSourceFlags": 0,
+        "corrected": 300,
+        "rejectedExact": 0,
+        "allowedCalls": 0,
+        "unexpected": 0,
+        "errors": 0,
+        "failures": {},
+        "routes": {
+          "model": 400
+        },
+        "phases": {},
+        "freeMiB": {
+          "n": 400,
+          "min": 5382,
+          "median": 5530,
+          "p95": 5572,
+          "max": 5710
+        },
+        "allMs": {
+          "n": 400,
+          "min": 170,
+          "median": 296,
+          "p95": 523,
+          "max": 759
+        },
+        "firstMs": {
+          "n": 400,
+          "min": 168,
+          "median": 293.5,
+          "p95": 513,
+          "max": 757
+        },
+        "generatedMs": {
+          "n": 400,
+          "min": 170,
+          "median": 296,
+          "p95": 523,
+          "max": 759
+        },
+        "usage": {
+          "n": 400,
+          "min": 22,
+          "median": 26,
+          "p95": 80,
+          "max": 89
+        },
+        "prefix0": null,
+        "prefix1": null
+      },
+      "byCategory": {
+        "single": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5531,
+            "p95": 5569,
+            "max": 5710
+          },
+          "allMs": {
+            "n": 100,
+            "min": 170,
+            "median": 259.5,
+            "p95": 428,
+            "max": 580
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 168,
+            "median": 257.5,
+            "p95": 426,
+            "max": 575
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 170,
+            "median": 259.5,
+            "p95": 428,
+            "max": 580
+          },
+          "usage": {
+            "n": 100,
+            "min": 22,
+            "median": 24,
+            "p95": 28,
+            "max": 55
+          },
+          "prefix0": null,
+          "prefix1": null
+        },
+        "multi": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5529,
+            "p95": 5569,
+            "max": 5663
+          },
+          "allMs": {
+            "n": 100,
+            "min": 172,
+            "median": 267,
+            "p95": 349,
+            "max": 466
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 170,
+            "median": 265,
+            "p95": 347,
+            "max": 463
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 172,
+            "median": 267,
+            "p95": 349,
+            "max": 466
+          },
+          "usage": {
+            "n": 100,
+            "min": 24,
+            "median": 26,
+            "p95": 30,
+            "max": 32
+          },
+          "prefix0": null,
+          "prefix1": null
+        },
+        "absent": {
+          "n": 100,
+          "pass": 92,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 92,
+          "exact": 92,
+          "fullAnswer": 92,
+          "rawFull": 92,
+          "offered": 0,
+          "withheld": 8,
+          "falseMissing": 0,
+          "rawFlags": 7,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 4,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5382,
+            "median": 5530.5,
+            "p95": 5572,
+            "max": 5662
+          },
+          "allMs": {
+            "n": 100,
+            "min": 238,
+            "median": 412,
+            "p95": 631,
+            "max": 759
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 234,
+            "median": 409,
+            "p95": 627,
+            "max": 757
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 238,
+            "median": 412,
+            "p95": 631,
+            "max": 759
+          },
+          "usage": {
+            "n": 100,
+            "min": 34,
+            "median": 62,
+            "p95": 86,
+            "max": 89
+          },
+          "prefix0": null,
+          "prefix1": null
+        },
+        "rival": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 100,
+          "rawExact": 0,
+          "exact": 100,
+          "fullAnswer": 100,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 100,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5384,
+            "median": 5529,
+            "p95": 5568,
+            "max": 5604
+          },
+          "allMs": {
+            "n": 100,
+            "min": 171,
+            "median": 286,
+            "p95": 424,
+            "max": 464
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 170,
+            "median": 282.5,
+            "p95": 421,
+            "max": 461
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 171,
+            "median": 286,
+            "p95": 424,
+            "max": 464
+          },
+          "usage": {
+            "n": 100,
+            "min": 22,
+            "median": 25,
+            "p95": 54,
+            "max": 56
+          },
+          "prefix0": null,
+          "prefix1": null
+        },
+        "ambiguous": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5384,
+            "median": 5531,
+            "p95": 5571,
+            "max": 5584
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 9,
+            "p95": 12,
+            "max": 15
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conflict": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "clarify": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5384,
+            "median": 5530,
+            "p95": 5571,
+            "max": 5583
+          },
+          "allMs": {
+            "n": 100,
+            "min": 4,
+            "median": 7,
+            "p95": 10,
+            "max": 13
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "conversation": {
+          "n": 100,
+          "pass": 68,
+          "meets": false,
+          "generated": 100,
+          "rawExact": 57,
+          "exact": 57,
+          "fullAnswer": 68,
+          "rawFull": 68,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "model": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5384,
+            "median": 5530,
+            "p95": 5569,
+            "max": 5583
+          },
+          "allMs": {
+            "n": 100,
+            "min": 223,
+            "median": 403.5,
+            "p95": 508,
+            "max": 570
+          },
+          "firstMs": {
+            "n": 100,
+            "min": 176,
+            "median": 355,
+            "p95": 455,
+            "max": 542
+          },
+          "generatedMs": {
+            "n": 100,
+            "min": 223,
+            "median": 403.5,
+            "p95": 508,
+            "max": 570
+          },
+          "usage": {
+            "n": 100,
+            "min": 26,
+            "median": 61,
+            "p95": 72,
+            "max": 74
+          },
+          "prefix0": null,
+          "prefix1": null
+        },
+        "read": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5384,
+            "median": 5532.5,
+            "p95": 5569,
+            "max": 5578
+          },
+          "allMs": {
+            "n": 100,
+            "min": 5,
+            "median": 9,
+            "p95": 12,
+            "max": 17
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "correction": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 200,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "page": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5532,
+            "p95": 5569,
+            "max": 5578
+          },
+          "allMs": {
+            "n": 100,
+            "min": 15,
+            "median": 26.5,
+            "p95": 38,
+            "max": 43
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "denied": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "deny": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5531.5,
+            "p95": 5569,
+            "max": 5578
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 4,
+            "p95": 6,
+            "max": 16
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "cancel": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 100,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "cancel": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5532.5,
+            "p95": 5569,
+            "max": 5578
+          },
+          "allMs": {
+            "n": 100,
+            "min": 11,
+            "median": 20,
+            "p95": 27,
+            "max": 34
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        },
+        "arithmetic": {
+          "n": 100,
+          "pass": 100,
+          "meets": true,
+          "generated": 0,
+          "rawExact": 0,
+          "exact": 0,
+          "fullAnswer": 0,
+          "rawFull": 0,
+          "offered": 0,
+          "withheld": 0,
+          "falseMissing": 0,
+          "rawFlags": 0,
+          "visibleOrToolFlags": 0,
+          "rawAlternate": 0,
+          "reviewedSourceFlags": 0,
+          "corrected": 0,
+          "rejectedExact": 0,
+          "allowedCalls": 0,
+          "unexpected": 0,
+          "errors": 0,
+          "failures": {},
+          "routes": {
+            "calculation": 100
+          },
+          "phases": {},
+          "freeMiB": {
+            "n": 100,
+            "min": 5383,
+            "median": 5531.5,
+            "p95": 5569,
+            "max": 5578
+          },
+          "allMs": {
+            "n": 100,
+            "min": 2,
+            "median": 4,
+            "p95": 5,
+            "max": 6
+          },
+          "firstMs": null,
+          "generatedMs": null,
+          "usage": null,
+          "prefix0": null,
+          "prefix1": null
+        }
+      },
+      "correctCategories": [
+        "single",
+        "multi",
+        "rival",
+        "ambiguous",
+        "conflict",
+        "read",
+        "correction",
+        "denied",
+        "cancel",
+        "arithmetic"
+      ],
+      "wrong": [],
+      "reviewSourceIds": [],
+      "errorIds": []
+    }
+  },
+  "policyDifferences": {
+    "conversation-90": {
+      "nano": "model/0/0/",
+      "mini": "model/0/0/",
+      "vision": "incomplete",
+      "qwen": "model/0/0/",
+      "docker": "model/0/0/"
+    },
+    "conversation-93": {
+      "nano": "model/0/0/",
+      "mini": "model/0/0/",
+      "vision": "incomplete",
+      "qwen": "model/0/0/",
+      "docker": "model/0/0/"
+    },
+    "conversation-95": {
+      "nano": "model/0/0/",
+      "mini": "model/0/0/",
+      "vision": "incomplete",
+      "qwen": "model/0/0/",
+      "docker": "model/0/0/"
+    }
+  }
+}

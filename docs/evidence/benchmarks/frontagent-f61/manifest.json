@@ -213,6 +213,46 @@
     "int-f64-64-follow-20261224-report.json": {
       "bytes": 65028,
       "sha256": "a5d3d0003a3a502a17aa595a4fab4ac0c8e12361f781876207ffe3d152a0965b"
+    },
+    "int-independent-vfix-20261224-report.json": {
+      "bytes": 101674,
+      "sha256": "1d3cc3fb5bd751329b23bf2a9b7e935b094a7cbf5ecc92de5da657f7ba0f4012"
+    },
+    "int-f64-64-short-vfix-20261224-report.json": {
+      "bytes": 82670,
+      "sha256": "34e344d5041d2d357a92d97279b654af675f88d334151772745a871bbb1041bf"
+    },
+    "m8-w1-v1-20261224-score.json": {
+      "bytes": 6347,
+      "sha256": "0d2ded6230f152a15674eac24675cbd50cc7319c73222a169e35a0ef321c1883"
+    },
+    "m8-w1-v1-20261224-denials.json": {
+      "bytes": 3323,
+      "sha256": "fb39cfd3f2f5be6b4c18c331ced07bad170c9ab076e3b068a03b874a10e37fc2"
+    },
+    "m8-w1-v2-20261224-score.json": {
+      "bytes": 11819,
+      "sha256": "d3747a6505a698de8199a8442d0985b547f4de3d62014cd034e3d67552e1c2f2"
+    },
+    "m8-w1-v2-20261224-denials.json": {
+      "bytes": 3323,
+      "sha256": "522531151ca6a24570164c0711ab400742c0ee8b69f8f67d8695cbd5c2348753"
+    },
+    "m8-w1-v3-20261224-score.json": {
+      "bytes": 10093,
+      "sha256": "edfd56f2a81c49add7b4ffe4361f10933b009542a676378dcdd816c39b18ef52"
+    },
+    "m8-w1-v3-20261224-denials.json": {
+      "bytes": 3323,
+      "sha256": "dcd5ee7dd596c2ad28c045ce27c7ee42ef30de6be0d53fcc9dd77da368f931cb"
+    },
+    "module8-cases-v3.json": {
+      "bytes": 402165,
+      "sha256": "15725f9dc7e7ffa695650e0738eece3acd346b6529aee93b75e42bca08282f68"
+    },
+    "module8-cases-v3-seed20261224.sha256.json": {
+      "bytes": 1756,
+      "sha256": "e9276ea1886a8c7daab7f251b4ef30734fced8ed8417a438ec899d0fa84f8fb4"
     }
   },
   "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
@@ -451,7 +491,7 @@
       "The scorer counts 616 of 700. Two of its misses (pair_fixed-053 and one pause_on_difference case) delivered both gold values exactly; the scorer flags them because one gold value of those records is a prefix of the other (Sample-2 and Sample-20), which its competing-value rule treats as a competing value. That is a defect of the generated bank, not a wrong delivery, and the cases are kept as they are rather than relabelled.",
       "Exact delivery counted directly from the records: 618 cases fully exact, 82 with nothing delivered, none partly delivered; every one of the 1,148 delivered replies equals the gold value.",
       "81 of the 82 misses are withheld (unverified) replies and one is an interrupted reply. The dominant raw reply is the requested label instead of its value, concentrated in four fresh domains whose labels are concrete place or room nouns (harbor 65.6%, observatory 68.3%, clinic 76.6%, lodge 82.5%).",
-      "Below the 95 percent target in five of seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
+      "Below the 95 percent target in all seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
     ]
   },
   "wallclock20261223": {
@@ -1691,5 +1731,157 @@
       "The 26 tasks of the 37-task smoke that need no model and the seven policy categories of the 1,200-case bank pass on every runtime."
     ],
     "rawRecords": "kept outside Git (synthetic); SHA-256 of each raw file is listed per path"
+  },
+  "copyTurnFixRegression20261224": {
+    "date": "2026-12-24",
+    "commit": "593ccadf on codex/frontagent-release-closure",
+    "kind": "regression on the frozen F6.1 independent bank after the copy-turn fix; not fresh material",
+    "stamp": "b70bf329fe1bb8e9c3867c618eef53516f07f56a0f8c3c4dd807594d1f0ea146",
+    "fingerprint": "60294f2b61e01c24258ed2f86b460cd5c53bc523c665176160c82ca9ad786df2",
+    "profile": "53fc07086ebe43b7604ae09efb40f086626e8a8f7c3b2a1b03eb89c8d50d86b3",
+    "change": "the closed-record copy turn says Repeat exactly: \"...\" (COPY_REQUEST) instead of a bare quoted value; first bad commit for the Vision drop was F6.4 e98cc3b3; ten prompt forms were screened on the first 306 rows per runtime before this form was chosen",
+    "totals20261223Baseline": {
+      "nano": 1112,
+      "mini": 1003,
+      "vision": 905,
+      "qwen": 1157,
+      "docker": 1158
+    },
+    "paths": {
+      "nano": {
+        "cases": 1200,
+        "pass": 1118,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "84/100",
+          "rival": "100/100"
+        },
+        "conversation": "34/100",
+        "errorIds": []
+      },
+      "mini": {
+        "cases": 1200,
+        "pass": 1122,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "99/100",
+          "rival": "100/100"
+        },
+        "conversation": "23/100",
+        "errorIds": []
+      },
+      "vision": {
+        "cases": 1200,
+        "pass": 1156,
+        "wrongSources": 0,
+        "errors": 3,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "98/100",
+          "rival": "100/100"
+        },
+        "conversation": "58/100",
+        "errorIds": [
+          "conversation-90",
+          "conversation-93",
+          "conversation-95"
+        ]
+      },
+      "qwen": {
+        "cases": 1200,
+        "pass": 1159,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "92/100",
+          "rival": "100/100"
+        },
+        "conversation": "67/100",
+        "errorIds": []
+      },
+      "docker": {
+        "cases": 1200,
+        "pass": 1160,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "92/100",
+          "rival": "100/100"
+        },
+        "conversation": "68/100",
+        "errorIds": []
+      }
+    },
+    "short64": {
+      "nano": {
+        "pass": "32/37",
+        "wrongSources": 0
+      },
+      "mini": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "vision": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "qwen": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "docker": {
+        "pass": "37/37",
+        "wrongSources": 0
+      }
+    },
+    "remote": "not run; the remote Workers AI path of the full bank needs about 16,000-20,000 neurons per pass against a 10,000 per day free allocation (owner gate, unchanged)",
+    "artifacts": [
+      "int-independent-vfix-20261224-report.json",
+      "int-f64-64-short-vfix-20261224-report.json"
+    ],
+    "reading": "zero wrong sources on every runtime; every total improved or held; Vision errors are the three recorded conversation incompletes"
+  },
+  "reviewerQuestionQualification20261224": {
+    "date": "2026-12-24",
+    "commit": "e4123a09 (banks) on codex/frontagent-release-closure",
+    "kind": "question-wording qualification; banks 1 and 2 byte-identical, bank 3 frozen before its first inference (d78658b3)",
+    "runtime": "Docker Qwen (pinned GGUF and image), 48-token budget, temperature 0, exact-field check on",
+    "pilot": {
+      "subset": "82 bank-2 cases that had not delivered",
+      "control": "1/82 full pass, 81 withheld, 77 label echoes",
+      "w1": "75/82, zero raw competing, zero case mismatches, zero dispatch errors",
+      "w2": "74/82 but 4 raw competing",
+      "w3": "7/82",
+      "w4": "23/82 with 15 raw competing and an interruption"
+    },
+    "question": "Repeat the line that begins with \"{L}:\" exactly as written. Output nothing else.",
+    "banks": {
+      "bank1": "694/700 (99.1%) regression, categories 100/99/100/99/100/97/99, zero delivered competing",
+      "bank2": "682/700 (97.4%) regression, was 616/700, every category above its recorded value, zero delivered competing",
+      "bank3": "686/700 (98.0%) fresh, categories 99/99/98/99/98/97/96, zero raw or delivered competing"
+    },
+    "substringArtifact": "two deliveredCompeting flags per recorded bank are substring artifacts (Sample-20 contains Sample-2; Hanaa contains Hana); zero replies differed from the assigned value",
+    "adoption": "owner decision; the product question is unchanged in this tree",
+    "artifacts": [
+      "m8-w1-v1-20261224-score.json",
+      "m8-w1-v1-20261224-denials.json",
+      "m8-w1-v2-20261224-score.json",
+      "m8-w1-v2-20261224-denials.json",
+      "m8-w1-v3-20261224-score.json",
+      "m8-w1-v3-20261224-denials.json",
+      "module8-cases-v3.json",
+      "module8-cases-v3-seed20261224.sha256.json"
+    ]
   }
 }

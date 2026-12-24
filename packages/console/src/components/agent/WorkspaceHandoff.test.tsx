@@ -90,6 +90,70 @@ it('sends only pinned Docker reviewer IDs and shows separate replies under a sha
     expect(screen.queryByLabelText(/Compare with/)).toBeNull();
 });
 
+it('sends one assigned field per reviewer only when asked, and hides a reply that failed its check',async()=>{
+    const reviewers=[{id:'r1',revision:1,name:'First'},{id:'r2',revision:3,name:'Second'}];
+    vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json(reviewers));
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,name:'Docker'}];
+    const loop={mode:'tools' as const,handoff:'ask' as const};
+    let stored:any=null;
+    const started:any[]=[];
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        if(cmd.hybrid==='status')return {after:stored?.id??null,run:stored};
+        started.push(cmd);
+        stored={id:cmd.id,state:cmd.fields?'unverified':'completed',attempt:2,mode:'handoff',destination:targets[1]};
+        return {after:cmd.id,run:stored};
+    });
+    render(<WorkspaceTransfers {...props} sources={sources} loop={loop} maxOutputTokens={32}/>);
+    fireEvent.click(screen.getByText('Ask a hosted model'));
+    fireEvent.change(screen.getByLabelText('Hosted destination'),{target:{value:'binding:local-edge'}});
+    fireEvent.change(await screen.findByLabelText(/Who should answer/),{target:{value:'r1'}});
+    fireEvent.change(screen.getByLabelText(/Compare with/),{target:{value:'r2'}});
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nRegion: Blue'}});
+    const compare=()=>screen.getByText('Compare in background');
+    const check=screen.getByLabelText(/Require an exact field value in this run/) as HTMLInputElement;
+    expect(check.checked).toBe(false);
+    expect(screen.queryByText(/Field for reviewer/)).toBeNull();
+    expect(screen.queryByText(/except for each one/)).toBeNull();
+    expect(compare()).toBeEnabled();
+    fireEvent.click(check);
+    expect(compare()).toBeDisabled();
+    expect(screen.getByText(/Choose a field for each reviewer, or turn off/)).toBeVisible();
+    expect(screen.getByText(/except for each one’s field question/)).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/Field for reviewer 1/),{target:{value:'Service'}});
+    expect(compare()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Field for reviewer 2/),{target:{value:'Region'}});
+    expect(screen.getByText(/Return just the Service/)).toBeVisible();
+    expect(screen.getByText(/Return just the Region/)).toBeVisible();
+    // A label the message no longer contains withdraws the checked run.
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nZone: Blue'}});
+    expect(compare()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nRegion: Blue'}});
+    expect(compare()).toBeEnabled();
+    expect(started).toHaveLength(0);
+    fireEvent.click(compare());
+    await screen.findByText(/didn’t match its assigned field/);
+    expect(started[0]).toMatchObject({hybrid:'start',mode:'handoff',text:'Service: Red\nRegion: Blue',
+        fields:['Service','Region'],reviewers:[{id:'r1',revision:1},{id:'r2',revision:3}]});
+    expect(screen.getByText(/No answer was saved/)).toBeVisible();
+    // Unchecked runs are unchanged: no fields key leaves the browser.
+    fireEvent.click(screen.getByLabelText(/Require an exact field value in this run/));
+    expect(screen.queryByText(/Field for reviewer/)).toBeNull();
+    fireEvent.click(compare());
+    await screen.findByText(/Background reply · completed/);
+    expect(Object.hasOwn(started.at(-1),'fields')).toBe(false);
+    expect(started.at(-1).reviewers).toEqual([{id:'r1',revision:1},{id:'r2',revision:3}]);
+    // With one reviewer the streamed button is offered only while no check is asked.
+    // A field chosen earlier for the second reviewer no longer exists in the text.
+    fireEvent.change(screen.getByLabelText('Message to send'),{target:{value:'Service: Red\nZone: Blue'}});
+    fireEvent.change(screen.getByLabelText(/Who should answer/),{target:{value:'r2'}});
+    expect(screen.getByText('Send text')).toBeEnabled();
+    fireEvent.click(screen.getByLabelText(/Require an exact field value in this run/));
+    expect(screen.queryByText('Send text')).toBeNull();
+    expect(screen.getByText('Ask reviewer in background')).toBeDisabled();
+    expect(screen.getByText(/Choose a field for each reviewer, or turn off/)).toBeVisible();
+});
+
 it('requires separate approval for a bounded Docker schedule and manages it after the chat closes',async()=>{
     vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json([{id:'a',name:'A',revision:2},{id:'b',name:'B',revision:1}]));
     const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,schedules:true,name:'Docker'}];
@@ -120,7 +184,7 @@ it('requires separate approval for a bounded Docker schedule and manages it afte
     fireEvent.change(screen.getByLabelText(/Run limit/),{target:{value:'3'}});
     fireEvent.change(screen.getByLabelText(/After both replies/),{target:{value:'pause-on-difference'}});
     expect(screen.getByText(/Up to 6 calls and 96 output tokens/)).toBeVisible();
-    fireEvent.click(screen.getByLabelText(/Require an exact field/));
+    fireEvent.click(screen.getByLabelText('Require an exact field value on every run'));
     expect(approve).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Field for reviewer 1/),{target:{value:'Service'}});
     fireEvent.change(screen.getByLabelText(/Field for reviewer 2/),{target:{value:'Region'}});

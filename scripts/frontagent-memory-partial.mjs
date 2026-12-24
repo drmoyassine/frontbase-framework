@@ -1,6 +1,7 @@
 // Synthetic, local-only. Compare the old and new selectors on identical scores.
 // Reset the actual note cache before each independent lookup, including negatives.
 import assert from 'node:assert/strict';
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 import {sparse,noise,pilot,check,transfer,mixed} from './frontagent-memory-evidence.mjs';
 import {run} from './frontagent-catalog-benchmark.mjs';
 
@@ -175,7 +176,7 @@ export async function partial(page,decoder,seed,sample,free){
     try{
         for(const size of sizes){
             assert([24,64,1000].includes(size));
-            assert(free()>1800,'RAM guard');
+            assert(free()>memoryFloor(1800),'RAM guard');
             await seed(page,size,source,bank==='fresh');
             const count=await page.evaluate(async()=>{
                 const {releaseNoteIndex,prepareNoteIndex,captureFixture}=await window.loadNoteIndex();
