@@ -270,6 +270,7 @@ How each change was made and guarded:
 - **Registry.** All eleven `@frontbase-framework/*` packages are at 0.6.0 under `latest`; `next` still points at 0.5.0; `app` is deprecated. npm is not signed in on this machine.
 - **Local proof of the eleven archives on the merged tree** (`release-consumer.mjs --serial`, 826 seconds): every archive was packed, installed in isolation from the archive with its siblings at exact versions, and every export was imported (CommonJS targets included); strict `NodeNext` and `Bundler` type checks passed; the standalone compiler installed and built a project; `frontbase init --full` from the unified archive produced the Docker, Cloudflare and Vercel targets, each also checked as a dry run; and three local targets came up and served a published page: Node through Compose, a local Cloudflare Worker with D1 and a local Vercel function with libSQL. All three closed their setup and served the console bundle `index-B92OcLd9-51793657520569.js`. No registry was changed. This used version 0.6.0 as a label for unpublished archives.
 - **Not done, and waiting for the owner:** the version and the dist-tag (recommendation 0.7.0 on `latest`), the sign-in, the publication itself, and after it the qualification through the published command (`npx --yes --package @frontbase-framework/frontbase@<version> frontbase init my-app --full` on Docker, a fresh Cloudflare Worker and Vercel). Hosted Vercel stays on hold. A clean public installation is therefore not verified.
+- **Prepared for that decision:** the branch `codex/npm-0.7.0-candidate` ([draft pull request #90](https://github.com/drmoyassine/frontbase-framework/pull/90)) sets the version to 0.7.0 and records the local proof of the eleven archives at that version in `docs/evidence/npm-0.7.0-candidate.json`. `release-consumer.mjs --serial` passed in 447 seconds on that tree: 203 exports imported, strict `NodeNext` and `Bundler`, the command line at 0.7.0 with `init --full` and a dry-run deployment for each target, and three local targets serving a published page; package sizes 11 of 11 within limits. The manifest's `publishConfig.tag` is still `next`, so publishing under `latest` needs the tag passed explicitly or the setting changed; that belongs to the same decision. The draft must not be merged or published without the owner's confirmation.
 
 ## CI and merge facts
 
@@ -414,13 +415,14 @@ The cost is real editor work in the test DOM: each prompt section creates its ow
 
 - **Merged:** `67d2627cef1df2381b721bb9969d3cad2390d398` on `main` (pull request #88), checks green before and after the merge.
 - **Deployed:** Study in USA (version `9f937720…` at 100 %), Frontbase Cloud (version `c9ceba01…` at 100 %), VPS (panel action `cmy0u6gan00mc07s44us8eeib`). Rollback points are in [the rollout](#merge-and-three-host-rollout-24-december-2026).
-- **Blocked for the owner:** the npm version and dist-tag, the npm sign-in, publication and the published-command qualification; the reviewer question or a second sample for withheld replies.
+- **Blocked for the owner:** the npm version and dist-tag (candidate prepared as [draft pull request #90](https://github.com/drmoyassine/frontbase-framework/pull/90)), the npm sign-in, publication and the published-command qualification; the reviewer question or a second sample for withheld replies.
+- **Open pull requests:** [#89](https://github.com/drmoyassine/frontbase-framework/pull/89) carries this documentation; #90 is the release candidate and stays a draft.
 - **Running on the development host at the time of writing:** nothing that the release depends on.
 
 ### Next executable commands
 
-1. Owner: confirm the npm version and dist-tag, sign in to npm on the publishing machine.
-2. Then, on a clean branch from `main`: set the version in `packages/frontbase/package.json`, rebuild the workspace, run `node packages/frontbase/test/release-consumer.mjs --serial --output <private directory>`, record the receipt, and publish the eleven archives in dependency order with the confirmed tag.
+1. Owner: confirm the npm version and dist-tag (the candidate is 0.7.0 on `latest`), and sign in to npm on the publishing machine.
+2. Then merge the candidate branch if the confirmed version is 0.7.0 (or change the version on that branch if it is not), publish the eleven archives in dependency order with the confirmed tag, and compare the registry's integrity values with `docs/evidence/npm-0.7.0-candidate.json`.
 3. After publication: `npx --yes --package @frontbase-framework/frontbase@<version> frontbase init my-app --full` on Docker, a fresh Cloudflare Worker and (when the hold is lifted) Vercel; remove only what was created for it.
 4. Authorized person: the authenticated host checks listed under [the rollout](#merge-and-three-host-rollout-24-december-2026).
 
