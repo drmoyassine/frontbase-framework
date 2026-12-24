@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { listInvalidation } from '@frontbase/types';
 import { ListToolbar } from './components/ListToolbar';
 import {listMessage} from '@frontbase/types';
 import {liveListSortAvailable,liveListPageSize} from '@frontbase/types';
@@ -64,7 +66,6 @@ export function DataTable({
         data: queryResult,
         isLoading,
         error,
-        refetch,
     } = useDataTableData({
         mode,
         binding,
@@ -83,7 +84,9 @@ export function DataTable({
     const totalCount = queryResult?.total;
 
     // Filter options fetching
+    const queryClient = useQueryClient();
     const { data: fetchedOptions = {} } = useFilterOptions({
+        binding,
         mode,
         pageList:pageListChoices(binding), filters: binding?.frontendFilters || [],
         tableName: binding?.tableName,
@@ -181,7 +184,7 @@ export function DataTable({
                 <h3 className="text-lg font-semibold">{title}</h3>
             )}
 
-            {binding?.presentation?.refresh!==false&&<button type="button" disabled={isLoading} onClick={()=>refetch()}>{listMessage(binding,'refresh')}</button>}
+            {binding?.presentation?.refresh!==false&&<button type="button" disabled={isLoading} onClick={()=>void queryClient.invalidateQueries(listInvalidation(binding ?? {}))}>{listMessage(binding,'refresh')}</button>}
             <ListToolbar labels={binding?._localeLabels} search={binding?.filtering?.searchEnabled?{
                 label:binding.presentation?.searchLabel,placeholder:binding.presentation?.searchPlaceholder,value:searchQuery,change:setSearchQuery
             }:undefined}>

@@ -4,6 +4,78 @@ This guide describes the **source implementation under test**. The published 0.6
 
 **Saving and sync are on by default.** Sign in once while online, or open an eligible public app. Large language model files are separate and load when you first use or explicitly download the browser model. On a shared device, turn off saving before starting a conversation. Guest text also syncs to this deployment.
 
+### Keep public Saved View records on a device
+
+**Deploy the complete browser bundle together.** Keep the generated `offline-db/runtime-…/` directory, its worker entry points, manifest and service worker from the same build. A change to the runtime creates a new directory name. A completed installation can reuse exact database files locally. This does not cache live record responses or extend their expiry. Clients with older workers may still download these dependencies again until updated.
+
+**Change coverage in Builder**
+
+1. Open **Data Inspector** from a data source and select a table, or open a Saved View. Expand **Offline coverage**. Only administrators on single-site deployments can change it.
+2. Choose **Viewed records only**, **Keep full list on device** or **Saving off**. To remove an override, choose **Use deployment default** for a table or **Use table default** for a Saved View. The panel lists approved paths, component versions, retained fields and storage limits.
+3. Click **Save coverage**. This updates the policy immediately for subsequent online checks, independently of **Save View** and publishing. If another administrator saved first, reload the settings before retrying. Reopen the public page online to prepare the new copy after a policy change.
+
+A table setting covers the approved bindings on that source, schema and table across configured languages. A Saved View override takes priority except when table saving is off. No other tables or private records become available. Already disconnected devices keep their previous copy until expiry or an online check.
+
+**Set deployment limits**
+
+In the M6 source branch an operator can grant anonymous, single-site access to a specific published list. Without a matching policy, existing deployments save no list records. Set `FRONTBASE_OFFLINE_LISTS` to one JSON string on the server. This example uses two different lists. Substitute the deployed origin, path including any query, component ID, source ID, table, Saved View ID and public response fields.
+
+```json
+{
+  "origin": "https://example.org",
+  "deployment": "public-reference-v1",
+  "lists": [
+    {
+      "path": "/explore/",
+      "component": "campuses",
+      "source": "directory",
+      "table": "institutions",
+      "view": "usa-institutions",
+      "fields": ["title", "city"],
+      "coverage": "viewed",
+      "allowPin": true
+    },
+    {
+      "path": "/stations/",
+      "component": "reference",
+      "source": "operations",
+      "table": "public_stations",
+      "view": "published-stations",
+      "fields": ["code", "title"],
+      "coverage": "pinned",
+      "maxRows": 400,
+      "maxBytes": 1048576,
+      "maxAgeMinutes": 1440
+    }
+  ]
+}
+```
+
+- Set `allowPin` to `true` to let administrators pin a list that starts in viewed mode. Rules with `coverage` set to `pinned` already allow it. A selection can enable full-list storage only if every affected rule permits it. Keep deployment identifiers distinct when reusing a host for a different site.
+- Include `schema` when specified by the binding. Use `version` for a named block version. The default is `default`. Configure localized routes separately. Omitting `view` allows the exact source, schema and table **only at this route, component and version**. A Saved View is still required. Overlapping matches grant nothing.
+- **Viewed** is the default. Only visible rows of a hydrated Grid, DataTable or Repeater in a visible document qualify. The browser requests their stable IDs again without credentials. The server applies the published view and projects the allowed scalar fields. Treat these as public on a shared browser profile. A visibility signal is a storage optimization, never proof of authorization.
+- **Pinned** starts when someone opens the configured list online. It pages through the bounded published results, including unseen rows. It uses the published filters, independent of the visitor's temporary search. Only a complete set replaces the previous one. Totals and unique IDs are checked across pages. This cannot guarantee one database snapshot during concurrent edits.
+- Each rule defaults to 100 rows, 1 MiB of JSON and 24 hours. Maximums are 2,000 rows, 8 MiB and seven days. The shared 32 MiB eviction budget covers stored list payloads in this profile, excluding PGlite and shell files. Browser storage can be evicted independently.
+
+**What happens on refresh**
+
+For a viewed list, the browser checks the installation without sending saved IDs, then rechecks retained IDs in batches of at most 20. The server reads the current public projection and approved translations. Unchanged batches can return an empty response. Changed batches include new values and identify removals. The local count is the number saved on this device. A filtered or deleted row disappears after successful refresh.
+
+Each list and language has its own checkpoint. The browser commits the complete update and checkpoint together. After an interruption, reopen Saved records and press Refresh to retry. A temporary failure keeps the previous copy until expiry. A confirmed denial or scope mismatch discards the affected copy. Reopen the public list online to start again after a scope change. Existing copies without checkpoints get a full retained-ID check first. This behavior does not queue writes.
+
+**Before expanding coverage**, test reconnect time on the intended device. With 12 IDs per request, refreshing 100 retained records takes nine batches per language. At 2,000 it takes 167 even if nothing has changed. Keep the default for ordinary browsing. Test a larger grant with your actual network and expiry requirements. An offline device cannot receive an immediate remote wipe. See the [local compatibility matrix](../evidence/m6-sync-compatibility.md#p21--local-coverage-and-limits).
+
+**When several tabs or deployments share a browser**
+
+- An open records viewer reads updated copies when another tab commits a change. A random change token is the only value placed in the notification. Each tab reads the shared device database. A stale Builder settings save requires **Reload** before retrying.
+- When an offline copy reaches its age limit, it disappears from the viewer. Suspended tabs check again on return. A successful full check can renew a copy. Adding a newly viewed record alone cannot extend the deadline for older rows.
+- Give each replacement site a **new deployment identifier**, even if it uses the same hostname and URLs. Before requesting list data the browser checks the server's deployment identity and publication without sending saved row IDs. A confirmed change of deployment removes the previous site's copies across routes and languages. A change to a list's allowed fields invalidates its old projection on the next check. Reopen the public list online to prepare the replacement.
+- Until an online check or expiry, a disconnected device cannot know that a deployment or permission changed. Saving is for anonymous public material on a trusted browser profile. A different site operating under the same origin can access that origin's browser storage. Use separate origins for separate trust boundaries.
+
+Wait for **Saved records on this device** before disconnecting. Scrolling or leaving during a write cannot guarantee that the newest row is saved. Bookmark `/frontbase-admin/frontagent/records.html` or append `#ar` for Arabic controls. This separate, read-only viewer searches local copies across languages. Refresh it online or reconnect with it open to check every retained list. A mounted list refreshes its own saved IDs on reconnect. Removed IDs disappear, a denied request clears the list and a temporary outage leaves the previous unexpired copy. A disconnected browser cannot learn about revocation until it reconnects. **Clear records and stop saving** removes local list data and opts out.
+
+Keep sensitive information, personal manifests, bookings, writes and operational decisions that require current authoritative state online. This feature does not provide private offline credentials, an offline replica of arbitrary pages or a guarantee of availability during outages.
+
 ### Prepare the workspace from local media
 
 Use this option with a built source checkout on Node or the source Docker Compose stack. It replaces the download source only for authenticated workspace model assets. The browser still installs its own copy. A public visitor embed has a separate installer. This option does not provision a public visitor, a Cloudflare Worker, Vercel, another identity provider or remote inference.

@@ -1,3 +1,4 @@
+import { LIST_STALE_MS, listCacheKey } from '@frontbase/types';
 import {useState,useEffect,useMemo,useRef} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentDataBinding } from '../types';
@@ -33,7 +34,7 @@ export function useGridQuery({
     const identity = JSON.stringify([liveListIdentity(binding),binding.source,binding._blockVersionId,binding.sorting,binding.filtering,binding.columnOrder,binding.pagination,hidden]);
     const seed=useRef({identity,rows:initialData,total:initialTotal});
     const query = useQuery({
-        queryKey: ['grid-data-v4', mode, identity],
+        queryKey: [...listCacheKey(binding),'grid-data-v4', mode, identity],
         queryFn: async ({ signal }) => {
             if (!binding.tableName) return { rows: [], total: undefined };
             if(binding.source?.kind==='publication')return fetchSnapshot(binding,hidden,signal);
@@ -41,7 +42,7 @@ export function useGridQuery({
         },
         initialData: (hidden.length && !binding._localePath) || (initialData?.length??0)>liveListPageSize(binding.pagination?.enabled?binding.pagination.pageSize:100) || identity!==seed.current.identity || !initialData || initialData!==seed.current.rows ? undefined : { rows: initialData, total: initialTotal },
         enabled: enabled && !!binding.tableName,
-        staleTime: 5 * 60 * 1000,
+        staleTime: LIST_STALE_MS,
         refetchInterval: binding.refreshInterval && binding.refreshInterval > 0
             ? binding.refreshInterval * 1000
             : false,

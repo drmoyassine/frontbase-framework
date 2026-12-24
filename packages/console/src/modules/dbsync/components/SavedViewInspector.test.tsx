@@ -31,6 +31,9 @@ it('uses the existing inspector header, sidebar and results for a saved view wit
  expect(screen.getByRole('link',{name:'Explore · Default'}).getAttribute('href')).toContain('/builder/explore');
  expect(screen.getByPlaceholderText('Filter tables...')).toBeTruthy();
  expect(mocks.post).toHaveBeenCalledWith('/views/selected/preview/',{page:1},expect.objectContaining({signal:expect.anything()}));
+ mocks.post.mockResolvedValueOnce({data:{rows:[{id:1,title:'Fresh campus'}],total:1,pageSize:25}});
+ fireEvent.click(screen.getByRole('button',{name:'Refresh rows'}));
+ expect(await screen.findByText('Fresh campus')).toBeTruthy();
  expect(mocks.session).not.toHaveBeenCalled();
  expect(mocks.saveSession).not.toHaveBeenCalled();
 });
@@ -175,3 +178,19 @@ it('saves localized and shared source fields through the scoped localization set
  expect(await screen.findByText('Field localization saved.')).toBeTruthy();
  expect(mocks.patch).not.toHaveBeenCalled();
 });
+
+vi.mock('../api/client',()=>({api:{get:mocks.get,put:mocks.put}}))
+it('edits public offline coverage separately from the Saved View draft',async()=>{
+ const rules=[{path:'/explore/',component:'items',version:'default',fields:['title'],coverage:'viewed',maxRows:10,maxBytes:2048,maxAgeMinutes:60}]
+ const status={mode:'inherit',canPin:true,revision:4,rules}
+ mocks.get.mockResolvedValue({data:status})
+ mocks.put.mockResolvedValue({data:{...status,revision:5,mode:'pinned'}})
+ wrapper(<SavedViewInspector view={asset} onClose={()=>{}}/>)
+ fireEvent.click(await screen.findByText('Offline coverage'))
+ const mode=await screen.findByLabelText('Saved View coverage')
+ fireEvent.change(mode,{target:{value:'pinned'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save coverage'}))
+ await screen.findByText(/Coverage saved/)
+ expect(mocks.put).toHaveBeenCalledWith('/offline-coverage/?source=source&table=institutions&view=selected',{mode:'pinned',revision:4})
+ expect(mocks.patch).not.toHaveBeenCalled()
+})

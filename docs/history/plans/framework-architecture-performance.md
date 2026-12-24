@@ -1,6 +1,6 @@
 # Frontbase architecture, engineering quality and performance
 
-Reviewed 2026-12-21 · historical main `17a000c8` · pre-merge control `c3405c00` · integration head `f76d916a` · [Audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [Engineering decision](../DECISIONS.md) · [P0/P1 evidence](../../evidence/serving-performance-p0-p1.md)
+Reviewed 2026-12-22 · historical main `17a000c8` · pre-merge control `c3405c00` · integration head `f76d916a` · [Audit](../PUBLIC-RELEASE-AUDIT.md) · [Milestones](../MILESTONES.md) · [Engineering decision](../DECISIONS.md) · [P0/P1 evidence](../../evidence/serving-performance-p0-p1.md)
 
 ## Resume here
 
@@ -23,9 +23,9 @@ Use this table for execution order. Keep the [original refactoring and performan
 | M3 · P7–P10 | Closed with two holds | Keep the existing writer, reader and renderer. The publication cycle fix merged. [Restoration passed 28/28](#m3-exit-review). Carry three earlier CPU stops to M5. |
 | M4 · P11–P13 | Integrated via #84 | [Combined P13 evidence](../../evidence/m4-p13-combined.md). Keep the lock repair with the migration change. Chart splitting and the first-edit index stay on hold. |
 | M5 · P14 | Crawl accepted with exceptions | [M5 crawl](../../evidence/m5-final-qualification.md). Testing stopped by owner decision. Hosted Vercel and Deno remain open. |
-| M6 · P15–P21 | P15 model under test | [Resource policy](framework-local-first-sync.md#proposed-delivery-sequence). No replication enabled. Next verify a read-only scoped inspector in EN/AR. |
+| M6 · P15–P21 | P20 complete, P21 partial | [Atomic viewed-record refresh](../../evidence/m6-viewed-checkpoints.md), [storage qualification and engine decision](../../evidence/m6-storage-qualification.md), [per-change results](../../evidence/m6-storage-changes.md) and [EN/AR lifecycle](../../evidence/m6-public-lists.md#multiple-tabs-expiry-and-replacement) cover multiple tabs, expiry and deployment replacement. No private replication or write replay. |
 
-**Next work.** Start the [P15 read-only inspector](framework-local-first-sync.md#proposed-delivery-sequence) on consolidated main. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
+**Next work.** [P20 and P21 evidence](../../evidence/m6-sync-compatibility.md) supports retaining one portable reader with PGlite and public read-only scope. [WebKit and recovery results](../../evidence/m6-p21-recovery.md) cover the full local WebKit suite, simulated multi-day outages, browser quota pressure and scoped rollback. [HTTP rollback](../../evidence/m6-p21-http-rollback.md) passed for clean Docker images and an isolated Cloudflare Worker using SQLite Durable Object storage and a service-bound fixture. Native hosted D1 and direct inter-Worker routing remain unverified. Trace the intermittent closed channel on replacement next. The owner deferred physical mobile testing, including mobile memory pressure and prolonged radio loss. Multi-tenant Cloud replication remains disabled. The Study-in-USA crawl is closed for this candidate. Retain the two CPU failures for future reference. Keep the remaining host checks separate and paused. Restore the prior publication before reverting the runtime.
 
 **Cleanup stays visible.** Phases 0–8 and A/B.3 are complete. Keep 9–11 parked pending a separate decision. Phase 12 records continue across all milestones. The [cleanup crosswalk](framework-cleanup-and-optimization.md#how-the-plans-fit-together) assigns future sync checks without reopening held experiments.
 

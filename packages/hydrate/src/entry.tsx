@@ -1,4 +1,4 @@
-import {prepareVisitedPage} from '../../frontagent/src/offline/prepare';
+import {prepareVisitedPage,ensureOfflineShell} from '../../frontagent/src/offline/prepare';
 import {initializeDependentChoices} from './form-choices';
 import {initializeFormSteps} from './form-steps';
 import {initializeSimpleFormProtection} from './form-protection';
@@ -142,6 +142,19 @@ function hydrateReactComponents() {
             const root = createRoot(element);
             hydratedRoots.set(element, root);
             root.render(reactTree);
+            if (!isBuilderCanvas() && window.isSecureContext && window.top===window) {
+                const hint=document.head.querySelector<HTMLMetaElement>('meta[name="frontbase-records"]')?.content;
+                if (hint) {
+                    const {lists,locale,publication}=JSON.parse(decodeURIComponent(hint));
+                    const id=element.getAttribute('data-component-id') || element.id;
+                    const grant=lists.find((g:{component:string})=>g.component===id);
+                    if(grant && grant.path===location.pathname+location.search){
+                        const url='/frontbase-admin/frontagent/offline-db/public-lists.js';
+                        void import(/* @vite-ignore */ url).then(({trackList})=>trackList(element,{grant,locale,publication},
+                            ()=>ensureOfflineShell({surface:'records',assets:[]}))).catch(()=>undefined);
+                    }
+                }
+            }
         } catch (err) {
             console.error(`[React Hydrate] Failed to hydrate ${componentName}:`, err);
         }

@@ -710,6 +710,45 @@ for(const prefix of ['','/ar']){
     const page=await translated.json();assert.equal(page.total,1);assert.deepEqual(page.rows.map(row=>row.id),[1]);
  }
 }
+// Switch only this in-memory fixture's active reader. Private previews cannot authorize persistence.
+{
+ const original=LiveLayoutPublicationStore.prototype.activeForServing;
+ const {prepared,...publicOptions}=projectedOptions;
+ LiveLayoutPublicationStore.prototype.activeForServing=async()=>prepared;
+ try {
+   for(const path of ['/explore/','/ar/explore/']){
+     const route='https://live.example'+path;
+     const rule={path,component:repeater.id,source:'source',table:'institutions',view:'usa-institutions',fields:['title']};
+     const config=(extra={})=>JSON.stringify({origin:'https://live.example',deployment:'test',lists:[{...rule,...extra}]});
+     const query=(ids,extra={},headers={},options=publicOptions)=>renderLiveLayoutPublication(db,'one',new Request(route,{headers:{
+       'X-Frontbase-Offline':'records-v1','X-Frontbase-List':encodeURIComponent(JSON.stringify({componentId:repeater.id,page:0,pageSize:ids?.length??12,
+          sortColumn:'id',filters:ids?[{column:'id',op:'in',value:ids}]:[]})),...headers}}),{...options,offlineLists:config(extra)});
+     const doc=await renderLiveLayoutPublication(db,'one',new Request(route),{...publicOptions,offlineLists:config()});
+     assert.match(await doc.text(),/name="frontbase-records"/);
+     const saved=await query(['1','9']);assert.equal(saved.status,200);
+     const body=await saved.json();
+     assert.deepEqual(body.records.map(row=>row.id),['1']);
+     assert.deepEqual(Object.keys(body.records[0].values),['title']);
+     assert.equal(body.locale,path.startsWith('/ar')?'ar':'en');
+     assert.equal((await query(null)).status,403);
+     assert.equal((await query(null,{coverage:'pinned'})).status,200);
+     assert.equal((await query(['1'],{view:'foreign'})).status,403);
+     assert.equal((await query(['1'],{source:'foreign',view:undefined})).status,403);
+     assert.equal((await query(['1'],{view:undefined})).status,200);
+     assert.equal((await query(['1'],{schema:'foreign'})).status,403);
+     assert.equal((await query(['1'],{path:'/other/'})).status,403);
+     assert.equal((await query(['1'],{fields:['unknown_field']})).status,403);
+     assert.equal((await query(['1'],{coverage:'other'})).status,403);
+     assert.equal((await query(['1','1'])).status,403);
+     assert.equal((await query(['1','9'],{maxRows:1})).status,403);
+     assert.equal((await query(['1'],{}, {Authorization:'Bearer test'})).status,403);
+     assert.equal((await query(['1'],{}, {'X-Project-Id':'other'})).status,403);
+     assert.equal((await query(['1'],{}, {},{...publicOptions,resolveAudience:async()=>({authenticated:true})})).status,403);
+     assert.equal((await query(['1'],{}, {Cookie:'session=test'})).status,403);
+     assert.equal((await query(['1'],{}, {},projectedOptions)).status,403);
+   }
+ } finally {LiveLayoutPublicationStore.prototype.activeForServing=original;}
+}
 assert.equal(projectedRows.total,1,'Saved View filters apply to the projected list');
 assert.equal(projectedRows.rows[0].originalPath,'/ar/first/');
 assert.equal(projectedRows.rows[0].logo,'https://media.test/logo.png');

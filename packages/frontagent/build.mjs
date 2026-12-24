@@ -82,19 +82,41 @@ if (forConsole) {
     const { relative } = await import('node:path');
     const here = createRequire(import.meta.url);
     const offline = resolve(outDir, 'offline-db');
+    await mkdir(offline,{recursive:true});
+    await copyFile(resolve(root,'src/offline/records.html'),resolve(outDir,'records.html'));
+    // Every import below this directory, including relative WASM/data URLs,
+    // changes address when any byte of the database runtime changes.
+    const source = resolve(root,'src/offline');
+    const parts = new Map();
+    const add = async (file,path) => parts.set(file,await readFile(path));
+    for(const file of ['browser-storage.js','list-settings.js','list-store.js','db-worker.js'])
+        await add(file,resolve(source,file));
     const pg = dirname(here.resolve('@electric-sql/pglite'));
     const vec = dirname(here.resolve('@electric-sql/pglite-pgvector'));
-    await mkdir(resolve(offline,'pg/worker'), { recursive:true });
-    await mkdir(resolve(offline,'vector'), { recursive:true });
-    await copyFile(resolve(root,'src/offline/db-worker.js'),resolve(offline,'db-worker.js'));
-    for(const file of await readdir(pg)) {
-        if (/^(index\.js|chunk-[\w-]+\.js|pglite\.(wasm|data)|initdb\.(js|wasm))$/.test(file)) {
-            await copyFile(resolve(pg,file),resolve(offline,'pg',file));
-        }
+    for(const file of (await readdir(pg)).sort()) {
+        if (/^(index\.js|chunk-[\w-]+\.js|pglite\.(wasm|data)|initdb\.(js|wasm))$/.test(file))
+            await add('pg/'+file,resolve(pg,file));
     }
-    await copyFile(resolve(pg,'worker/index.js'),resolve(offline,'pg/worker/index.js'));
-    for(const file of ['index.js','vector.tar.gz'])await copyFile(resolve(vec,file),resolve(offline,'vector',file));
+    await add('pg/worker/index.js',resolve(pg,'worker/index.js'));
+    for(const file of ['index.js','vector.tar.gz'])await add('vector/'+file,resolve(vec,file));
+    const digest=createHash('sha256');
+    for(const [file,data] of parts)digest.update(JSON.stringify([file,data.length])).update(data);
+    const runtime='runtime-'+digest.digest('hex').slice(0,32);
+    for(const [file,data] of parts){
+        const target=resolve(offline,runtime,file);
+        await mkdir(dirname(target),{recursive:true});
+        await writeFile(target,data);
+    }
+    // The online-only observer needs just the preference keys until first use.
+    const {build}=requireConsole('esbuild');
+    const tracker=await build({bundle:true,format:'esm',write:false,external:['./runtime/*'],
+        absWorkingDir:source,entryPoints:['public-lists.js']});
+    await writeFile(resolve(offline,'public-lists.js'),tracker.outputFiles[0].text.replace('./runtime/', './'+runtime+'/'));
+    await writeFile(resolve(offline,'db-worker.js'),"import './"+runtime+"/db-worker.js'\n");
+    await writeFile(resolve(offline,'records-view.js'),(await readFile(resolve(source,'records-view.js'),'utf8'))
+        .replace('./runtime/', './'+runtime+'/'));
     for(const [source,target] of [[pg,'pg'],[vec,'vector']]){
+        await mkdir(resolve(offline,target),{recursive:true});
         for(const name of ['LICENSE','LICENSE.md','NOTICE','NOTICE.md']) {
             if((await readdir(dirname(source))).includes(name))await copyFile(resolve(source,'..',name),resolve(offline,target,name));
         }
@@ -107,8 +129,10 @@ if (forConsole) {
                 const path=resolve(dir,entry.name);
                 if (entry.isDirectory()) {if(path!==outDir)await walk(path);continue;}
                 const file=relative(folder,path).replaceAll('\\','/');
+                if(file==='offline-db/public-lists.js')continue;
                 if(!/\.(?:js|mjs|wasm|data|css|woff2?|ttf|otf|svg|png|ico)$/.test(file) &&
-                    !['offline-db/vector/vector.tar.gz','device-inference.html','visitor.html'].includes(file))continue;
+                    file!=='offline-db/'+runtime+'/vector/vector.tar.gz' &&
+                    !['device-inference.html','visitor.html','records.html'].includes(file))continue;
                 version.update(file).update(await readFile(path));
                 assets.push(file);
             }

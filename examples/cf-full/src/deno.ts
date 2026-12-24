@@ -68,6 +68,7 @@ function engine(): Promise<Hono> {
                 console.warn('[frontbase] FRONTBASE_QUEUE=BullMQ is not available on Deno Deploy (request-scoped host, no long-running TCP consumer) — staying direct-execution');
             }
             return createCmsEngine({
+                offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                 runner: stateDb.runner,
                 translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),
                 sessionSecret: env.SESSION_SECRET,

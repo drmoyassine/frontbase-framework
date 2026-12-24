@@ -116,6 +116,7 @@ import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
 export interface CreateApiAppDeps {
+    offlineLists?: string;
     mcpEdgeCatalog?: unknown;
     marketplace?: Omit<MarketplaceHost,'cloud'>;
     providerOAuth?: {origin:string;clients:Partial<Record<OAuthProvider,ProviderOAuthClient>>;relay?:{relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string;enrollReceiver?:boolean}};
@@ -806,7 +807,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     }
     registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog, offline?.workspaceScope);
     // Work A — DB-Synchronizer (/api/sync/*)
-    registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor);
+    registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor, deps.cloudMode ? undefined : deps.offlineLists);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).
     // Registered before routedOps() so the six ops count as implemented.
     registerAdminTenantsRoutes(app, runner, tenants, deps.userStoreFor, pagesFor, now, deps.cloudMode);
