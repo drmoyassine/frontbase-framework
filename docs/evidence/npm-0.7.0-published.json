@@ -1,0 +1,125 @@
+{
+ "state": "published",
+ "published": true,
+ "source": "f8e2ca3c (codex/npm-0.7.0-candidate with main/246c1cd5 merged; the PR #91 closure release)",
+ "version": "0.7.0",
+ "registry": "https://registry.npmjs.org/",
+ "tag": "latest",
+ "publishedAt": "2026-12-24T20:36:13.389Z",
+ "packages": 11,
+ "publishedBy": "owner npm account (drmoyassine) with browser authorization per archive; archives packed from the staged tree of f8e2ca3c by release:pack",
+ "cleanInstalls": [
+  {
+   "name": "@frontbase-framework/translation",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-CPyCKxvrJg8Zxf9q30AopmKLLccpygYty6ntg0rcJZrFMggegvIoxeWm9elk/WZcEqZt6KC049rkjj8A+DHo+A==",
+   "shasum": "96e6b2edea584ed6d78bc00e167b7af811d74b5e",
+   "fileCount": 47,
+   "unpackedBytes": 388627,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/translation/-/translation-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/liteparse",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-cgCzaTiRynakPQxTsUuSa8uxYMCZLc1cgG5q7acYxvER7hmj8gsHYwSOG5R2wvQWb7AXiz3MnANj/2r4DWPq4g==",
+   "shasum": "756af6a8de31008a1669a7aecd9f39387cdcfbad",
+   "fileCount": 84,
+   "unpackedBytes": 8058115,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/liteparse/-/liteparse-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/agent",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-1lfhTX9sSe3XfbvvU5OvvR+pR9R6ciuxF/Y3cItnRWlLB7xlclzDhJj7sjYLC98dnJvXI9ZAtJX/fFigVuuZFg==",
+   "shasum": "c9f26a927ac38858f5dd9245951c01e4a8e4619a",
+   "fileCount": 515,
+   "unpackedBytes": 29425551,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/agent/-/agent-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/compiler",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-NTjVVjmxK0ITf3Sw7/rI7lYwXed1UTLPy3/BhZNNP3GMfE95eJZHhxOOp/ojTPbcz+S6DUHBXJl2SVvcYQiY4g==",
+   "shasum": "51ce68605d9f6baeaa1d29982e3a737374807e88",
+   "fileCount": 107,
+   "unpackedBytes": 418658,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/compiler/-/compiler-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/ui-components",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-cL1eYI4gEH6tcxlKU2acd8KotPX2H+RSlbKk3e+rMo8v0VBwaeHnAdYqNAk7DT1WSRE8TcvY1lQJ8/gYRPwGLg==",
+   "shasum": "49b91ef6373e9bf75b92abcb6f4af2c841c09e16",
+   "fileCount": 5,
+   "unpackedBytes": 17193,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/ui-components/-/ui-components-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/edge-core",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-6XUu/Sb/f6YF4VqXJ1vtq32MrDw+seJ2KTPkUzMFT+xiIeWplWvibIMQvY+Hk2imZdLpupoMm0DdJMDlsQvJxA==",
+   "shasum": "59cdb4b1a68c1b8313994ded6ed232703cfe45f5",
+   "fileCount": 381,
+   "unpackedBytes": 3283322,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/edge-core/-/edge-core-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/edge-infra",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-902Y0xadnlADhjZkgsoHBDfmygTapwTHjNR2GOzXSQ50qQGfE3chB8eqSG54+v4D4rTkKlza+5okuGD+63AMEg==",
+   "shasum": "12eedcfd33d80c81396e148e83aee10810e4cfae",
+   "fileCount": 128,
+   "unpackedBytes": 587717,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/edge-infra/-/edge-infra-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/builder",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-09DLnjqkErNQwS1VfvTOGC8vBlvO5QP7/F2q85eTRgvd2whEMyoAbpPF9yESbxNoito+MyS2+mwYALXrA/SeEg==",
+   "shasum": "a1819837366a007372170e24ef0d8c33dac1c9cc",
+   "fileCount": 86,
+   "unpackedBytes": 517926,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/builder/-/builder-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/backend",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-wWO++s6Mi/stosGeIxYjN1G6hpR4nIO2UaL7J9D3VZV8dOYgNZQtLOrVr/40yvZbBbrasbtMQT5CpN4mvI4alQ==",
+   "shasum": "7bb38d4138f972223e453d0978bdf5bc9a8eb40d",
+   "fileCount": 2778,
+   "unpackedBytes": 16397879,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/backend/-/backend-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/console",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-76/V1MOZWzUvp9URbk3uy8ISSt+0KELVIJApa/7k/kA7FFNIk+gW0V6UrTdNgXe+bl4uK92WfCttoGnWYk6P6Q==",
+   "shasum": "d9c3df7e6d49f73b1cd1473ce96d8a828b779018",
+   "fileCount": 108,
+   "unpackedBytes": 56173840,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/console/-/console-0.7.0.tgz"
+  },
+  {
+   "name": "@frontbase-framework/frontbase",
+   "version": "0.7.0",
+   "tag": "0.7.0",
+   "integrity": "sha512-7R3t70qtzWjefmQ+sxUVtRj3tYbRFJFyHzc0u1MxOqy79Q9ijUuMQD+gh7mbGel3K3O+FRZoTn2kWBhhiVPReQ==",
+   "shasum": "f8c05c89f832c6164ed0f72bbc77b2dc06073289",
+   "fileCount": 4205,
+   "unpackedBytes": 113956793,
+   "tarball": "https://registry.npmjs.org/@frontbase-framework/frontbase/-/frontbase-0.7.0.tgz"
+  }
+ ],
+ "verification": "registry packument queried per package; dist-tag latest = 0.7.0 on all eleven; every registry integrity value byte-compares equal with the local release:pack archives",
+ "note": "The integrity values in npm-0.7.0-candidate.json were the pre-#91 candidate proof (8b212e07) and are intentionally superseded; this file records what the registry actually serves."
+}
