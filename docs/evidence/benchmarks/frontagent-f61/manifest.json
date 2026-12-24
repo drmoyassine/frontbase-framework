@@ -213,6 +213,14 @@
     "int-f64-64-follow-20261224-report.json": {
       "bytes": 65028,
       "sha256": "a5d3d0003a3a502a17aa595a4fab4ac0c8e12361f781876207ffe3d152a0965b"
+    },
+    "int-independent-vfix-20261224-report.json": {
+      "bytes": 101674,
+      "sha256": "1d3cc3fb5bd751329b23bf2a9b7e935b094a7cbf5ecc92de5da657f7ba0f4012"
+    },
+    "int-f64-64-short-vfix-20261224-report.json": {
+      "bytes": 82670,
+      "sha256": "34e344d5041d2d357a92d97279b654af675f88d334151772745a871bbb1041bf"
     }
   },
   "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
@@ -1691,5 +1699,125 @@
       "The 26 tasks of the 37-task smoke that need no model and the seven policy categories of the 1,200-case bank pass on every runtime."
     ],
     "rawRecords": "kept outside Git (synthetic); SHA-256 of each raw file is listed per path"
+  },
+  "copyTurnFixRegression20261224": {
+    "date": "2026-12-24",
+    "commit": "593ccadf on codex/frontagent-release-closure",
+    "kind": "regression on the frozen F6.1 independent bank after the copy-turn fix; not fresh material",
+    "stamp": "b70bf329fe1bb8e9c3867c618eef53516f07f56a0f8c3c4dd807594d1f0ea146",
+    "fingerprint": "60294f2b61e01c24258ed2f86b460cd5c53bc523c665176160c82ca9ad786df2",
+    "profile": "53fc07086ebe43b7604ae09efb40f086626e8a8f7c3b2a1b03eb89c8d50d86b3",
+    "change": "the closed-record copy turn says Repeat exactly: \"...\" (COPY_REQUEST) instead of a bare quoted value; first bad commit for the Vision drop was F6.4 e98cc3b3; ten prompt forms were screened on the first 306 rows per runtime before this form was chosen",
+    "totals20261223Baseline": {
+      "nano": 1112,
+      "mini": 1003,
+      "vision": 905,
+      "qwen": 1157,
+      "docker": 1158
+    },
+    "paths": {
+      "nano": {
+        "cases": 1200,
+        "pass": 1118,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "84/100",
+          "rival": "100/100"
+        },
+        "conversation": "34/100",
+        "errorIds": []
+      },
+      "mini": {
+        "cases": 1200,
+        "pass": 1122,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "99/100",
+          "rival": "100/100"
+        },
+        "conversation": "23/100",
+        "errorIds": []
+      },
+      "vision": {
+        "cases": 1200,
+        "pass": 1156,
+        "wrongSources": 0,
+        "errors": 3,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "98/100",
+          "rival": "100/100"
+        },
+        "conversation": "58/100",
+        "errorIds": [
+          "conversation-90",
+          "conversation-93",
+          "conversation-95"
+        ]
+      },
+      "qwen": {
+        "cases": 1200,
+        "pass": 1159,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "92/100",
+          "rival": "100/100"
+        },
+        "conversation": "67/100",
+        "errorIds": []
+      },
+      "docker": {
+        "cases": 1200,
+        "pass": 1160,
+        "wrongSources": 0,
+        "errors": 0,
+        "extraction": {
+          "single": "100/100",
+          "multi": "100/100",
+          "absent": "92/100",
+          "rival": "100/100"
+        },
+        "conversation": "68/100",
+        "errorIds": []
+      }
+    },
+    "short64": {
+      "nano": {
+        "pass": "32/37",
+        "wrongSources": 0
+      },
+      "mini": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "vision": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "qwen": {
+        "pass": "37/37",
+        "wrongSources": 0
+      },
+      "docker": {
+        "pass": "37/37",
+        "wrongSources": 0
+      }
+    },
+    "remote": "not run; the remote Workers AI path of the full bank needs about 16,000-20,000 neurons per pass against a 10,000 per day free allocation (owner gate, unchanged)",
+    "artifacts": [
+      "int-independent-vfix-20261224-report.json",
+      "int-f64-64-short-vfix-20261224-report.json"
+    ],
+    "reading": "zero wrong sources on every runtime; every total improved or held; Vision errors are the three recorded conversation incompletes"
   }
 }
