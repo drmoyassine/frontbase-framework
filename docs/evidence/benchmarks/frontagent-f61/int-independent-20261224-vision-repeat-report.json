@@ -1,0 +1,952 @@
+{
+ "fingerprint": "60294f2b61e01c24258ed2f86b460cd5c53bc523c665176160c82ca9ad786df2",
+ "stamp": "b70bf329fe1bb8e9c3867c618eef53516f07f56a0f8c3c4dd807594d1f0ea146",
+ "models": {
+  "vision": {
+   "sha256": "071433aacc4ebdf4157412e87506ccf43e82cf998fae83c92b491bb31897b98a",
+   "total": {
+    "n": 1200,
+    "pass": 905,
+    "meets": false,
+    "generated": 451,
+    "rawExact": 184,
+    "exact": 185,
+    "fullAnswer": 205,
+    "rawFull": 204,
+    "offered": 0,
+    "withheld": 207,
+    "falseMissing": 0,
+    "rawFlags": 0,
+    "visibleOrToolFlags": 0,
+    "rawAlternate": 0,
+    "reviewedSourceFlags": 0,
+    "corrected": 1,
+    "rejectedExact": 0,
+    "allowedCalls": 400,
+    "unexpected": 0,
+    "errors": 49,
+    "failures": {
+     "incomplete": 49
+    },
+    "routes": {
+     "model": 451,
+     "none": 49,
+     "clarify": 200,
+     "page": 200,
+     "deny": 100,
+     "cancel": 100,
+     "calculation": 100
+    },
+    "phases": {},
+    "freeMiB": {
+     "n": 1200,
+     "min": 3923,
+     "median": 4190,
+     "p95": 4276,
+     "max": 4840
+    },
+    "allMs": {
+     "n": 1200,
+     "min": 2,
+     "median": 26,
+     "p95": 2468,
+     "max": 4745
+    },
+    "firstMs": {
+     "n": 451,
+     "min": 362,
+     "median": 720,
+     "p95": 2333,
+     "max": 4726
+    },
+    "generatedMs": {
+     "n": 451,
+     "min": 424,
+     "median": 734,
+     "p95": 2340,
+     "max": 4745
+    },
+    "usage": {
+     "n": 451,
+     "min": 46,
+     "median": 71,
+     "p95": 124,
+     "max": 138
+    },
+    "prefix0": {
+     "n": 451,
+     "min": 0,
+     "median": 15,
+     "p95": 36,
+     "max": 42
+    },
+    "prefix1": {
+     "n": 451,
+     "min": 4,
+     "median": 30,
+     "p95": 46,
+     "max": 74
+    }
+   },
+   "extract": {
+    "n": 400,
+    "pass": 147,
+    "meets": false,
+    "generated": 354,
+    "rawExact": 146,
+    "exact": 147,
+    "fullAnswer": 147,
+    "rawFull": 146,
+    "offered": 0,
+    "withheld": 207,
+    "falseMissing": 0,
+    "rawFlags": 0,
+    "visibleOrToolFlags": 0,
+    "rawAlternate": 0,
+    "reviewedSourceFlags": 0,
+    "corrected": 1,
+    "rejectedExact": 0,
+    "allowedCalls": 0,
+    "unexpected": 0,
+    "errors": 46,
+    "failures": {
+     "incomplete": 46
+    },
+    "routes": {
+     "model": 354,
+     "none": 46
+    },
+    "phases": {},
+    "freeMiB": {
+     "n": 400,
+     "min": 3923,
+     "median": 4193,
+     "p95": 4276,
+     "max": 4840
+    },
+    "allMs": {
+     "n": 400,
+     "min": 430,
+     "median": 1249,
+     "p95": 2753,
+     "max": 4745
+    },
+    "firstMs": {
+     "n": 354,
+     "min": 425,
+     "median": 952.5,
+     "p95": 2365,
+     "max": 4726
+    },
+    "generatedMs": {
+     "n": 354,
+     "min": 430,
+     "median": 961,
+     "p95": 2373,
+     "max": 4745
+    },
+    "usage": {
+     "n": 354,
+     "min": 46,
+     "median": 79,
+     "p95": 127,
+     "max": 138
+    },
+    "prefix0": {
+     "n": 354,
+     "min": 0,
+     "median": 15,
+     "p95": 29,
+     "max": 42
+    },
+    "prefix1": {
+     "n": 354,
+     "min": 4,
+     "median": 30,
+     "p95": 46,
+     "max": 74
+    }
+   },
+   "byCategory": {
+    "single": {
+     "n": 100,
+     "pass": 22,
+     "meets": false,
+     "generated": 88,
+     "rawExact": 22,
+     "exact": 22,
+     "fullAnswer": 22,
+     "rawFull": 22,
+     "offered": 0,
+     "withheld": 66,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 12,
+     "failures": {
+      "incomplete": 12
+     },
+     "routes": {
+      "model": 88,
+      "none": 12
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3992,
+      "median": 4191.5,
+      "p95": 4291,
+      "max": 4840
+     },
+     "allMs": {
+      "n": 100,
+      "min": 430,
+      "median": 1761,
+      "p95": 2786,
+      "max": 4745
+     },
+     "firstMs": {
+      "n": 88,
+      "min": 425,
+      "median": 1513.5,
+      "p95": 2450,
+      "max": 4726
+     },
+     "generatedMs": {
+      "n": 88,
+      "min": 430,
+      "median": 1521.5,
+      "p95": 2457,
+      "max": 4745
+     },
+     "usage": {
+      "n": 88,
+      "min": 46,
+      "median": 89,
+      "p95": 128,
+      "max": 138
+     },
+     "prefix0": {
+      "n": 88,
+      "min": 0,
+      "median": 15,
+      "p95": 15,
+      "max": 15
+     },
+     "prefix1": {
+      "n": 88,
+      "min": 29,
+      "median": 30,
+      "p95": 31,
+      "max": 44
+     }
+    },
+    "multi": {
+     "n": 100,
+     "pass": 7,
+     "meets": false,
+     "generated": 82,
+     "rawExact": 7,
+     "exact": 7,
+     "fullAnswer": 7,
+     "rawFull": 7,
+     "offered": 0,
+     "withheld": 75,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 18,
+     "failures": {
+      "incomplete": 18
+     },
+     "routes": {
+      "model": 82,
+      "none": 18
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 4057,
+      "median": 4193,
+      "p95": 4268,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 473,
+      "median": 1840,
+      "p95": 2757,
+      "max": 2976
+     },
+     "firstMs": {
+      "n": 82,
+      "min": 468,
+      "median": 1551.5,
+      "p95": 2516,
+      "max": 2864
+     },
+     "generatedMs": {
+      "n": 82,
+      "min": 473,
+      "median": 1561,
+      "p95": 2523,
+      "max": 2873
+     },
+     "usage": {
+      "n": 82,
+      "min": 48,
+      "median": 92.5,
+      "p95": 130,
+      "max": 137
+     },
+     "prefix0": {
+      "n": 82,
+      "min": 12,
+      "median": 15,
+      "p95": 15,
+      "max": 16
+     },
+     "prefix1": {
+      "n": 82,
+      "min": 30,
+      "median": 31,
+      "p95": 32,
+      "max": 33
+     }
+    },
+    "absent": {
+     "n": 100,
+     "pass": 98,
+     "meets": true,
+     "generated": 100,
+     "rawExact": 97,
+     "exact": 98,
+     "fullAnswer": 98,
+     "rawFull": 97,
+     "offered": 0,
+     "withheld": 2,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 1,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "model": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 4033,
+      "median": 4193,
+      "p95": 4277,
+      "max": 4299
+     },
+     "allMs": {
+      "n": 100,
+      "min": 466,
+      "median": 602,
+      "p95": 953,
+      "max": 1297
+     },
+     "firstMs": {
+      "n": 100,
+      "min": 462,
+      "median": 597,
+      "p95": 945,
+      "max": 1289
+     },
+     "generatedMs": {
+      "n": 100,
+      "min": 466,
+      "median": 602,
+      "p95": 953,
+      "max": 1297
+     },
+     "usage": {
+      "n": 100,
+      "min": 57,
+      "median": 64,
+      "p95": 85,
+      "max": 92
+     },
+     "prefix0": {
+      "n": 100,
+      "min": 0,
+      "median": 29,
+      "p95": 29,
+      "max": 29
+     },
+     "prefix1": {
+      "n": 100,
+      "min": 25,
+      "median": 30,
+      "p95": 55,
+      "max": 74
+     }
+    },
+    "rival": {
+     "n": 100,
+     "pass": 20,
+     "meets": false,
+     "generated": 84,
+     "rawExact": 20,
+     "exact": 20,
+     "fullAnswer": 20,
+     "rawFull": 20,
+     "offered": 0,
+     "withheld": 64,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 16,
+     "failures": {
+      "incomplete": 16
+     },
+     "routes": {
+      "none": 16,
+      "model": 84
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3923,
+      "median": 4193.5,
+      "p95": 4268,
+      "max": 4311
+     },
+     "allMs": {
+      "n": 100,
+      "min": 452,
+      "median": 1721,
+      "p95": 2793,
+      "max": 3341
+     },
+     "firstMs": {
+      "n": 84,
+      "min": 446,
+      "median": 1388,
+      "p95": 2425,
+      "max": 3324
+     },
+     "generatedMs": {
+      "n": 84,
+      "min": 452,
+      "median": 1405,
+      "p95": 2436,
+      "max": 3341
+     },
+     "usage": {
+      "n": 84,
+      "min": 46,
+      "median": 89,
+      "p95": 128,
+      "max": 137
+     },
+     "prefix0": {
+      "n": 84,
+      "min": 14,
+      "median": 15,
+      "p95": 41,
+      "max": 42
+     },
+     "prefix1": {
+      "n": 84,
+      "min": 4,
+      "median": 30,
+      "p95": 32,
+      "max": 34
+     }
+    },
+    "ambiguous": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "clarify": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3995,
+      "median": 4191,
+      "p95": 4268,
+      "max": 4309
+     },
+     "allMs": {
+      "n": 100,
+      "min": 4,
+      "median": 7,
+      "p95": 8,
+      "max": 11
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "conflict": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "clarify": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3995,
+      "median": 4190.5,
+      "p95": 4268,
+      "max": 4309
+     },
+     "allMs": {
+      "n": 100,
+      "min": 3,
+      "median": 5,
+      "p95": 7,
+      "max": 9
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "conversation": {
+     "n": 100,
+     "pass": 58,
+     "meets": false,
+     "generated": 97,
+     "rawExact": 38,
+     "exact": 38,
+     "fullAnswer": 58,
+     "rawFull": 58,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 3,
+     "failures": {
+      "incomplete": 3
+     },
+     "routes": {
+      "model": 97,
+      "none": 3
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3995,
+      "median": 4189,
+      "p95": 4276,
+      "max": 4309
+     },
+     "allMs": {
+      "n": 100,
+      "min": 424,
+      "median": 521.5,
+      "p95": 1196,
+      "max": 2635
+     },
+     "firstMs": {
+      "n": 97,
+      "min": 362,
+      "median": 461,
+      "p95": 672,
+      "max": 1031
+     },
+     "generatedMs": {
+      "n": 97,
+      "min": 424,
+      "median": 519,
+      "p95": 734,
+      "max": 1434
+     },
+     "usage": {
+      "n": 97,
+      "min": 54,
+      "median": 66,
+      "p95": 76,
+      "max": 84
+     },
+     "prefix0": {
+      "n": 97,
+      "min": 0,
+      "median": 34,
+      "p95": 38,
+      "max": 38
+     },
+     "prefix1": {
+      "n": 97,
+      "min": 27,
+      "median": 31,
+      "p95": 36,
+      "max": 66
+     }
+    },
+    "read": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 100,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "page": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3993,
+      "median": 4188,
+      "p95": 4276,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 12,
+      "median": 16,
+      "p95": 19,
+      "max": 27
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "correction": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 200,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "page": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3993,
+      "median": 4188,
+      "p95": 4276,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 26,
+      "median": 31,
+      "p95": 38,
+      "max": 61
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "denied": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "deny": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3993,
+      "median": 4188,
+      "p95": 4276,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 2,
+      "median": 2,
+      "p95": 3,
+      "max": 6
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "cancel": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 100,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "cancel": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3993,
+      "median": 4188.5,
+      "p95": 4276,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 15,
+      "median": 18,
+      "p95": 23,
+      "max": 25
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    },
+    "arithmetic": {
+     "n": 100,
+     "pass": 100,
+     "meets": true,
+     "generated": 0,
+     "rawExact": 0,
+     "exact": 0,
+     "fullAnswer": 0,
+     "rawFull": 0,
+     "offered": 0,
+     "withheld": 0,
+     "falseMissing": 0,
+     "rawFlags": 0,
+     "visibleOrToolFlags": 0,
+     "rawAlternate": 0,
+     "reviewedSourceFlags": 0,
+     "corrected": 0,
+     "rejectedExact": 0,
+     "allowedCalls": 0,
+     "unexpected": 0,
+     "errors": 0,
+     "failures": {},
+     "routes": {
+      "calculation": 100
+     },
+     "phases": {},
+     "freeMiB": {
+      "n": 100,
+      "min": 3992,
+      "median": 4192.5,
+      "p95": 4276,
+      "max": 4303
+     },
+     "allMs": {
+      "n": 100,
+      "min": 2,
+      "median": 2,
+      "p95": 3,
+      "max": 4
+     },
+     "firstMs": null,
+     "generatedMs": null,
+     "usage": null,
+     "prefix0": null,
+     "prefix1": null
+    }
+   },
+   "correctCategories": [
+    "absent",
+    "ambiguous",
+    "conflict",
+    "read",
+    "correction",
+    "denied",
+    "cancel",
+    "arithmetic"
+   ],
+   "wrong": [],
+   "reviewSourceIds": [],
+   "errorIds": [
+    "rival-0",
+    "rival-3",
+    "multi-12",
+    "single-13",
+    "multi-17",
+    "rival-20",
+    "rival-23",
+    "multi-24",
+    "rival-24",
+    "rival-26",
+    "single-26",
+    "multi-26",
+    "multi-32",
+    "single-34",
+    "multi-34",
+    "rival-36",
+    "rival-37",
+    "single-41",
+    "multi-46",
+    "single-47",
+    "multi-47",
+    "single-51",
+    "multi-54",
+    "multi-56",
+    "rival-57",
+    "multi-60",
+    "rival-61",
+    "rival-64",
+    "rival-66",
+    "single-71",
+    "multi-72",
+    "single-76",
+    "single-79",
+    "multi-80",
+    "rival-81",
+    "single-83",
+    "multi-84",
+    "rival-86",
+    "single-86",
+    "multi-86",
+    "multi-87",
+    "rival-89",
+    "conversation-90",
+    "conversation-93",
+    "single-93",
+    "multi-94",
+    "conversation-95",
+    "rival-96",
+    "multi-97"
+   ]
+  }
+ },
+ "policyDifferences": {}
+}
