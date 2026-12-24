@@ -1,0 +1,49 @@
+# Framework + FrontAgent final consolidation — implementation and qualification record
+
+Durable handoff for the owner-approved consolidation program. A future agent must be able to resume from this file plus Git alone. Update continuously; commit checkpoints every 30–45 minutes while substantive work exists.
+
+## Program identity
+
+- Work order: reconcile the framework optimization program (`codex/m6-resource-inspector` at `28a04db4`, last tested revision `f910d29c`) with the FrontAgent release line (`main` at `b1a37650`, npm 0.7.0 published, three hosts deployed), complete the remaining frozen-scope verification (P21, closed-channel warning, module acceptance matrix, local-first journeys), and produce one consolidated report. No new feature scope. No production, DNS, billing or npm changes without owner authorization.
+- Integration branch: `codex/framework-frontagent-final-consolidation`
+- Worktree: `C:/Users/drmoy/OneDrive - studygram.me/VsCode/frontbase-consolidation`
+- Starting commit: `b1a37650` (origin/main at claim time; npm 0.7.0 source `f8e2ca3c` = release closure merged)
+- Framework-optimization line to merge: `28a04db4` (`codex/m6-resource-inspector`; 15 commits ahead of merge-base `fca9cacc`, 98 behind main; overlap with main limited to 5 files: three ledger docs, `packages/backend/src/api/app.ts`, `examples/cf-full/api/cms.mjs`)
+
+## Status
+
+- 2026-12-25: claimed in `PUBLIC-RELEASE-AUDIT.md`; worktree and branch created; read-only recon running; merge of `28a04db4` next.
+
+## Workstreams (owner work order, sections 6–12)
+
+- A Framework consolidation — A1 historical reconciliation (P0–P14, phases 1–12, M1–M6, P15–P21), A2 archived experiments (`codex/archive/repeater-c210bad6`, `codex/archive/translation-389ad326`, `codex/archive/p13-d2fcf171`; compare patch equivalence before retiring), A3 closed-channel warning root cause (start: `examples/cf-full/test/offline-checkpoints.mjs`, `offline-resilience.mjs`; reproducible failing regression then fix; no blanket suppression), A4 P21 completion (forward deploy, rollback, interrupted updates, reconnection, sync recovery; retain EN/AR checks; no full-site crawls).
+- B Local-first/offline consolidation — verify B1 offline Builder, B2 published apps, B3 cross-device sync (disposable accounts), B4 storage resilience, B5 air-gapped operation (Nano/Mini/Vision/Qwen); consolidate shared infra only where justified; keep private sync and multi-tenant replication disabled.
+- C FrontAgent functional reconciliation — modules 0A–8 acceptance matrix distinguishing production-runtime-path / test-harness-only / ui-only / runtime-without-config-surface / not-found; complete genuine gaps within the frozen scope.
+- D Corrective qualification — D1 verify interactive exact-field checks (PR #91), D2 integrate the verified W1 line-repeat reviewer question into the production path on this branch ONLY (authorized by this work order; keep authorization + exact-field policy intact; no production rollout; no benchmark-specific hardcoding), D3 Vision regression corrected measurements (frozen subset first), D4 integrated regression vs pinned baselines (directional 95%; zero wrong sources and zero unauthorized disclosures mandatory), D5 reuse Docker scheduling receipts (`s2-wallclock-post-b1bc44e-20261223.json`) unless implementation changed.
+- E Integrated journeys E1–E5 (builder+agent, published app+visitor, cross-runtime, memory authorization, deployment replacement).
+- F Resource discipline — serial, one model at a time, ≥2 GiB free floor, 4,096-token context + six threads start, pinned baselines, stop when gains flatten.
+- G Distribution — npm verified at 0.7.0 latest 11/11 (re-verified 2026-12-25); do not republish or retag; G2 CLI deployment-path qualification (Docker Compose, local Worker, local Vercel function), G3 production reconciliation read-only, G4 next-release assessment (patch/minor/none; notes only, no publish).
+
+## Evidence index
+
+- `docs/evidence/npm-0.7.0-published.json` — publication record (state published, integrity byte-matched).
+- `docs/evidence/frontagent-release-progress.md` — release closure sprint + three-host rollout receipts.
+- `28a04db4:docs/evidence/m5-final-qualification.md`, `28a04db4:docs/evidence/m6-sync-compatibility.md`, `28a04db4:docs/evidence/m6-p21-recovery.md`, `28a04db4:docs/evidence/m6-p21-http-rollback.md` — M5/M6/P21 evidence on the optimization branch (to be merged).
+- `28a04db4:docs/history/plans/framework-team-handoff.md` — framework-optimization handoff (38 lines; prescribes the finish order used by this program).
+
+## Verification commands (repository-discovered; extend as work proceeds)
+
+~~~powershell
+pnpm -r check
+pnpm -r build
+node scripts/ci/vercel-snapshot.mjs
+$env:P21_ENGINE = 'chrome'
+node --expose-gc examples/cf-full/test/offline-checkpoints.mjs --resilience
+node --expose-gc examples/cf-full/test/offline-checkpoints.mjs --protocol --d1
+$env:P21_ENGINE = 'webkit'
+node --expose-gc examples/cf-full/test/offline-checkpoints.mjs
+~~~
+
+## Checkpoint log
+
+- (append: date · HEAD · what landed · next executable task)
