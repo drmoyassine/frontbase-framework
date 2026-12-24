@@ -451,7 +451,7 @@
       "The scorer counts 616 of 700. Two of its misses (pair_fixed-053 and one pause_on_difference case) delivered both gold values exactly; the scorer flags them because one gold value of those records is a prefix of the other (Sample-2 and Sample-20), which its competing-value rule treats as a competing value. That is a defect of the generated bank, not a wrong delivery, and the cases are kept as they are rather than relabelled.",
       "Exact delivery counted directly from the records: 618 cases fully exact, 82 with nothing delivered, none partly delivered; every one of the 1,148 delivered replies equals the gold value.",
       "81 of the 82 misses are withheld (unverified) replies and one is an interrupted reply. The dominant raw reply is the requested label instead of its value, concentrated in four fresh domains whose labels are concrete place or room nouns (harbor 65.6%, observatory 68.3%, clinic 76.6%, lodge 82.5%).",
-      "Below the 95 percent target in five of seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
+      "Below the 95 percent target in all seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
     ]
   },
   "wallclock20261223": {

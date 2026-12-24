@@ -176,10 +176,12 @@ jobs:
           node packages/backend/test/workspace-models.mjs
           node packages/backend/test/workspace-run.mjs 20
           node packages/backend/test/workspace-run-processes.mjs
+          node packages/backend/test/workspace-run-fields.mjs
           node scripts/research/frontagent-runtimes/child-runs.mjs fixture
+          node scripts/research/frontagent-runtimes/child-runs.mjs fixture --check
           node packages/backend/test/review-schedules.mjs fixture
           node packages/backend/test/workspace-schedule-closed.mjs
-          node --test scripts/research/frontagent-runtimes/schedule-wallclock.test.mjs scripts/research/frontagent-runtimes/memory-floor.test.mjs
+          node --test scripts/research/frontagent-runtimes/schedule-wallclock.test.mjs scripts/research/frontagent-runtimes/memory-floor.test.mjs scripts/research/frontagent-runtimes/memory-floor-scan.test.mjs
           pnpm --filter @frontbase/console exec vitest run src/components/agent/WorkspaceView.test.tsx src/components/agent/WorkspaceHistory.test.tsx src/components/agent/WorkspaceGraph.test.tsx src/components/agent/WorkspaceLoopEditor.test.tsx src/components/agent/WorkspaceTestPanel.test.tsx src/components/agent/workspaceTestTrace.test.ts src/components/agent/WorkspaceHandoff.test.tsx src/components/agent/screenCheck.test.ts src/components/agent/ScreenCheckControl.test.tsx --maxWorkers=1 --no-file-parallelism
       - name: Offline persistence, recovery and sync
         run: |

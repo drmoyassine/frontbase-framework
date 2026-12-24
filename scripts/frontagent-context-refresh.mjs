@@ -1,3 +1,4 @@
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 // Optional live ablation. The host has typed case events. Never derive the
 // structured summary from the expected answer or the next question.
 export async function compareRefresh(page,path,free,assert,holdout=false) {
@@ -42,7 +43,7 @@ export async function compareRefresh(page,path,free,assert,holdout=false) {
                 ...Array.from({length:21},(_,i)=>[{role:'user',content:'Review item '+i+'. '+'Verify the submitted document, receipt and signature. '.repeat(3)},
                     {role:'assistant',content:'The signed document was received. The receipt was verified.'}]).flat()];
             for(const [index,[changes,question,expected]] of tasks.entries()) {
-                assert(free()>=1750,'Stop before the next pass on this constrained machine.');
+                assert(free()>=memoryFloor(1750),'Stop before the next pass on this constrained machine.');
                 state={...state,...changes};
                 if(index>0)history.push({role:'user',content:Object.keys(changes).length?'Verified change '+JSON.stringify(changes):'No changes.'},
                     {role:'assistant',content:'Recorded.'});

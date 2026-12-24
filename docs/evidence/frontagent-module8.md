@@ -287,7 +287,7 @@ Without the check the same model delivered wrong values. The control stopped at 
 ### Reading
 
 - On material it has never seen, the reviewed child run with checks on delivers a correct exact answer for 88.0% of supported cases and withholds the rest. It delivered no wrong value in 1,148 replies, showed no false agreement or disagreement, made no dispatch error and refused every invalid approval.
-- Five of the seven categories are below the 95% target on this bank. This is recorded as an **open acceptance gap**, not closed by changing the measurement.
+- All seven categories are below the 95% target on this bank (88, 89, 85, 86, 89, 94 and 85). This is recorded as an **open acceptance gap**, not closed by changing the measurement.
 - The reviewer question is production text of the frozen harness (`reviewQuestion` in `workspace-policy.ts`). It was left unchanged: changing model-facing text now would invalidate the independent qualification recorded for every module and would need a new fresh bank, because bank 2 has now been seen. Whether to reword the question, or to sample a withheld reply a second time before the slot is consumed, is an owner decision.
 - Bank 2 stays frozen as a second regression bank. Its 82 withheld cases are permanent regressions: a later change must be shown against them and against a new fresh bank.
 

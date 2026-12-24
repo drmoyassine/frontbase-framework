@@ -24,6 +24,7 @@ let destination;
 if(hybrid)assert(model.id==='nano'&&!screen&&!visitor&&!metric);
 if(screen)assert(!visitor && !metric && (model.id==='nano'||model.id==='vision'));
 if(metric)assert(!visitor && !process.argv.includes('--builder-sync'));
+if(process.argv.includes('--first-send'))assert(visitor);
 // A separate, explicit online smoke. All other runs still block external traffic.
 const hub=process.argv.includes('--hub');
 if(hub)assert(visitor && !process.argv.includes('--repair') && !process.argv.includes('--builder-sync'));
@@ -164,10 +165,20 @@ async function visitorInstall(client,cookie){
         return page.locator('section p').last().innerText();
     }
     if(process.argv.includes('--first-send')){
+        // Since F6.1 a visitor turn is one direct pass with no model-callable tools
+        // (packages/agent/src/control-plane/visitor-turn.ts). The first send streams
+        // only the decoder into OPFS; MiniLM is verified only by explicit preparation.
         const greeting=await ask('Hi');
         assert(greeting.trim() && !/\d{1,2}:\d{2}|local_date/.test(greeting),greeting);
         assert.match(await page.locator('#offline-status').textContent(),/Conversation saved/);
+        assert.deepEqual(assets,new Set([expected[0]]));
+        assert.equal(outside,0);
         console.log('First message',greeting.slice(0,80));
+        // Explicit preparation must still verify every published asset before readiness.
+        await page.getByText('Offline access',{exact:true}).click();
+        await page.locator('#install').click();
+        await page.waitForFunction(()=>!document.querySelector('#prompt').disabled,null,{timeout:120000});
+        assert.match(await page.locator('#offline-status').textContent(),/Offline model ready/);
     }else{
         await page.getByText('Offline access',{exact:true}).click();
         await page.locator('#install').click();
@@ -629,17 +640,23 @@ async function builderRecovery() {
                 .getByRole('button',{name:'Create server draft'});
         };
         const create=await review();
-        await create.click({trial:true});
-        assert.equal(posts,0);
         assert(!(await list()).some(row=>[local,unreviewed].includes(row.name)));
         await context.clearCookies();
         const denied=await context.request.post(pages,{headers:{origin},data:{name:'Not authorized',slug:'denied'}});
         assert.equal(denied.status(),401);
-        // A focus or background recheck can remove the draft dialog immediately.
-        // Exercise the real sign-in wall before attempting any authorized copy.
-        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-        await btn('Check session and continue').waitFor();
+        // Since f0bc4f6e BuilderDraftSync rechecks the session only under
+        // /builder/. On /pages the product raises the wall reactively:
+        // resolveDraft() probes /api/auth/me before any page request, the patched
+        // window.fetch reports the 401 and forceReauth() locks the tab. Exercise
+        // that real path. A background store sync may raise the wall first;
+        // either way no copy may leave and no copy may be created.
+        const wall=btn('Check session and continue').waitFor();
+        await create.click({timeout:5000}).catch(()=>{});
+        await wall;
         assert.equal(posts,0);
+        assert(!(await list()).some(row=>[local,unreviewed,'Not authorized'].includes(row.name)));
+        assert.equal(new URL(page.url()).pathname,'/frontbase-admin/pages');
+        await see('Sign in again');
         await login(context.request);
         await btn('Check session and continue').click();
         await btn('Check session and continue').waitFor({state:'hidden'});

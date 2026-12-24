@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {
-    reviewFields, reviewFieldLine, reviewQuestion, workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, WORKSPACE_MAX_TURN_MS,
+    reviewFields, reviewExactReply, reviewQuestion, workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, WORKSPACE_MAX_TURN_MS,
     type ReviewStatus, type WorkspaceReviewer, type WorkspaceReview,
 } from '@frontbase/agent/control-plane';
 import type {DbRunner} from '@frontbase/edge-infra';
@@ -197,24 +197,15 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
             // picker's own rule. Parse the model's own text, never fill in an
             // answer from the source.
             if(s.fields){
-                const references=reviewFields(s.text);
-                const lines=s.text.split(/\r?\n/);
-                for(const [i,result] of results.entries()){
-                    const ref=references.find(field=>field.label===s.fields![i]);
-                    const raw=result.reply!.trim();
-                    // Do not strip a label when the whole reply is itself a
-                    // different field's value, or when multiple lines are present.
-                    const labeled=reviewFieldLine.exec(raw);
-                    if(ref && raw!==ref.value && labeled && labeled[1]!.trim()===ref.label &&
-                        lines.some(line=>line.trim()===raw) &&
-                        !lines.some(line=>line.includes(':') && line.slice(line.indexOf(':')+1).trim()===raw)){
-                        result.reply=labeled[2]!.trim();
-                    }
-                    if(!ref || result.reply!.trim()!==ref.value){
-                        await store.compareJson(key,expected,transition(claim,clock(),'unverified'),now());
-                        return;
-                    }
+                // One rule for scheduled and interactive reviews
+                // (reviewExactReply). Store the bare value.
+                const labels=s.fields,source=s.text;
+                const checked=results.map((result,i)=>reviewExactReply(source,labels[i]!,result.reply!));
+                if(checked.some(item=>!item)){
+                    await store.compareJson(key,expected,transition(claim,clock(),'unverified'),now());
+                    return;
                 }
+                results.forEach((result,i)=>{result.reply=checked[i]!.reply});
             }
             const pair=results.length===2;
             const agree=pair && results[0]!.reply!.trim()===results[1]!.reply!.trim();

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {memoryFloor} from './research/frontagent-runtimes/memory-floor.mjs';
 import {discoveryBank,challenge} from '../packages/backend/test/discovery-cases.mjs';
 
 export async function runDiscovery({chromium,origin,path,free}){
@@ -49,7 +50,7 @@ export async function runDiscovery({chromium,origin,path,free}){
         }
         if(process.argv.includes('--challenge')){
             await challenge(async(query,labels)=>{
-                assert(free()>=1800);
+                assert(free()>=memoryFloor(1800));
                 const scores=await page.evaluate(({query,labels})=>window.rankKnowledge(query,labels,AbortSignal.timeout(45000)),{query,labels});
                 assert.equal(scores?.length,labels.length);
                 return scores;
@@ -64,9 +65,9 @@ export async function runDiscovery({chromium,origin,path,free}){
             const times=[],cost=[],delta=[],rankTime=[];
             let minimumFreeMiB=free();
             const safe=async()=>{
-                for(let n=0;free()<1900&&n<12;n++)await new Promise(done=>setTimeout(done,2500));
+                for(let n=0;free()<memoryFloor(1900)&&n<12;n++)await new Promise(done=>setTimeout(done,2500));
                 minimumFreeMiB=Math.min(minimumFreeMiB,free());
-                assert(free()>=1900,'Low free RAM');
+                assert(free()>=memoryFloor(1900),'Low free RAM');
             };
             await bank(name,{
                 fresh:verify && process.argv.includes('--fresh'),

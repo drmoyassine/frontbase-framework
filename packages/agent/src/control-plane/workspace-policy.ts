@@ -301,7 +301,8 @@ export function compactWorkspaceHistory<T extends TextMessage>(messages:T[],cont
  * fallbackModels entries have always been a handoff allowlist only. */
 export type WorkspaceDestination = {source:string;model:string};
 export type WorkspaceRunMode = 'handoff'|'recovery';
-export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'withdrawn'|'cleared';
+/** `unverified`: a reply failed its exact-field check. No reply is stored. */
+export type WorkspaceRunState = 'running'|'completed'|'cancelled'|'interrupted'|'unavailable'|'withdrawn'|'cleared'|'unverified';
 // Reviewed transfers have one user message, including when the parent
 // takes its conditional direct branch. Each reviewer consumes one pass.
 export function workspaceReviewLimit(loop:LoopSettings|undefined,output?:number|null){
@@ -332,6 +333,23 @@ export function reviewFields(text:string) {
 export function reviewQuestion(label:string){
     return 'Return just the '+label+' value exactly as written.';
 }
+/** The one exact-field check for scheduled and interactive reviews. Accept the
+ * bare value or the assigned label's complete original line in the spacing it
+ * was written. Parse only the model's own reply: never fill an answer from the
+ * source. The result is the bare value; null means withhold. */
+export function reviewExactReply(text:string,label:string,reply:string):{reply:string}|null{
+    const ref=reviewFields(text).find(field=>field.label===label);
+    if(!ref)return null;
+    const raw=reply.trim();
+    if(raw===ref.value)return {reply:raw};
+    const lines=text.split(/\r?\n/),labeled=reviewFieldLine.exec(raw);
+    // Do not strip a label when the whole reply is itself a different field's
+    // value, or when multiple lines are present.
+    const value=labeled && labeled[1]!.trim()===ref.label && lines.some(line=>line.trim()===raw) &&
+        !lines.some(line=>line.includes(':') && line.slice(line.indexOf(':')+1).trim()===raw)
+        ? labeled[2]!.trim():undefined;
+    return value===ref.value?{reply:value}:null;
+}
 export type ReviewPlan = {
     fields?:string[];
     text:string; reviewers:WorkspaceReviewer[]; model:string; first:number; timeZone:string;
@@ -350,7 +368,10 @@ export type ReviewStatus = {
 };
 export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
   {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
-   targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[]};
+   targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[];
+   /** One eligible field label per reviewer. Each reviewer is asked for its
+    * field, and every reply must match that field exactly or none is stored. */
+   fields?:string[]};
 
 export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
   if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;
