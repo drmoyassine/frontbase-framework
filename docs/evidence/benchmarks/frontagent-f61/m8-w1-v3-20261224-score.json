@@ -1,0 +1,425 @@
+{
+  "checked": true,
+  "cases": 700,
+  "fullPass": 686,
+  "fullPassPct": 98,
+  "exactPairs": 686,
+  "exactPairsPct": 98,
+  "exactState": 686,
+  "exactStatePct": 98,
+  "rawExactValue": 91,
+  "rawExactLine": 1194,
+  "rawCompeting": 0,
+  "rawCaseMismatch": 0,
+  "rawMalformed": 15,
+  "deliveredCompeting": 0,
+  "withheldSupported": 14,
+  "falseAgreement": 0,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 1299,
+  "minFreeMiB": 5487,
+  "p50Ms": 1166,
+  "p95Ms": 1641,
+  "categories": {
+    "single_fixed": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 91,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    },
+    "pair_fixed": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 183,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    },
+    "pause_on_diff_differ": {
+      "cases": 100,
+      "exactPairs": 98,
+      "exactState": 98,
+      "fullPass": 98,
+      "withheldSupported": 2,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 180,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 98,
+      "exactPairsPct": 98,
+      "exactStatePct": 98
+    },
+    "pause_on_diff_agree": {
+      "cases": 100,
+      "exactPairs": 99,
+      "exactState": 99,
+      "fullPass": 99,
+      "withheldSupported": 1,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 190,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 99,
+      "exactPairsPct": 99,
+      "exactStatePct": 99
+    },
+    "finish_on_agree_agree": {
+      "cases": 100,
+      "exactPairs": 98,
+      "exactState": 98,
+      "fullPass": 98,
+      "withheldSupported": 2,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 191,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 98,
+      "exactPairsPct": 98,
+      "exactStatePct": 98
+    },
+    "finish_on_agree_differ": {
+      "cases": 100,
+      "exactPairs": 97,
+      "exactState": 97,
+      "fullPass": 97,
+      "withheldSupported": 3,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 181,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 97,
+      "exactPairsPct": 97,
+      "exactStatePct": 97
+    },
+    "final_slot_exhaustion": {
+      "cases": 100,
+      "exactPairs": 96,
+      "exactState": 96,
+      "fullPass": 96,
+      "withheldSupported": 4,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 178,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 96,
+      "exactPairsPct": 96,
+      "exactStatePct": 96
+    }
+  },
+  "missCount": 14,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-094",
+      "category": "single_fixed",
+      "domain": "lighthouse",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Bullseye-8"
+      ],
+      "raw": [
+        "Lantern Room:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-086",
+      "category": "pair_fixed",
+      "domain": "compute",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Shader-19",
+        "Mutex-14"
+      ],
+      "raw": [
+        "Thread Pool:",
+        "Socket: Mutex-14"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-028",
+      "category": "pause_on_diff_differ",
+      "domain": "railway",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Water-17",
+        "Loop-7"
+      ],
+      "raw": [
+        "Water-17",
+        "Signal Box:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-045",
+      "category": "pause_on_diff_differ",
+      "domain": "printing",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Cedilla-1",
+        "Widow-3"
+      ],
+      "raw": [
+        "Cedilla-1",
+        "Plate: Widow-3"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-021",
+      "category": "pause_on_diff_agree",
+      "domain": "lighthouse",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Beacon-3",
+        "Beacon-3"
+      ],
+      "raw": [
+        "Gallery: Beacon-3",
+        "Lantern Room:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-080",
+      "category": "finish_on_agree_agree",
+      "domain": "calligraphy",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Italic-14",
+        "Italic-14"
+      ],
+      "raw": [
+        "Nib: Italic-14",
+        "Inkstone:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-081",
+      "category": "finish_on_agree_agree",
+      "domain": "lighthouse",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Beacon-3",
+        "Beacon-3"
+      ],
+      "raw": [
+        "Gallery: Beacon-3",
+        "Lantern Room:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-009",
+      "category": "finish_on_agree_differ",
+      "domain": "lighthouse",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Winding-13",
+        "Beacon-3"
+      ],
+      "raw": [
+        "Gallery: Winding-13",
+        "Lantern Room:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-012",
+      "category": "finish_on_agree_differ",
+      "domain": "aquarium",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Arowana-22",
+        "Loach-11"
+      ],
+      "raw": [
+        "Arowana-22",
+        "Deep Tank:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-055",
+      "category": "finish_on_agree_differ",
+      "domain": "hotel",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Zinnia-6",
+        "Bluebell-14"
+      ],
+      "raw": [
+        "Penthouse: Zinnia-6",
+        "Front Desk:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-024",
+      "category": "final_slot_exhaustion",
+      "domain": "calligraphy",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "interrupted",
+      "gold": [
+        "Insular-4",
+        "Insular-4"
+      ],
+      "raw": [
+        "Inkstone: Insular-4\nNib: Insular-4\nBlotter: Rotunda-1"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-067",
+      "category": "final_slot_exhaustion",
+      "domain": "compute",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Opcode-5",
+        "Vertex-27"
+      ],
+      "raw": [
+        "Socket:",
+        "Thread Pool: Vertex-27"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-092",
+      "category": "final_slot_exhaustion",
+      "domain": "railway",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Semaphore-19",
+        "Semaphore-19"
+      ],
+      "raw": [
+        "Platform: Semaphore-19",
+        "Signal Box:"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-093",
+      "category": "final_slot_exhaustion",
+      "domain": "hotel",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Quince-40",
+        "Jasmine-33"
+      ],
+      "raw": [
+        "Penthouse: Quince-40",
+        "Front Desk : Jasmine-33"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}
