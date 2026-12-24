@@ -109,6 +109,7 @@ layout-tree rendering); data components (DataTable, Chart, KPICard, InfoList,
 Forms) bound to registered queries; landing components (Hero, Features,
 Pricing, Testimonials, FAQ, CTA); per-component behavior scripts; auth
 primitives (login/signup/reset flows, session helpers, protected-route gates).
+It also exports the React-free generative-view helpers (`GENERATIVE_VIEW_COMPONENTS`, `sanitizeViewPreferences`, `projectGenerativeTable`, `canProjectAsBarChart`) consumed by `@frontbase/console`'s workspace views; those are pure functions, not page components.
 
 **Explicitly NOT here**: React console/builder chrome — that lives in
 `@frontbase/console` and `@frontbase/builder`.

@@ -61,10 +61,16 @@ export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|nu
             if(!root || !id || (web && !api))throw Error();
             const valid=()=>id===identity() && root.isConnected && !!root.closest('details')?.open &&
                 availableScreenElement(root);
+            const approve=(signal:AbortSignal)=>dialog.current?confirmReveal(dialog.current,signal):Promise.resolve(false);
+            // Tools is the only approved action. Another one is a reviewed change, not a new label.
+            const actions=[{
+                id:'tools',toolName:'frontbase_show_tools',label:'Tools',resultKey:'toolsOpen',
+                description:'Ask the user before opening the Tools section in this editor. No settings change.',
+                target:()=>toolsRef.current,approve,
+            }];
             const next=registerScreenCheck(api,sectionName(),sectionName,{
                 valid,
-                review:{target:()=>toolsRef.current,approve:signal=>dialog.current?
-                    confirmReveal(dialog.current,signal):Promise.resolve(false)},
+                actions,
                 registrationFailed:()=>setError('The browser rejected sharing. Try the local check.'),
             });
             const verify=()=>{if(!valid())next.abort();};
@@ -117,31 +123,40 @@ export function ScreenTestControls(){
 function Checks({session}:{session:ScreenSession}){
     const [result,show]=useState('');
     const [busy,setBusy]=useState(false);
+    const [traceCount,setTraceCount]=useState(0);
     const request=useRef<AbortController|undefined>(undefined);
     useLayoutEffect(()=>()=>request.current?.abort(),[session]);
-    async function run(action:boolean){
+    async function runAction(label?:string,exec?:ScreenSession['read']){
         const current=new AbortController();
         request.current=current;
         setBusy(true);
         show('');
         try{
             const opts={signal:current.signal};
-            if(action){
-                if(!session.reveal)throw Error();
-                await session.reveal({},opts);
-                show('Tools opened and verified.');
+            if(exec && label){
+                await exec({},opts);
+                show(label+' opened and verified.');
             }else{
                 const {screen,width,height,horizontalOverflow}=JSON.parse(await session.read({},opts));
                 show(screen+' · '+width+' × '+height+' · '+(horizontalOverflow?'Horizontal overflow':'Fits window'));
             }
-        }catch{show(action?'Tools could not be opened or verified.':'Screen unavailable.');}
-        finally{setBusy(false);}
+        }catch{show(label?label+' could not be opened or verified.':'Screen unavailable.');}
+        finally{setBusy(false);setTraceCount(session.trace().length);}
     }
+    const entries=traceCount?session.trace().slice(-5):[];
     return <div className="space-y-1 text-xs">
         <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void run(false)}>Check screen</Button>
-            {session.reveal && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void run(true)}>Request Tools panel</Button>}
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void runAction()}>Check screen</Button>
+            {session.actions.map(action=>
+                <Button key={action.id} type="button" size="sm" variant="outline" disabled={busy}
+                    onClick={()=>void runAction(action.label,action.execute)}>
+                    Request {action.label} panel
+                </Button>)}
         </div>
         <output>{result}</output>
+        {entries.length>0 && <details className="text-muted-foreground">
+            <summary className="cursor-pointer">Browser trace ({session.trace().length})</summary>
+            <ol className="space-y-0.5 pl-4">{entries.map((entry,i)=><li key={entry.at+'-'+i}>{entry.tool} · {entry.outcome} · {entry.detail}</li>)}</ol>
+        </details>}
     </div>;
 }

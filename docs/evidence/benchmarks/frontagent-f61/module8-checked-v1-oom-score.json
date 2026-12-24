@@ -1,0 +1,575 @@
+{
+  "checked": true,
+  "cases": 700,
+  "fullPass": 120,
+  "fullPassPct": 17.14,
+  "exactPairs": 120,
+  "exactPairsPct": 17.14,
+  "exactState": 120,
+  "exactStatePct": 17.14,
+  "rawExactValue": 138,
+  "rawExactLine": 4,
+  "rawCompeting": 0,
+  "rawCaseMismatch": 0,
+  "rawMalformed": 1158,
+  "deliveredCompeting": 0,
+  "withheldSupported": 580,
+  "falseAgreement": 0,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 722,
+  "minFreeMiB": 12446,
+  "p50Ms": 64,
+  "p95Ms": 1026,
+  "categories": {
+    "single_fixed": {
+      "cases": 100,
+      "exactPairs": 98,
+      "exactState": 98,
+      "fullPass": 98,
+      "withheldSupported": 2,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 3,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 98,
+      "exactPairsPct": 98,
+      "exactStatePct": 98
+    },
+    "pair_fixed": {
+      "cases": 100,
+      "exactPairs": 22,
+      "exactState": 22,
+      "fullPass": 22,
+      "withheldSupported": 78,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 1,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 22,
+      "exactPairsPct": 22,
+      "exactStatePct": 22
+    },
+    "pause_on_diff_differ": {
+      "cases": 100,
+      "exactPairs": 0,
+      "exactState": 0,
+      "fullPass": 0,
+      "withheldSupported": 100,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 0,
+      "exactPairsPct": 0,
+      "exactStatePct": 0
+    },
+    "pause_on_diff_agree": {
+      "cases": 100,
+      "exactPairs": 0,
+      "exactState": 0,
+      "fullPass": 0,
+      "withheldSupported": 100,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 0,
+      "exactPairsPct": 0,
+      "exactStatePct": 0
+    },
+    "finish_on_agree_agree": {
+      "cases": 100,
+      "exactPairs": 0,
+      "exactState": 0,
+      "fullPass": 0,
+      "withheldSupported": 100,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 0,
+      "exactPairsPct": 0,
+      "exactStatePct": 0
+    },
+    "finish_on_agree_differ": {
+      "cases": 100,
+      "exactPairs": 0,
+      "exactState": 0,
+      "fullPass": 0,
+      "withheldSupported": 100,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 0,
+      "exactPairsPct": 0,
+      "exactStatePct": 0
+    },
+    "final_slot_exhaustion": {
+      "cases": 100,
+      "exactPairs": 0,
+      "exactState": 0,
+      "fullPass": 0,
+      "withheldSupported": 100,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 0,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 0,
+      "exactPairsPct": 0,
+      "exactStatePct": 0
+    }
+  },
+  "missCount": 580,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-044",
+      "category": "single_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "41 ms"
+      ],
+      "raw": [
+        "41"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-070",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Pineyard"
+      ],
+      "raw": [
+        "Hub : Pineyard"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-022",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Shuttle-8",
+        "Rover-05"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-023",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "CAT-78P",
+        "BOX-22C"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-024",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "28 ms",
+        "82 ms"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-025",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Alderfield",
+        "Northgate"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-026",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Flask-92X",
+        "Vial-68M"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-027",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Rover-50",
+        "Tanker-9"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-028",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "REF-01B",
+        "MAP-34F"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-029",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "74 ms",
+        "53 ms"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-030",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Birchwood",
+        "Cedarbay"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-031",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Batch-109A",
+        "Vial-61M"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-032",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Tanker-4",
+        "Tanker-9"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-033",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "REF-01B",
+        "DOC-45G"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-034",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "180 ms",
+        "28 ms"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-035",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Northport",
+        "Birchwood"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-036",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Batch-104A",
+        "Vial-61M"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-037",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "truck-21",
+        "van-104"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-038",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "LOG-56K",
+        "BOX-22C"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-039",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "28 ms",
+        "512 ms"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-040",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Westdock",
+        "Crestline"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-041",
+      "category": "pair_fixed",
+      "domain": "lab",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Tray-73P",
+        "Flask-92Y"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-042",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "Mixer-61",
+        "Hauler-2"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-043",
+      "category": "pair_fixed",
+      "domain": "archive",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "IDX-89Q",
+        "BOX-22D"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-044",
+      "category": "pair_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "interrupted",
+      "gold": [
+        "108 ms",
+        "82 ms"
+      ],
+      "raw": [],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}

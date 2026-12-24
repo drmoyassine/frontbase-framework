@@ -95,3 +95,58 @@ node scripts/test-offline-workspace.mjs $media vision --screen --vision-study bl
 node scripts/test-offline-workspace.mjs $media vision --screen --vision-study blind --probe-missing
 node scripts/research/frontagent-runtimes/score-browser.mjs "$env:FRONTBASE_TEST_LOG"
 ```
+
+## Recovery re-verification (23 December 2026, Windows, Node 26.7.0)
+
+Verified on `codex/frontagent-release-completion` at `9f333a24` plus the Module 6 repair diff. The recovery commits had wired a second production action (`frontbase_show_skills`, a "Request Skills panel" button and an "Open the Skills section?" dialog) unconditionally and without an owner decision. The shipped editor is Tools-only again: the `skillsRef` in `WorkspaceCapabilities` and the Skills spread in `ScreenCheckControl` are gone, and the dialog and panel copy read `Open the Tools section?` and `Opening Tools needs your approval each time.` The generic `actions[]` registry, `listCapabilities` and `invokeAction` stay, so approving a second action later is a small reviewed change plus a decision entry.
+
+Two transport gaps were closed at the same time. The result key of every `frontbase_show_<x>` action is now derived from its tool name (`<x>Open`): `registerScreenCheck` rejects a descriptor whose `resultKey` differs, the `toolManager` adapter declares that key and refuses an unknown tool name, and `connectScreenInspector().invokeAction` accepts exactly that key with value `true`. A null entry in the browser's tool list now yields the canonical `Browser check unavailable.` denial instead of a `TypeError`. `scripts/research/frontagent-runtimes/browser-actions.mjs` matches `a6f608a4` again (`assert.equal(threads,6)`, no `node:os` import).
+
+### Unit results
+
+Every step ran through the guarded serial runner on the host. Two early runs reported `BLOCKED (memory)` under the 2,048 MiB floor; the owner then lowered the runner floor to 768 MiB, and the final whole-list run started with 3,040 MiB free and never went below 2,359 MiB.
+
+Red to green, both states observed by run:
+
+| Step | Observed before the change | After |
+| --- | --- | --- |
+| `screenCheck.test.ts` `invokeAction rejects a result whose key is not the registered one` | `promise resolved "{ toolsOpen: true }" instead of rejecting` | PASS |
+| `screenCheck.test.ts` `generalizes authorized capability descriptors…` (mismatched `resultKey`) | `expected [Function] to throw an error` | PASS |
+| `screenCheck.test.ts` `pins only tools in the approved frame…` (a real `null` registry entry) | `Cannot read properties of null (reading 'name')` | PASS |
+
+The same first run (`vitest run src/components/agent/screenCheck.test.ts` on the unrepaired code) reported 3 failed and 29 passed of 32: the duplicate-id, `[hidden]`, body-inert, `checkVisibility` and trace-cap cases passed without any production change, exactly as the plan expected. The Tools-only restoration was applied before its test could run because the host was below its memory floor for the whole window in which the production change was pending; its red state was therefore not observed by run. The pre-change wiring (three registered tools, a `Request Skills panel` button) is established by the recovery diff, not by a failing test here.
+
+| Check | Result |
+| --- | --- |
+| `vitest run src/components/agent/screenCheck.test.ts src/components/agent/ScreenCheckControl.test.tsx --maxWorkers=1 --no-file-parallelism` after all changes | PASS: 2 files, 37 passed (37); `screenCheck.test.ts` 32/32, `ScreenCheckControl.test.tsx` 5/5, no `act()` warnings |
+| `pnpm --filter @frontbase/agent build` | PASS |
+| `pnpm --filter @frontbase/agent check` | PASS |
+| `pnpm --filter @frontbase/console check` | PASS |
+| `pnpm --filter @frontbase/agent test` | PASS |
+| `vitest run src/components/agent/deviceInference.test.ts src/components/agent/frontagentTools.test.ts src/components/agent/visitorTools.test.ts --maxWorkers=1 --no-file-parallelism` | PASS: 3 files, 56 passed (56) |
+| `f61-parity.mjs`, `settings.mjs`, `module4.mjs`, `view-bindings.mjs` | PASS |
+
+`ScreenCheckControl.test.tsx` is new. It renders the production `WorkspaceCapabilities` inside `ScreenProvider` with a stubbed `window.toolManager.registerTool` and asserts the registered names, then covers the trusted-event gate (an untrusted `Open once` click rejects with `Screen request unavailable.` and leaves the target and dialog closed while the session continues; a trusted click opens only Tools and renders one `tool · outcome · detail` trace line) and identity revocation (an active-project or user-id change aborts the registered signal and returns `Enable in Test`; a token refresh keeps the session). No production change came from it: the gate and the subscriptions behaved as the plan expected. Getting it to run took three test-only fixes for jsdom 28.1.0, which has no `showModal`/`close` (polyfilled as the `open` attribute), no summary activation (the Live context panel is opened through the `toggle` event), no implicit `dialog` role, and no `checkVisibility` (stubbed only in `screenCheck.test.ts` to prove branch selection and the exact option object). jsdom also forces `isTrusted` to false on every event passed to `dispatchEvent` and installs it as a non-configurable own accessor, so the plan's `vi.spyOn(Event.prototype,'isTrusted','get')` cannot work; a trusted click is produced through the event impl's own dispatch, the path jsdom uses for `toggle`, and every other click stays untrusted. None of this proves Chrome semantics.
+
+### Live Chrome probes remaining for the orchestrator
+
+None of these ran on 2026-12-23; they need Chrome 159 with the experimental flags, the verified offline media directory and the Vision model, and a host with at least six available threads for the Vision bank.
+
+1. `node scripts/test-offline-workspace.mjs "$env:FRONTBASE_TEST_MODEL_MEDIA" nano --screen --native-tools` — native WebMCP registration of exactly two tools (`frontbase_screen_check`, `frontbase_show_tools`), `connectScreenInspector` in the real consumer, decline, approve with a fresh handle and the stale-handle rejection.
+2. `node scripts/test-offline-workspace.mjs "$env:FRONTBASE_TEST_MODEL_MEDIA" nano --screen` — local Test fallback on this build with a single `Request Tools panel` button; expect `PASS local read, decline, approval, effect and close`.
+3. `node scripts/test-offline-workspace.mjs "$env:FRONTBASE_TEST_MODEL_MEDIA" nano --screen --native-tools --editor-study` and the same with `--fresh-layouts` — competing, lookalike and missing-target bank including the Chrome `checkVisibility` branch; expect `Editor checks {layout:20,competing:20,missing:20} wrong targets 0`.
+4. `vision --screen --vision-study blind --pin-control`, then `--probe-missing`, then `scripts/research/frontagent-runtimes/score-browser.mjs` — reproduces the 20/20, 20/20, 20/20 and 1/20 figures above under the restored six-thread contract.
+
+The Skills-specific probe from the audit is void: there is no Skills action to exercise.
+
+### Orchestrator follow-up: the Tools-only guard is proven to fail when broken
+
+The repair agent could not observe the Tools-only test failing before its change: the host was below its memory floor during that window. The orchestrator closed the gap afterwards with temporary mutations of `ScreenCheckControl.tsx`, each restored byte for byte (blob `daed3353` before and after every run):
+
+| Temporary change | Result |
+| --- | --- |
+| A second action aimed at the same Tools panel | 5 failed (5): the registry refuses two actions on one target, so sharing never starts |
+| A second action with no existing target, or with the document body as its target | 5 passed (5): such an action is never registered, which is the intended fail-closed behaviour |
+| A second action aimed at another real panel in the editor | **1 failed, 4 passed**: exactly “production editor registers exactly the approved actions”, with `expected [ 'frontbase_screen_check', …(2) ] to deeply equal [ 'frontbase_screen_check', …(1) ]` |
+
+So the registered set is exactly the two approved tools, and the test that says so fails when it is not.

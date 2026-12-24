@@ -78,6 +78,9 @@ it('edits the three shared loop fields independently and restores inherited limi
     expect(screen.queryByRole('alert')).toBeNull();
     expect(workspaceLoopError({ maxToolSteps: 1.5 })).not.toBe('');
     expect(workspaceLoopError({ maxToolSteps: WORKSPACE_MAX_TOOL_CALLS, turnBudgetMs: WORKSPACE_MAX_TURN_MS })).toBe('');
+    // The save gate rejects a tool-call mode the radios never offer; every offered mode still saves.
+    expect(workspaceLoopError({ toolCalling: 'javascript' as never })).toBe('Choose automatic, native or text tool calls.');
+    for (const toolCalling of ['auto', 'native', 'text'] as const) expect(workspaceLoopError({ toolCalling })).toBe('');
 });
 
 it('makes calculation preferences optional and specific to Smart',()=>{

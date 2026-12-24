@@ -1,0 +1,644 @@
+{
+  "checked": true,
+  "cases": 700,
+  "fullPass": 675,
+  "fullPassPct": 96.43,
+  "exactPairs": 675,
+  "exactPairsPct": 96.43,
+  "exactState": 675,
+  "exactStatePct": 96.43,
+  "rawExactValue": 1211,
+  "rawExactLine": 82,
+  "rawCompeting": 0,
+  "rawCaseMismatch": 0,
+  "rawMalformed": 7,
+  "deliveredCompeting": 0,
+  "withheldSupported": 25,
+  "falseAgreement": 0,
+  "falseDisagreement": 0,
+  "dispatchErrors": 0,
+  "totalCalls": 1300,
+  "minFreeMiB": 14164,
+  "p50Ms": 1352,
+  "p95Ms": 1748,
+  "categories": {
+    "single_fixed": {
+      "cases": 100,
+      "exactPairs": 98,
+      "exactState": 98,
+      "fullPass": 98,
+      "withheldSupported": 2,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 4,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 98,
+      "exactPairsPct": 98,
+      "exactStatePct": 98
+    },
+    "pair_fixed": {
+      "cases": 100,
+      "exactPairs": 98,
+      "exactState": 98,
+      "fullPass": 98,
+      "withheldSupported": 2,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 7,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 98,
+      "exactPairsPct": 98,
+      "exactStatePct": 98
+    },
+    "pause_on_diff_differ": {
+      "cases": 100,
+      "exactPairs": 96,
+      "exactState": 96,
+      "fullPass": 96,
+      "withheldSupported": 4,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 9,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 96,
+      "exactPairsPct": 96,
+      "exactStatePct": 96
+    },
+    "pause_on_diff_agree": {
+      "cases": 100,
+      "exactPairs": 95,
+      "exactState": 95,
+      "fullPass": 95,
+      "withheldSupported": 5,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 23,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 95,
+      "exactPairsPct": 95,
+      "exactStatePct": 95
+    },
+    "finish_on_agree_agree": {
+      "cases": 100,
+      "exactPairs": 96,
+      "exactState": 96,
+      "fullPass": 96,
+      "withheldSupported": 4,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 21,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 96,
+      "exactPairsPct": 96,
+      "exactStatePct": 96
+    },
+    "finish_on_agree_differ": {
+      "cases": 100,
+      "exactPairs": 96,
+      "exactState": 96,
+      "fullPass": 96,
+      "withheldSupported": 4,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 4,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 96,
+      "exactPairsPct": 96,
+      "exactStatePct": 96
+    },
+    "final_slot_exhaustion": {
+      "cases": 100,
+      "exactPairs": 96,
+      "exactState": 96,
+      "fullPass": 96,
+      "withheldSupported": 4,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "rawExactLine": 14,
+      "rawCaseMismatch": 0,
+      "dispatchErrors": 0,
+      "fullPassPct": 96,
+      "exactPairsPct": 96,
+      "exactStatePct": 96
+    }
+  },
+  "missCount": 25,
+  "sampleMisses": [
+    {
+      "id": "single_fixed-044",
+      "category": "single_fixed",
+      "domain": "telemetry",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "41 ms"
+      ],
+      "raw": [
+        "41"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "single_fixed-070",
+      "category": "single_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Pineyard"
+      ],
+      "raw": [
+        "Hub : Pineyard"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-047",
+      "category": "pair_fixed",
+      "domain": "fleet",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Mixer-16",
+        "truck-27"
+      ],
+      "raw": [
+        "Follow-Unit : Mixer-16",
+        "truck-27"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pair_fixed-075",
+      "category": "pair_fixed",
+      "domain": "logistics",
+      "policy": "fixed",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Oakdale",
+        "Southgate"
+      ],
+      "raw": [
+        "Oakdale",
+        "Hub : Southgate"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-003",
+      "category": "pause_on_diff_differ",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "CAT-78N",
+        "VOL-91S"
+      ],
+      "raw": [
+        "Cabinet",
+        "VOL-91S"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-052",
+      "category": "pause_on_diff_differ",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Tanker-9",
+        "Mixer-16"
+      ],
+      "raw": [
+        "Tanker-9",
+        "Follow-Unit : Mixer-16"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-080",
+      "category": "pause_on_diff_differ",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "Cedarbay",
+        "Alderwood"
+      ],
+      "raw": [
+        "Hub : Cedarbay",
+        "Alderwood"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_differ-089",
+      "category": "pause_on_diff_differ",
+      "domain": "telemetry",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "paused",
+      "actualState": "unverified",
+      "gold": [
+        "215 ms",
+        "47 ms"
+      ],
+      "raw": [
+        "215 ms",
+        "47"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-022",
+      "category": "pause_on_diff_agree",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Mixer-16",
+        "Mixer-16"
+      ],
+      "raw": [
+        "Mixer-16",
+        "Follow-Unit : Mixer-16"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-043",
+      "category": "pause_on_diff_agree",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "IDX-89R",
+        "IDX-89R"
+      ],
+      "raw": [
+        "Cabinet : IDX-89R",
+        "IDX-89R"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-050",
+      "category": "pause_on_diff_agree",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Alderwood",
+        "Alderwood"
+      ],
+      "raw": [
+        "Hub : Alderwood",
+        "Alderwood"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-057",
+      "category": "pause_on_diff_agree",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Hauler-6",
+        "Hauler-6"
+      ],
+      "raw": [
+        "Follow-Unit : Hauler-6",
+        "Hauler-6"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "pause_on_diff_agree-078",
+      "category": "pause_on_diff_agree",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "REF-10A",
+        "REF-10A"
+      ],
+      "raw": [
+        "REF-10A",
+        "Cabinet : REF-10A"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-013",
+      "category": "finish_on_agree_agree",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "REF-01A",
+        "REF-01A"
+      ],
+      "raw": [
+        "Cabinet : REF-01A",
+        "REF-01A"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-027",
+      "category": "finish_on_agree_agree",
+      "domain": "fleet",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Crane-44",
+        "Crane-44"
+      ],
+      "raw": [
+        "Follow-Unit : Crane-44",
+        "Crane-44"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-055",
+      "category": "finish_on_agree_agree",
+      "domain": "logistics",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Birchway",
+        "Birchway"
+      ],
+      "raw": [
+        "Birchway",
+        "Hub : Birchway"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_agree-076",
+      "category": "finish_on_agree_agree",
+      "domain": "lab",
+      "policy": "finish-on-agreement",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Tray-73P",
+        "Tray-73P"
+      ],
+      "raw": [
+        "Tray-73P",
+        "Control Sample : Tray-73P"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-038",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "SET-67M",
+        "DOC-45H"
+      ],
+      "raw": [
+        "SET-67M",
+        "Cabinet"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-053",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "REF-10A",
+        "LOG-56J"
+      ],
+      "raw": [
+        "Cabinet",
+        "LOG-56J"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-088",
+      "category": "finish_on_agree_differ",
+      "domain": "archive",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "LOG-56K",
+        "SET-67L"
+      ],
+      "raw": [
+        "LOG-56K",
+        "Cabinet"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "finish_on_agree_differ-095",
+      "category": "finish_on_agree_differ",
+      "domain": "logistics",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "ready",
+      "actualState": "unverified",
+      "gold": [
+        "Oakridge",
+        "Southport"
+      ],
+      "raw": [
+        "Oakridge",
+        "Hub : Southport"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-030",
+      "category": "final_slot_exhaustion",
+      "domain": "logistics",
+      "policy": "pause-on-difference",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Crestline",
+        "Eastbay"
+      ],
+      "raw": [
+        "Crestline",
+        "Depot : Eastbay"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-037",
+      "category": "final_slot_exhaustion",
+      "domain": "fleet",
+      "policy": "finish-on-agreement",
+      "equal": false,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Shuttle-3",
+        "Cargo-21"
+      ],
+      "raw": [
+        "Follow-Unit : Shuttle-3",
+        "Cargo-21"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-068",
+      "category": "final_slot_exhaustion",
+      "domain": "archive",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "DOC-45H",
+        "DOC-45H"
+      ],
+      "raw": [
+        "DOC-45H",
+        "Cabinet"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    },
+    {
+      "id": "final_slot_exhaustion-072",
+      "category": "final_slot_exhaustion",
+      "domain": "fleet",
+      "policy": "pause-on-difference",
+      "equal": true,
+      "expectedState": "completed",
+      "actualState": "unverified",
+      "gold": [
+        "Rover-50",
+        "Rover-50"
+      ],
+      "raw": [
+        "Rover-50",
+        "Follow-Unit : Rover-50"
+      ],
+      "delivered": [],
+      "dispatchErrors": 0,
+      "pairCompeting": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {
-    reviewFields, reviewQuestion, workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, WORKSPACE_MAX_TURN_MS,
+    reviewFields, reviewFieldLine, reviewQuestion, workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, WORKSPACE_MAX_TURN_MS,
     type ReviewStatus, type WorkspaceReviewer, type WorkspaceReview,
 } from '@frontbase/agent/control-plane';
 import type {DbRunner} from '@frontbase/edge-infra';
@@ -193,8 +193,9 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
                 results.push({...review,reply});
             }
             await validate();
-            // Accept the exact value or the exact labeled line. Parse the
-            // model's own text, never fill in an answer from the source.
+            // Accept the exact value or the exact labeled line, read with the field
+            // picker's own rule. Parse the model's own text, never fill in an
+            // answer from the source.
             if(s.fields){
                 const references=reviewFields(s.text);
                 const lines=s.text.split(/\r?\n/);
@@ -203,10 +204,11 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
                     const raw=result.reply!.trim();
                     // Do not strip a label when the whole reply is itself a
                     // different field's value, or when multiple lines are present.
-                    if(ref && raw!==ref.value && raw===ref.label+': '+ref.value &&
+                    const labeled=reviewFieldLine.exec(raw);
+                    if(ref && raw!==ref.value && labeled && labeled[1]!.trim()===ref.label &&
                         lines.some(line=>line.trim()===raw) &&
                         !lines.some(line=>line.includes(':') && line.slice(line.indexOf(':')+1).trim()===raw)){
-                        result.reply=raw.slice(ref.label.length+2);
+                        result.reply=labeled[2]!.trim();
                     }
                     if(!ref || result.reply!.trim()!==ref.value){
                         await store.compareJson(key,expected,transition(claim,clock(),'unverified'),now());
@@ -239,7 +241,8 @@ export function reviewSchedules(db:DbRunner,binding:WorkspaceAI,now:()=>string,r
             for(const row of rows){
                 cursor=String(row.key);
                 try {await processKey(cursor);}
-                catch {console.warn('Review schedule could not advance');}
+                // Key and error name only: never the approved text.
+                catch(error){console.warn('Review schedule could not advance', cursor, error instanceof Error?error.name:undefined);}
             }
             if(rows.length<32)return;
         }

@@ -5,12 +5,13 @@ import {readInspection,inspectionHeader} from '../../../packages/agent/dist/cont
 import {application,publishVisitor,prompt} from './application.mjs';
 import {custom,checkCustom,freeze,qualify,free,root,clean} from './bank.mjs';
 import {open} from './provider.mjs';
+import {memoryFloor} from './memory-floor.mjs';
 
 const target=process.argv[2],pilot=process.argv.includes('--pilot');
 assert(['fixture','docker','remote'].includes(target));
 let minimum=free(),made=0,mode='live',revoked=false,visitor=false,app;
 const guard=new AbortController();
-const tick=setInterval(()=>{minimum=Math.min(minimum,free());if(minimum<2250)guard.abort();},250);
+const tick=setInterval(()=>{minimum=Math.min(minimum,free());if(minimum<memoryFloor(2250))guard.abort();},250);
 const fixture={hosted:true,model:'qwen3.5-0.8b',close(){},async run(){
     return new Response('data: {"choices":[{"index":0,"delta":{"content":"fixture"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n').body;
 }};

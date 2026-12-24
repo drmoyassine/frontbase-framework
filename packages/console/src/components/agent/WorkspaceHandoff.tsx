@@ -186,6 +186,10 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
                 <span className="ml-1">Up to {review.maxOutputTokens} tokens</span>
                 {review.reply && <p className="whitespace-pre-wrap break-words">{review.reply}</p>}
             </section>)}
+            {run.reviews?.length===2 && run.reviews.every(r=>typeof r.reply==='string') && <p className="border-t pt-1 text-muted-foreground">
+                Comparison · {run.reviews[0]!.reply!.trim()===run.reviews[1]!.reply!.trim()?'Exact match':'Replies differ'} · {run.reviews.map(r=>r.reply!.trim().length+' chars').join(' / ')}
+            </p>}
+            {run.reviews?.length===2 && run.reviews.every(r=>typeof r.reply==='string') && run.reviews[0]!.reply!.trim()===run.reviews[1]!.reply!.trim() && <p className="text-muted-foreground">Matching answers can still be wrong.</p>}
             {run.state==='withdrawn' && <p>A reviewer changed. The previous result is no longer available.</p>}
             {run.reply && <p className="whitespace-pre-wrap break-words">{run.reply}</p>}
             {run.state==='interrupted' && <p>Delivery was uncertain. No automatic retry was sent.</p>}

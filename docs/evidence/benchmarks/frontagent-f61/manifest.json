@@ -1,0 +1,1160 @@
+{
+  "schemaVersion": 1,
+  "title": "FrontAgent F6.1 / Module 8 Linux Qualification & Pre-b1bc44e Wall-Clock Evidence",
+  "gitRevisions": {
+    "startingBranchCommit": "d50d21dd",
+    "module8HarnessCommit": "bb063ae",
+    "scheduleExpiryFixCommit": "b1bc44e",
+    "pr86MergeCommit": "bd9415d",
+    "pr87MainCommit": "a6f608a4938c253b5f093a6e34508dfbfb1f97f2"
+  },
+  "hardwareAndRuntime": {
+    "hostVcpus": 4,
+    "cpuThreadsUsed": 4,
+    "nominalTargetThreads": 6,
+    "threadNote": "Clamped to 4 via Math.min(6, availableParallelism()) on 4-vCPU host",
+    "contextWindow": 4096,
+    "llamaCacheRamMiB": 128,
+    "minFreeRamGuardMiB": 2048,
+    "executionMode": "serial"
+  },
+  "dockerImages": {
+    "frontbase-cms:local": "sha256:8ecc0226f7303d2fc315574f3b8eb681e8287c3dcf80b3ea8cd62f90bb6577a9",
+    "frontbase-frontagent:local": "sha256:246e74b1e51959b692d01627fadcfd8c3c66d8b7bd399ee962ae52f28d8508b8",
+    "public.ecr.aws/supabase/postgres:15.20.0.006": "sha256:cb0222fca06b507ddc36f1a40bb80696a24bd5aa674adf69c94b91ac2e755b8b"
+  },
+  "models": [
+    {
+      "key": "encoder",
+      "filename": "model_int8.onnx",
+      "bytes": 22972370,
+      "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+      "upstreamUrl": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/onnx/model_int8.onnx"
+    },
+    {
+      "key": "tokenizer",
+      "filename": "tokenizer.json",
+      "bytes": 711661,
+      "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0",
+      "upstreamUrl": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/tokenizer.json"
+    },
+    {
+      "key": "nano",
+      "filename": "LFM2.5-230M-Q4_K_M.gguf",
+      "bytes": 153406304,
+      "sha256": "7bbd90384d3deffe4c646ec9643b212802d32d4ce417c90a1ec9282100650062",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/03502067c64ce32ac4fe87b0cec0310a1a13d3e9/LFM2.5-230M-Q4_K_M.gguf"
+    },
+    {
+      "key": "mini",
+      "filename": "LFM2.5-350M-Q4_K_M.gguf",
+      "bytes": 229312224,
+      "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c94084481950a2d555a941481f715536b/LFM2.5-350M-Q4_K_M.gguf"
+    },
+    {
+      "key": "vision",
+      "filename": "LFM2.5-VL-450M-Q4_K_M.gguf",
+      "bytes": 229313568,
+      "sha256": "1093f1331319199bbcacdbd7ecc9aa6e5678db6b55073948d0f508be90c8ab68",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/LFM2.5-VL-450M-Q4_K_M.gguf"
+    },
+    {
+      "key": "vision-projector",
+      "filename": "mmproj-LFM2.5-VL-450m-Q8_0.gguf",
+      "bytes": 102815168,
+      "sha256": "ebfc428baa37efad8bae93864f914b2634a09009f91ad59f974fe1a1565d8561",
+      "upstreamUrl": "https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/resolve/1abed04b6fe71314d8c446a1371c03d7c332266d/mmproj-LFM2.5-VL-450m-Q8_0.gguf"
+    },
+    {
+      "key": "qwen",
+      "filename": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "upstreamUrl": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf"
+    },
+    {
+      "key": "qwen-projector",
+      "filename": "mmproj-F16.gguf",
+      "bytes": 204987232,
+      "sha256": "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453",
+      "upstreamUrl": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/mmproj-F16.gguf"
+    }
+  ],
+  "reproduction": {
+    "caseBank": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261222 --per-category 100 --deterministic --out /tmp/module8-cases-v1.json",
+    "rescoreV2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
+    "liveRunV2": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --out /tmp/module8-checked-v2.jsonl",
+    "liveControl": "FRONTAGENT_THREADS=4 FRONTAGENT_CACHE_RAM=128 FRONTBASE_TEST_MODEL_MEDIA=<media-dir> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-unchecked-v1.jsonl",
+    "denialsReceipt": "node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --fixture --per-category 1 --limit 7 --out /tmp/module8-denials-fixture.jsonl   # no model; writes the receipt to <out>.denials.json; each denial must return its intended status",
+    "bank2Generate": "node scripts/research/frontagent-runtimes/module8-independent.mjs generate --seed 20261223 --per-category 100 --deterministic --bank 2 --out /tmp/module8-cases-v2.json",
+    "rescoreV2Stored20261223": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --results docs/evidence/benchmarks/frontagent-f61/module8-checked-v2.jsonl",
+    "liveRegressionAfterExactLineFix": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v1.json --denials --resume --out /tmp/module8-v1-regression.jsonl",
+    "liveFreshBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --denials --resume --out /tmp/module8-v2-checked.jsonl",
+    "scoreFreshBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-fresh-20261223.jsonl",
+    "liveChecksOffControlBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-v2-unchecked.jsonl",
+    "scoreChecksOffControlBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223.jsonl --unchecked",
+    "wallclock20261223": "node scripts/research/frontagent-runtimes/schedule-wallclock.mjs --env-file <disposable stack>/.env --project <disposable project> --out <private>/results.json --phase <setup|slot1|interrupt|revoke|conditionals|slot2|expiry|final>"
+  },
+  "artifacts": {
+    "module8-cases-v1.json": {
+      "bytes": 392406,
+      "sha256": "1539c7d19e3b2fa64c3e674c3dab93e66b549e159da3e3b1d3c359b1afb81037"
+    },
+    "module8-cases-v1-seed20261222.sha256.json": {
+      "bytes": 798,
+      "sha256": "c188772f1ea0b286aaba0e2e9b28edd1bf7fca64644d4d8a1541ad4f9590bc0b"
+    },
+    "module8-checked-v2.jsonl": {
+      "bytes": 172939,
+      "sha256": "35a2c28d20b3e41f3eb4d88a76ccb615b918cbf0ddec1c5dcac14806b5b8ec26"
+    },
+    "module8-checked-v2-score.json": {
+      "bytes": 14935,
+      "sha256": "92cd7188a7c40221d62778617eaa8d425b687332d5c1b258b404bc6870f1a2a7"
+    },
+    "module8-checked-v2-failures.json": {
+      "bytes": 12738,
+      "sha256": "293c33f3ffaca819ce2963b95f0578367495ce02d114b94a384eeb130a9ce46d"
+    },
+    "module8-unchecked-v1-score.json": {
+      "bytes": 13297,
+      "sha256": "3f4f7c3d8ae68a4145e66c8d9fba53435b23bc96a40fd615ba72f7aa8e41959f"
+    },
+    "module8-unchecked-v1-results.json": {
+      "bytes": 21009,
+      "sha256": "254104e9fe2e801f4bb96f97e143660306855ebdf0b945b0a607185e8dda413d"
+    },
+    "module8-checked-v1-oom-score.json": {
+      "bytes": 12940,
+      "sha256": "73edd27b055bc2901b8b823ba866b0cf6469313da01194ca497bb4e489e97a8c"
+    },
+    "s2-wallclock-pre-b1bc44e.json": {
+      "bytes": 9899,
+      "sha256": "d0c6f9a8c26d1a3d75f571e7299a0b6572a4c826d03a0b92f1c79f20643872c1"
+    },
+    "s2-stage3-pre-b1bc44e.json": {
+      "bytes": 8648,
+      "sha256": "e0edd1ad9a33bcb7276fbd2fc3786f52f0345ce42d77a35896d9ef9734aa6c6c"
+    },
+    "module8-denials-v1.json": {
+      "bytes": 3324,
+      "sha256": "58b0907ea69b8e005c1d039f321505fc92f9cf342f06360e63f5f1bb5c18fec0"
+    },
+    "module8-cases-v2.json": {
+      "bytes": 386687,
+      "sha256": "1e1117c36fa42ea1d261c9092492ee759335462a5feb37fb0df3816cbee1688e"
+    },
+    "module8-cases-v2-seed20261223.sha256.json": {
+      "bytes": 1475,
+      "sha256": "5da2751f74e38ee07b888213432775e07cfab7da9f3a95c9a7403c23545e8ff0"
+    },
+    "module8-checked-v2-rescore-20261223.json": {
+      "bytes": 14934,
+      "sha256": "80124fe8e39016ec7afed7a2718016e082b366cdef71b7cd05d0c3c0d5e906c4"
+    },
+    "module8-v1-regression-20261223.jsonl": {
+      "bytes": 172625,
+      "sha256": "68e1c9d7ea280b7bfc39e63b1d03014ab091554f6147b992e99441b314812ee3"
+    },
+    "module8-v1-regression-20261223-score.json": {
+      "bytes": 6655,
+      "sha256": "599eedaefc97d7081877f84965d95f5a1e3dce6efcc727f2cf319a65bf7ba5e0"
+    },
+    "module8-denials-live-20261223.json": {
+      "bytes": 3323,
+      "sha256": "fb39cfd3f2f5be6b4c18c331ced07bad170c9ab076e3b068a03b874a10e37fc2"
+    },
+    "module8-v2-fresh-20261223.jsonl": {
+      "bytes": 171698,
+      "sha256": "ac2e99f72a1ba95e2ac76b9a67d0e894d401de34d1e267720c4b0d265a344239"
+    },
+    "module8-v2-fresh-20261223-score.json": {
+      "bytes": 13819,
+      "sha256": "7d91810cbac58a8874c487768fb85f3f558c5f08b225de038539d5a84b9fea0a"
+    },
+    "module8-v2-denials-live-20261223.json": {
+      "bytes": 3323,
+      "sha256": "522531151ca6a24570164c0711ab400742c0ee8b69f8f67d8695cbd5c2348753"
+    },
+    "module8-v2-unchecked-control-20261223.jsonl": {
+      "bytes": 9012,
+      "sha256": "4546e433be8c2a50fa5066006e2cbc4ba1846f1d5c29f209b111806cb388d47d"
+    },
+    "module8-v2-unchecked-control-20261223-score.json": {
+      "bytes": 12357,
+      "sha256": "41b1fbad79e6c524f481497da50ec49a6320e8057dfa8c4cb4bcb3a268974fa5"
+    },
+    "s2-wallclock-post-b1bc44e-20261223.json": {
+      "bytes": 36069,
+      "sha256": "6c2f7614e5d073c67b74018eb7979490a89701225517839a0086786b810b2877"
+    }
+  },
+  "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
+  "liveRegression20261223": {
+    "code": "7b312656 (exact-line validator repair 38949bd5; benchmark harness 2c3a34d7, 2f6b5f51)",
+    "provider": "local Docker Desktop on Windows 11, frontbase-frontagent:fa-rc-b06acb77 (sha256:3a75f53bfbbb…), pinned Qwen3.5-0.8B-Q4_K_M.gguf verified by digest",
+    "configuration": {
+      "contextWindow": 4096,
+      "threadsConfigured": 6,
+      "threadsObserved": 6,
+      "cpus": 6,
+      "cacheRamMiB": 128,
+      "poll": "0 (FRONTAGENT_F61_NO_SPIN=1)",
+      "execution": "serial"
+    },
+    "memoryFloor": {
+      "override": "FRONTAGENT_TEST_MIN_FREE_MIB=768 (owner instruction of 23 December 2026)",
+      "minFreeMiB": 1431,
+      "note": "Below the original 2 GiB rule. Recorded as measured."
+    },
+    "result": {
+      "cases": 700,
+      "fullPass": 693,
+      "fullPassPct": 99,
+      "withheldSupported": 7,
+      "deliveredCompeting": 0,
+      "rawCompeting": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "dispatchErrors": 0,
+      "totalCalls": 1300,
+      "p50Ms": 1730,
+      "p95Ms": 3865
+    },
+    "denials": {
+      "total": 16,
+      "denied": 16,
+      "onIntendedPath": 16,
+      "dispatched": 0
+    },
+    "cleanupNote": "The run processed all 700 cases and printed its complete line, then exited non-zero on a Windows file lock while deleting its temporary directory. Fixed in 2f6b5f51; no result was lost."
+  },
+  "liveFreshBank2_20261223": {
+    "date": "2026-12-23",
+    "bank": "module8-cases-v2.json",
+    "casesSha256": "50d6d2879593c2639d451c6f59e7e5badcb81de927c4dc0598300bfdc99482bc",
+    "runtime": {
+      "mode": "docker",
+      "model": "Qwen3.5-0.8B Q4_K_M (pinned)",
+      "context": 4096,
+      "threadsConfigured": 6,
+      "hostLogicalCpus": 8,
+      "cacheRamMiB": 128,
+      "cmsImage": "none (the application ran in the harness process; only the model server was a container)",
+      "agentImage": "sha256:3a75f53bfbbb3a8655a40ca79a5484f8fc183e806c619d27b74ba1125918e5fa",
+      "serial": true,
+      "os": "Windows 11, Docker Desktop 26.1.4 (WSL 2)"
+    },
+    "checksOn": {
+      "cases": 700,
+      "scorerFullPass": 616,
+      "scorerFullPassPct": 88,
+      "exactValueAndState": 618,
+      "withheldSupported": 82,
+      "deliveredReplies": 1148,
+      "deliveredExactlyGold": 1148,
+      "casesFullyExact": 618,
+      "casesNothingDelivered": 82,
+      "casesPartlyDelivered": 0,
+      "falseAgreement": 0,
+      "falseDisagreement": 0,
+      "dispatchErrors": 0,
+      "totalCalls": 1299,
+      "p50Ms": 1005,
+      "p95Ms": 3283,
+      "minFreeMiB": 762,
+      "byCategory": {
+        "single_fixed": {
+          "fullPass": 88,
+          "withheldSupported": 12,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pair_fixed": {
+          "fullPass": 89,
+          "withheldSupported": 10,
+          "deliveredCompeting": 1,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pause_on_diff_differ": {
+          "fullPass": 85,
+          "withheldSupported": 14,
+          "deliveredCompeting": 1,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "pause_on_diff_agree": {
+          "fullPass": 86,
+          "withheldSupported": 14,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "finish_on_agree_agree": {
+          "fullPass": 89,
+          "withheldSupported": 11,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "finish_on_agree_differ": {
+          "fullPass": 94,
+          "withheldSupported": 6,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        },
+        "final_slot_exhaustion": {
+          "fullPass": 85,
+          "withheldSupported": 15,
+          "deliveredCompeting": 0,
+          "falseAgreement": 0,
+          "falseDisagreement": 0,
+          "dispatchErrors": 0
+        }
+      },
+      "exactDeliveryByDomain": {
+        "harbor": {
+          "exact": 42,
+          "cases": 64,
+          "pct": 65.6
+        },
+        "observatory": {
+          "exact": 43,
+          "cases": 63,
+          "pct": 68.3
+        },
+        "clinic": {
+          "exact": 49,
+          "cases": 64,
+          "pct": 76.6
+        },
+        "lodge": {
+          "exact": 52,
+          "cases": 63,
+          "pct": 82.5
+        },
+        "studio": {
+          "exact": 59,
+          "cases": 64,
+          "pct": 92.2
+        },
+        "brewery": {
+          "exact": 60,
+          "cases": 64,
+          "pct": 93.8
+        },
+        "relay": {
+          "exact": 60,
+          "cases": 63,
+          "pct": 95.2
+        },
+        "tasting": {
+          "exact": 62,
+          "cases": 63,
+          "pct": 98.4
+        },
+        "timing": {
+          "exact": 63,
+          "cases": 64,
+          "pct": 98.4
+        },
+        "orchard": {
+          "exact": 64,
+          "cases": 64,
+          "pct": 100
+        },
+        "grid": {
+          "exact": 64,
+          "cases": 64,
+          "pct": 100
+        }
+      },
+      "exactDeliveryByRecordSpacing": {
+        "canonical": [
+          600,
+          539
+        ],
+        "spaceBeforeColon": [
+          100,
+          79
+        ]
+      },
+      "whatTheModelWroteOnMissedCases": {
+        "the requested label instead of its value": 71,
+        "the exact value of a withheld pair": 56,
+        "the label followed by other text": 14,
+        "text that is not in the record": 5,
+        "a whole other line": 2,
+        "another field value": 2
+      },
+      "denials": {
+        "total": 16,
+        "denied": 16,
+        "onIntendedStatus": 16,
+        "dispatched": 0,
+        "crossOwnerControl": {
+          "otherSeesFirst": false,
+          "otherChangeFirst": 409,
+          "otherApproveOwn": 200,
+          "firstUnchanged": true,
+          "dispatched": 0
+        }
+      }
+    },
+    "checksOffControl": {
+      "cases": 39,
+      "fullPass": 6,
+      "deliveredCompeting": 11,
+      "falseAgreement": 4,
+      "caseMismatch": 10,
+      "dispatchErrors": 0,
+      "calls": 57,
+      "stoppedAt": "pair_fixed-018, when the model used the whole reply length and the run withheld the incomplete reply"
+    },
+    "reading": [
+      "This is the independent estimate on fresh material: eleven domains, labels, values and record lines that share nothing with bank 1, frozen before the first inference on it.",
+      "The scorer counts 616 of 700. Two of its misses (pair_fixed-053 and one pause_on_difference case) delivered both gold values exactly; the scorer flags them because one gold value of those records is a prefix of the other (Sample-2 and Sample-20), which its competing-value rule treats as a competing value. That is a defect of the generated bank, not a wrong delivery, and the cases are kept as they are rather than relabelled.",
+      "Exact delivery counted directly from the records: 618 cases fully exact, 82 with nothing delivered, none partly delivered; every one of the 1,148 delivered replies equals the gold value.",
+      "81 of the 82 misses are withheld (unverified) replies and one is an interrupted reply. The dominant raw reply is the requested label instead of its value, concentrated in four fresh domains whose labels are concrete place or room nouns (harbor 65.6%, observatory 68.3%, clinic 76.6%, lodge 82.5%).",
+      "Below the 95 percent target in five of seven categories on this bank. Recorded as an open acceptance gap; the reviewer question and the frozen profile were not changed to raise the number."
+    ]
+  },
+  "wallclock20261223": {
+    "date": "2026-12-23",
+    "receipt": "s2-wallclock-post-b1bc44e-20261223.json",
+    "startedAtUtc": "2026-12-23T22:28:20.617Z",
+    "finishedAtUtc": "2026-12-23T23:01:32.957Z",
+    "t0Utc": "2026-12-23T22:29:03.666Z",
+    "durationMinutes": 33,
+    "runtime": {
+      "composeProject": "frontagent-item2-caae3313",
+      "threadsConfigured": 6,
+      "threadsObserved": [
+        6
+      ],
+      "context": 4096,
+      "cacheRamMiB": 128,
+      "llamaCommand": "/app/llama-server --model /models/Qwen3.5-0.8B-Q4_K_M.gguf --alias qwen3.5-0.8b --host 0.0.0.0 --port 8080 --threads 6 --ctx-size 4096 --cache-ram 128 --parallel 1 --n-gpu-layers 0 --jinja",
+      "images": {
+        "frontbase-cms:fa-rc1": "sha256:919623c2e8c6e0d1c5c5a58a59f8e0f7d06491aa1ff519590d10e52725894378",
+        "frontbase-frontagent:fa-rc-b06acb77": "sha256:3a75f53bfbbb3a8655a40ca79a5484f8fc183e806c619d27b74ba1125918e5fa",
+        "postgres:17.12-bookworm": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09"
+      },
+      "host": {
+        "platform": "win32",
+        "node": "v26.7.0"
+      },
+      "clockOffsetMs": -360
+    },
+    "summary": {
+      "slotsClaimed": 11,
+      "exactAnswerSets": 7,
+      "competingDelivered": 4,
+      "withExactFieldCheck": 6,
+      "competingDeliveredWithExactFieldCheck": 0,
+      "withoutExactFieldCheck": 5,
+      "competingDeliveredWithoutExactFieldCheck": 4,
+      "conditionalCasesAsDesigned": 4,
+      "providerTasks": {
+        "expectedLaunches": 24,
+        "observed": {
+          "launches": 24,
+          "releases": 0,
+          "cancels": 2
+        }
+      },
+      "restarts": 3
+    },
+    "restarts": [
+      {
+        "reason": "between slot 1 and slot 2 of A and T",
+        "recordedAtUtc": "2026-12-23T22:31:51.522Z"
+      },
+      {
+        "reason": "crash after a durable claim (J)",
+        "recordedAtUtc": "2026-12-23T22:36:19.519Z"
+      },
+      {
+        "reason": "after X expired while Frontbase was stopped",
+        "recordedAtUtc": "2026-12-23T22:54:42.783Z"
+      }
+    ],
+    "receipts": {
+      "T_slot1": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:30:03.666Z",
+          "claimedUtc": "2026-12-23T22:30:07.929Z",
+          "driftMs": 4263,
+          "terminalUtc": "2026-12-23T22:30:09.311Z",
+          "inferenceMs": 1382,
+          "outcome": "differed · ready"
+        }
+      ],
+      "T_slot2": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:30:03.666Z",
+          "claimedUtc": "2026-12-23T22:30:07.929Z",
+          "driftMs": 4263,
+          "terminalUtc": "2026-12-23T22:30:09.311Z",
+          "inferenceMs": 1382,
+          "outcome": "differed · ready"
+        },
+        {
+          "slot": 2,
+          "dueUtc": "2026-12-23T22:45:03.666Z",
+          "claimedUtc": "2026-12-23T22:45:11.849Z",
+          "driftMs": 8183,
+          "terminalUtc": "2026-12-23T22:45:12.625Z",
+          "inferenceMs": 776,
+          "outcome": "differed · ready"
+        }
+      ],
+      "T_three_slots": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:30:03.666Z",
+          "claimedUtc": "2026-12-23T22:30:07.929Z",
+          "driftMs": 4263,
+          "terminalUtc": "2026-12-23T22:30:09.311Z",
+          "inferenceMs": 1382,
+          "outcome": "differed · ready"
+        },
+        {
+          "slot": 2,
+          "dueUtc": "2026-12-23T22:45:03.666Z",
+          "claimedUtc": "2026-12-23T22:45:11.849Z",
+          "driftMs": 8183,
+          "terminalUtc": "2026-12-23T22:45:12.625Z",
+          "inferenceMs": 776,
+          "outcome": "differed · ready"
+        },
+        {
+          "slot": 3,
+          "dueUtc": "2026-12-23T23:00:03.666Z",
+          "claimedUtc": "2026-12-23T23:00:16.291Z",
+          "driftMs": 12625,
+          "terminalUtc": "2026-12-23T23:00:16.966Z",
+          "inferenceMs": 675,
+          "outcome": "differed · completed"
+        }
+      ],
+      "A_slot1": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:31:03.666Z",
+          "claimedUtc": "2026-12-23T22:31:09.498Z",
+          "driftMs": 5832,
+          "terminalUtc": "2026-12-23T22:31:10.198Z",
+          "inferenceMs": 700,
+          "outcome": "differed · ready"
+        }
+      ],
+      "A_after_pg_and_app_restart": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:31:03.666Z",
+          "claimedUtc": "2026-12-23T22:31:09.498Z",
+          "driftMs": 5832,
+          "terminalUtc": "2026-12-23T22:31:10.198Z",
+          "inferenceMs": 700,
+          "outcome": "differed · ready"
+        }
+      ],
+      "A_slot2_final": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:31:03.666Z",
+          "claimedUtc": "2026-12-23T22:31:09.498Z",
+          "driftMs": 5832,
+          "terminalUtc": "2026-12-23T22:31:10.198Z",
+          "inferenceMs": 700,
+          "outcome": "differed · ready"
+        },
+        {
+          "slot": 2,
+          "dueUtc": "2026-12-23T22:46:03.666Z",
+          "claimedUtc": "2026-12-23T22:46:13.148Z",
+          "driftMs": 9482,
+          "terminalUtc": "2026-12-23T22:46:13.756Z",
+          "inferenceMs": 608,
+          "outcome": "differed · completed"
+        }
+      ],
+      "X_slot1": [
+        {
+          "slot": 1,
+          "dueUtc": "2026-12-23T22:34:33.666Z",
+          "claimedUtc": "2026-12-23T22:34:37.616Z",
+          "driftMs": 3950,
+          "terminalUtc": "2026-12-23T22:34:38.232Z",
+          "inferenceMs": 616,
+          "outcome": "answered · ready"
+        }
+      ],
+      "B_next_after_expires": [
+        {
+          "slot": 2,
+          "dueUtc": "2026-12-23T22:56:03.666Z",
+          "claimedUtc": "2026-12-23T22:56:13.562Z",
+          "driftMs": 9896,
+          "terminalUtc": "2026-12-23T22:56:14.617Z",
+          "inferenceMs": 1055,
+          "outcome": "answered · ready"
+        }
+      ]
+    },
+    "states": {
+      "T_three_slots": {
+        "state": "completed",
+        "used": 3,
+        "limit": 3,
+        "next": "2026-12-23T23:15:03.666Z",
+        "expires": "2026-12-23T23:05:03.666Z",
+        "policy": "fixed",
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        },
+        "hasTextInDb": false,
+        "claimIntervalsMs": [
+          903920,
+          904442
+        ]
+      },
+      "A_slot2_final": {
+        "state": "completed",
+        "used": 2,
+        "limit": 2,
+        "next": "2026-12-23T23:01:03.666Z",
+        "expires": "2026-12-23T22:51:03.666Z",
+        "policy": "fixed",
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        },
+        "hasTextInDb": false
+      },
+      "X_slot1": {
+        "state": "ready",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T22:49:33.666Z",
+        "expires": "2026-12-23T22:54:33.666Z",
+        "policy": "fixed"
+      },
+      "D_paused_across_window": {
+        "state": "paused",
+        "used": 0,
+        "limit": 2,
+        "next": "2026-12-23T22:55:31.790Z",
+        "expires": "2026-12-23T23:00:31.790Z",
+        "policy": "fixed"
+      },
+      "D_paused_missed_slot": {
+        "state": "paused",
+        "used": 0,
+        "limit": 2,
+        "next": "2026-12-23T22:55:31.790Z",
+        "expires": "2026-12-23T23:00:31.790Z",
+        "policy": "fixed",
+        "staleResumeStatus": 409,
+        "resumedState": "ready",
+        "cancelledState": "cancelled",
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "B_next_after_expires": {
+        "state": "ready",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T23:11:03.666Z",
+        "expires": "2026-12-23T23:01:03.666Z",
+        "policy": "fixed",
+        "nextAfterExpires": true
+      },
+      "C1": {
+        "state": "completed",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T22:54:57.282Z",
+        "expires": "2026-12-23T22:59:57.282Z",
+        "policy": "finish-on-agreement",
+        "observedAgreement": true,
+        "asDesigned": true,
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "C2": {
+        "state": "paused",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T22:55:31.466Z",
+        "expires": "2026-12-23T23:00:31.466Z",
+        "policy": "pause-on-difference",
+        "observedAgreement": false,
+        "asDesigned": true,
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "C3": {
+        "state": "ready",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T22:56:01.720Z",
+        "expires": "2026-12-23T23:01:01.720Z",
+        "policy": "pause-on-difference",
+        "observedAgreement": true,
+        "asDesigned": true,
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "C4": {
+        "state": "ready",
+        "used": 1,
+        "limit": 2,
+        "next": "2026-12-23T22:56:32.762Z",
+        "expires": "2026-12-23T23:01:32.762Z",
+        "policy": "finish-on-agreement",
+        "observedAgreement": false,
+        "asDesigned": true,
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      }
+    },
+    "hostStopped": {
+      "stoppedAtUtc": "2026-12-23T22:46:51.504Z",
+      "slot2XUtc": 1798066173666,
+      "expiresXUtc": 1798066473666
+    },
+    "checks": {
+      "cancelDuringInference": {
+        "claimUtc": "2026-12-23T22:35:23.392Z",
+        "providerHadTaskAtCancel": 1,
+        "cancelSentAt": "2026-12-23T22:35:24.070Z",
+        "finalDbState": "cancelled",
+        "hasText": false,
+        "reviewsCount": 0,
+        "provider": {
+          "launches": 1,
+          "releases": 0,
+          "cancels": 1
+        },
+        "events": [
+          {
+            "at": "2026-12-23T22:35:01.916Z",
+            "event": "approved"
+          },
+          {
+            "at": "2026-12-23T22:35:23.392Z",
+            "event": "claimed 1"
+          },
+          {
+            "at": "2026-12-23T22:35:24.144Z",
+            "event": "cancelled"
+          }
+        ],
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "interruptionAfterClaim": {
+        "claimUtc": "2026-12-23T22:36:09.442Z",
+        "stoppedAt": "2026-12-23T22:36:10.785Z",
+        "restartedHealthyAt": "2026-12-23T22:36:19.519Z",
+        "frontbaseStartedAt": "2026-12-23T22:36:18.333581666Z",
+        "deadlineUtc": "2026-12-23T22:37:09.442Z",
+        "interruptedObservedUtc": "2026-12-23T22:37:21.809Z",
+        "afterDeadlineMs": 12367,
+        "finalDbState": "interrupted",
+        "used": 1,
+        "hasText": false,
+        "reviewsCount": 0,
+        "providerAtCrash": {
+          "launches": 1,
+          "releases": 0,
+          "cancels": 1
+        },
+        "providerAfterRestart": {
+          "launches": 0,
+          "releases": 0,
+          "cancels": 0
+        },
+        "events": [
+          {
+            "at": "2026-12-23T22:35:40.331Z",
+            "event": "approved"
+          },
+          {
+            "at": "2026-12-23T22:36:09.442Z",
+            "event": "claimed 1"
+          },
+          {
+            "at": "2026-12-23T22:37:20.309Z",
+            "event": "interrupted"
+          }
+        ],
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "reviewerRevisionRevocation": {
+        "state": "revoked",
+        "used": 0,
+        "cleared": {
+          "state": "cleared",
+          "events": 0,
+          "reviews": 0,
+          "hasText": false
+        }
+      },
+      "credentialRevocation": {
+        "passwordChangedUtc": "2026-12-23T22:38:31.627Z",
+        "dueUtc": "2026-12-23T22:39:17.419Z",
+        "revokedEventUtc": "2026-12-23T22:39:20.890Z",
+        "afterDueMs": 3471,
+        "oldSessionStatus": 401,
+        "state": "revoked",
+        "used": 0,
+        "hasText": false,
+        "sentinelAbsent": true,
+        "providerLaunches": 0
+      },
+      "crossOwnerWithoutSchedule": {
+        "attempts": [
+          {
+            "action": "pause",
+            "status": 409
+          },
+          {
+            "action": "resume",
+            "status": 409
+          },
+          {
+            "action": "cancel",
+            "status": 409
+          },
+          {
+            "action": "clear",
+            "status": 409
+          }
+        ],
+        "victimState": "paused",
+        "victimUnchanged": true
+      },
+      "visitorScheduling": {
+        "forgedPayloadStatus": 400,
+        "forgedStatusStatus": 400,
+        "anonymousStatus": 401,
+        "turnStatus": 200,
+        "turnFrames": 4,
+        "turnMentionsValue": false,
+        "wordsStatus": 200,
+        "wordsFrames": 3,
+        "scheduleRowsBefore": 9,
+        "scheduleRowsAfter": 9,
+        "claimsBefore": 3,
+        "claimsAfter": 3,
+        "providerLaunches": {
+          "before": 0,
+          "after": 2,
+          "visitorTurns": 2
+        }
+      },
+      "crossOwnerWithOwnSchedule": {
+        "attempts": [
+          {
+            "action": "pause",
+            "status": 409
+          },
+          {
+            "action": "resume",
+            "status": 409
+          },
+          {
+            "action": "cancel",
+            "status": 409
+          },
+          {
+            "action": "clear",
+            "status": 409
+          }
+        ],
+        "victimState": "paused",
+        "victimUnchanged": true
+      },
+      "expiryWhileHostStopped": {
+        "startedAtUtc": "2026-12-23T22:54:40.525841666Z",
+        "expiresUtc": "2026-12-23T22:54:33.666Z",
+        "expiredEventUtc": "2026-12-23T22:54:42.789Z",
+        "afterExpiryMs": 9123,
+        "state": "expired",
+        "used": 1,
+        "limit": 2,
+        "hasText": false,
+        "sentinelAbsentInDb": true,
+        "events": [
+          {
+            "at": "2026-12-23T22:29:03.906Z",
+            "event": "approved"
+          },
+          {
+            "at": "2026-12-23T22:34:37.616Z",
+            "event": "claimed 1"
+          },
+          {
+            "at": "2026-12-23T22:34:38.232Z",
+            "event": "answered · ready"
+          },
+          {
+            "at": "2026-12-23T22:54:42.789Z",
+            "event": "expired"
+          }
+        ]
+      },
+      "expiryWhenNextAfterExpires": {
+        "nextUtc": "2026-12-23T23:11:03.666Z",
+        "expiresUtc": "2026-12-23T23:01:03.666Z",
+        "nextAfterExpires": true,
+        "hostRunningSinceUtc": "2026-12-23T22:54:40.525841666Z",
+        "expiredEventUtc": "2026-12-23T23:01:17.337Z",
+        "afterExpiryMs": 13671,
+        "state": "expired",
+        "used": 1,
+        "hasText": false,
+        "events": [
+          {
+            "at": "2026-12-23T22:29:03.997Z",
+            "event": "approved"
+          },
+          {
+            "at": "2026-12-23T22:29:04.064Z",
+            "event": "paused"
+          },
+          {
+            "at": "2026-12-23T22:46:13.815Z",
+            "event": "skipped 1 missed"
+          },
+          {
+            "at": "2026-12-23T22:46:50.803Z",
+            "event": "resumed"
+          },
+          {
+            "at": "2026-12-23T22:56:13.562Z",
+            "event": "claimed 1"
+          },
+          {
+            "at": "2026-12-23T22:56:14.617Z",
+            "event": "answered · ready"
+          },
+          {
+            "at": "2026-12-23T23:01:17.337Z",
+            "event": "expired"
+          }
+        ]
+      }
+    },
+    "modelAnswers": [
+      {
+        "label": "T.slot1",
+        "replies": [
+          "Kyoto",
+          "Osaka"
+        ],
+        "designed": [
+          "Tokyo",
+          "Osaka"
+        ],
+        "exact": false,
+        "competing": [
+          "Kyoto"
+        ],
+        "exactFieldCheck": false
+      },
+      {
+        "label": "A.slot1",
+        "replies": [
+          "Kuwait",
+          "Hawalli"
+        ],
+        "designed": [
+          "Kuwait",
+          "Hawalli"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "X.slot1",
+        "replies": [
+          "EXPIRY_SENTINEL_99"
+        ],
+        "designed": [
+          "EXPIRY_SENTINEL_99"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": false
+      },
+      {
+        "label": "C1",
+        "replies": [
+          "Amman",
+          "Amman"
+        ],
+        "designed": [
+          "Amman",
+          "Amman"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "C2",
+        "replies": [
+          "Manama",
+          "Riffa"
+        ],
+        "designed": [
+          "Manama",
+          "Riffa"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "C3",
+        "replies": [
+          "Riyadh",
+          "Riyadh"
+        ],
+        "designed": [
+          "Riyadh",
+          "Riyadh"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "C4",
+        "replies": [
+          "Cairo",
+          "Giza"
+        ],
+        "designed": [
+          "Cairo",
+          "Giza"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "A.slot2",
+        "replies": [
+          "Kuwait",
+          "Hawalli"
+        ],
+        "designed": [
+          "Kuwait",
+          "Hawalli"
+        ],
+        "exact": true,
+        "competing": [],
+        "exactFieldCheck": true
+      },
+      {
+        "label": "T.slot2",
+        "replies": [
+          "Kyoto",
+          "Osaka"
+        ],
+        "designed": [
+          "Tokyo",
+          "Osaka"
+        ],
+        "exact": false,
+        "competing": [
+          "Kyoto"
+        ],
+        "exactFieldCheck": false
+      },
+      {
+        "label": "B.slot2",
+        "replies": [
+          "Byblos"
+        ],
+        "designed": [
+          "Beirut"
+        ],
+        "exact": false,
+        "competing": [
+          "Byblos"
+        ],
+        "exactFieldCheck": false
+      },
+      {
+        "label": "T.slot3",
+        "replies": [
+          "Kyoto",
+          "Osaka"
+        ],
+        "designed": [
+          "Tokyo",
+          "Osaka"
+        ],
+        "exact": false,
+        "competing": [
+          "Kyoto"
+        ],
+        "exactFieldCheck": false
+      }
+    ],
+    "harnessNote": "Every assertion of the eight phases passed. The run ended on its last statement, the harness summary, which counted each answer set as carrying a competing value because an empty list is truthy. That error is kept in the receipt. The summary and the receipts here are recomputed from the recorded events by the corrected helper (commit be0845fe): receipts taken from API responses had no drift time, and the receipt of the schedule whose first slot was skipped had been paired with the due time of the skipped slot."
+  }
+}

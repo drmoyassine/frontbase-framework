@@ -6,12 +6,12 @@ import { loopPolicyError, workspaceLimits } from './workspace-policy.ts';
  * versioned loop. Coordinates, React nodes and observations have no authority. */
 export const stageFields = {
     trigger:['turnBudgetMs'],
-    choice:['mode','directWhen'],
+    choice:['mode','directWhen','calculation'],
     retrieval:['skillMode'],
     context:['reusePrefix'],
-    inference:['maxModelPasses','thinking'],
-    action:['maxToolSteps','writePolicy','readRetries','parallelReads'],
-    reply:['views','handoff'],
+    inference:['maxModelPasses','thinking','toolCalling'],
+    action:['maxToolSteps','writePolicy','readRetries','readFailure','parallelReads'],
+    reply:['views','handoff','fallbackModels','recoveryModels'],
 } as const;
 export type Stage = keyof typeof stageFields;
 export type StageLink = {source:Stage;target:Stage;when:string};
@@ -52,6 +52,8 @@ export function graphPolicyError(loop:LoopSettings):string{
         return 'Tool calls per turn must be a whole number from 1 to '+WORKSPACE_MAX_TOOL_CALLS+'.';
     if(ms!=null && (!Number.isSafeInteger(ms)||ms<1||ms>WORKSPACE_MAX_TURN_MS))
         return 'Turn deadline must be a whole number from 1 to '+WORKSPACE_MAX_TURN_MS+' ms.';
+    if(loop.toolCalling!==undefined && !['auto','native','text'].includes(loop.toolCalling as string))
+        return 'Choose automatic, native or text tool calls.';
     return loopPolicyError(loop);
 }
 

@@ -2,13 +2,13 @@
 
 22 December 2026 · Feature scope frozen through 8D · Developer Preview
 
-**Next agent, start with the independent Module 8 evaluation.** Own the work through qualification, repairs, integration, host rollout and the package release. Keep the [implementation plan](frontbase-agent-consolidation.md#agent-capability-status) as the scope reference and the [operator guide](../guides/frontagent-handoff.md) as the user path. This file is the work queue. Update it as each step finishes. The freeze records the owner's decision. It does not itself publish, merge or change a live service.
+**Next agent, read the [recovery checkpoint](../evidence/frontagent-recovery.md) and start with the post-fix Docker schedule test.** Own the work through qualification, repairs, integration, host rollout and the package release. Keep the [implementation plan](frontbase-agent-consolidation.md#agent-capability-status) as the scope reference and the [operator guide](../guides/frontagent-handoff.md) as the user path. This file is the work queue. Update it as each step finishes. The freeze records the owner's decision. It does not itself publish, merge or change a live service.
 
 [Progress](#progress-and-evidence) · [Scoped work](#complete-the-scoped-implementations) · [CI and rollout](#5-ci-merge-and-production-rollout) · [npm](#6-release-all-11-packages)
 
 ## Start here
 
-The implementation is in the **local** branch `codex/frontagent-foundation-f61`. Find its checkout with `git worktree list` (original worktree name `frontagent-browser-profiles`). If another checkout cannot see the branch, obtain the local commits before starting. Leave unrelated worktrees and their edits untouched.
+Use `codex/frontagent-antigravity-recovery`. The original foundation work is already in the PR #87 base. The recovery branch adds the interrupted implementation and benchmark files. Leave unrelated worktrees and their edits untouched.
 
 - Last runtime change `8f7d5c9e` (8D) includes `fd8db44f` (8C), `a8c0ec1a` (8A–8B) and `ffc87689` (7 qualification). Plan checkpoint `7620a540` included main `fca9cacc`. Record the actual starting SHA and current upstream. Never infer installed versions from Git.
 - Follow [AGENTS.md](../../AGENTS.md), read the named history documents and claim the next step in [milestones](../history/MILESTONES.md). Preserve other sessions' changes. When the branch has active edits, use a separate `codex/` worktree from the agreed commit.
@@ -113,6 +113,7 @@ node scripts/research/frontagent-runtimes/f61-parity.mjs
 node scripts/research/frontagent-runtimes/settings.mjs
 node packages/backend/test/workspace-agent-profiles.mjs
 node packages/backend/test/workspace-models.mjs
+node packages/backend/test/workspace-schedule-closed.mjs
 node packages/backend/test/workspace-run.mjs 20
 node packages/backend/test/workspace-run-processes.mjs
 node packages/backend/test/workspace-run-processes.mjs --postgres

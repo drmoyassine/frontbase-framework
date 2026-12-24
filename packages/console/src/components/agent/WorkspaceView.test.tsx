@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {currentPicks,searchWorkspace} from './workspaceDiscovery';
 import {visitorDisplay,visitorView} from '../../../../frontagent/src/visitor-view';
 import { WORKSPACE_DEFAULT_PROMPT, suppliedView, viewComponents, checkVisualReply, visualInstructions, retryRows, resolveWorkspaceInstructions, compileVisitor, definitionFromFrontbaseVisitor } from '@frontbase/agent/control-plane';
@@ -232,10 +232,19 @@ it('expires a displayed total, aborts a stalled retry, recovers and clears on si
     expect(screen.queryByText('17')).toBeNull();
 });
 
-it('maps only to existing builder entries',async()=>{
+// The builder palette is a large module. Load it once before the timed tests
+// instead of racing the per-test limit inside one test. The load itself gets a
+// wide limit: its duration follows host load, not the code under test (it once
+// passed the 10 s hook default with 1.1 GiB free). Every test keeps its own limit.
+let paletteNames:string[]|undefined;
+beforeAll(async()=>{
     const {componentCategories}=await import('../builder/ComponentPalette');
-    const names=Object.values(componentCategories).flatMap(group=>group.components.map(row=>row.name));
-    for(const name of Object.values(viewComponents))expect(names).toContain(name);
+    paletteNames=Object.values(componentCategories).flatMap(group=>group.components.map(row=>row.name));
+},120_000);
+
+it('maps only to existing builder entries',()=>{
+    expect(paletteNames).toBeDefined();
+    for(const name of Object.values(viewComponents))expect(paletteNames).toContain(name);
 });
 it.each(['Table: Field|Value;A|9;B|2','Bar chart: A|0;B|1.5'])('withholds incomplete %s',question=>{
     const view=suppliedView(question)!;
@@ -368,4 +377,195 @@ it('rejects invented, reordered, truncated and relabelled model rows',()=>{
     expect(tab(good.replace('Qty','Price'))).toBe(retryRows);
     expect(tab('root = Table("Title","Item|Units;A|1;B|2")')).toBe(retryRows);
     expect(checkVisualReply('Custom prompt','Example')).toBeUndefined();
+});
+
+it('shares the @frontbase/ui-components catalog and projects tables without mutating values',async()=>{
+    const {GENERATIVE_VIEW_COMPONENTS,sanitizeViewPreferences,projectGenerativeTable,canProjectAsBarChart}=await import('@frontbase/ui-components');
+    expect(GENERATIVE_VIEW_COMPONENTS).toEqual(viewComponents);
+    const headers=['Item','Count'];
+    const rows=[['Beta','12'],['Alpha','3'],['Gamma','12']];
+    const asc=projectGenerativeTable(headers,rows,{sortColumn:1,sortDir:'asc'});
+    expect(asc.rows).toEqual([['Alpha','3'],['Beta','12'],['Gamma','12']]);
+    const desc=projectGenerativeTable(headers,rows,{sortColumn:1,sortDir:'desc',filter:'a'});
+    expect(desc.rows).toEqual([['Beta','12'],['Gamma','12'],['Alpha','3']]);
+    expect(desc.matchedCount).toBe(3);
+    expect(rows).toEqual([['Beta','12'],['Alpha','3'],['Gamma','12']]);
+    expect(canProjectAsBarChart(headers,rows)?.maximum).toBe(12);
+    expect(canProjectAsBarChart(['A','B','C'],[['1','2','3']])).toBeUndefined();
+    expect(canProjectAsBarChart(headers,[['Dup','1'],['dup','2']])).toBeUndefined();
+    for(const bad of [
+        null,[],{extra:'x'},{subtitle:'ok\nline'},{subtitle:'x'.repeat(121)},
+        {filter:'\u202e'},{sortColumn:-1},{sortColumn:4},{sortDir:'up'},{displayAs:'Script'},
+    ])expect(sanitizeViewPreferences(bad)).toBeUndefined();
+    expect(sanitizeViewPreferences({sortDir:'desc'})).toBeUndefined();
+    expect(sanitizeViewPreferences({subtitle:' Quarterly '})).toEqual({subtitle:'Quarterly'});
+});
+
+it('persists and restores edited subtitle, sort, filter, and bar-chart preferences on snapshot views only',async()=>{
+    const rows=new Map<string,ViewRow['value']>();
+    state.listLocal.mockImplementation(async()=>Array.from(rows,([key,value])=>({key,value})));
+    state.putLocal.mockImplementation(async(key,value)=>{rows.set(key,value)});
+    state.removeLocal.mockImplementation(async key=>{rows.delete(key)});
+    const tableRaw='root = Table("Stock","Item|Qty;Lamp|9;Desk|3;Chair|6")';
+    const ui=render(<WorkspaceView raw={tableRaw} finished/>);
+    fireEvent.change(screen.getByLabelText('Filter rows'),{target:{value:'a'}});
+    fireEvent.click(screen.getByRole('button',{name:'Qty'}));
+    expect(screen.getAllByRole('cell').map(c=>c.textContent)).toEqual(['Chair','6','Lamp','9']);
+    fireEvent.click(screen.getByRole('button',{name:'Show bar chart'}));
+    expect(screen.getByText('Chair · 6')).toBeTruthy();
+    expect(screen.getByText('Lamp · 9')).toBeTruthy();
+    fireEvent.click(screen.getByText('Save view on this device'));
+    fireEvent.change(screen.getByLabelText('Subtitle (optional)'),{target:{value:'Warehouse A'}});
+    fireEvent.click(screen.getByText('Save view'));
+    await screen.findByText('Saved in history.');
+    const [[savedKey,savedVal]]=Array.from(rows);
+    expect(savedVal.prefs).toEqual({filter:'a',sortColumn:1,sortDir:'asc',displayAs:'BarChart',subtitle:'Warehouse A'});
+    expect(validView(store,savedVal)).toBe(true);
+    expect(validView(store,{...binding,prefs:{subtitle:'bad'}})).toBe(false);
+    expect(validView(store,{...savedVal,prefs:{subtitle:'ok',extra:1}})).toBe(false);
+    ui.unmount();
+    // Reopen saved snapshot with persisted prefs intact
+    render(<WorkspaceView raw={tableRaw} initialTitle={savedVal.title} initialPrefs={savedVal.prefs} finished canSave={false}/>);
+    expect(screen.getByText('Warehouse A')).toBeTruthy();
+    expect(screen.getByText('Chair · 6')).toBeTruthy();
+    expect(screen.getByText('Lamp · 9')).toBeTruthy();
+    expect(screen.queryByText('Desk · 3')).toBeNull();
+    // Also verify History ViewActions can update subtitle cleanly
+    const updated=rows.get(savedKey)!;
+    await changeView(store,{row:{key:savedKey,value:updated},title:'Stock Renamed',prefs:{...updated.prefs,subtitle:'Warehouse B'}});
+    expect(rows.get(savedKey)?.prefs?.subtitle).toBe('Warehouse B');
+    expect(rows.get(savedKey)?.title).toBe('Stock Renamed');
+});
+
+const stockRaw='root = Table("Stock","Item|Qty;Lamp|9;Desk|3;Chair|6")';
+type Prefs=NonNullable<ViewRow['value']['prefs']>;
+// One saved snapshot in a device store, opened through History exactly as a
+// user reaches it: Saved chats, notes and search → Saved view · Stock.
+async function openSnapshot(prefs?:Prefs){
+    const rows=new Map<string,ViewRow['value']>([['agent-view:s',{title:'Stock',raw:stockRaw,...(prefs?{prefs}:{}),
+        scope:'one',agent:'workspace',revision:'r1'}]]);
+    state.listLocal.mockImplementation(async()=>Array.from(rows,([key,value])=>({key,value})));
+    state.putLocal.mockImplementation(async(key,value)=>{rows.set(key,value)});
+    state.removeLocal.mockImplementation(async key=>{rows.delete(key)});
+    const client=new QueryClient();
+    render(<QueryClientProvider client={client}><WorkspaceHistory settings={settings} loadProfile={state.load}
+        model="nano" messages={[]} busy={false} semantic={false} restore={vi.fn()} insert={vi.fn()}/></QueryClientProvider>);
+    fireEvent.click(await screen.findByText('Saved chats, notes and search'));
+    fireEvent.click(await screen.findByText('Saved view · Stock'));
+    return rows;
+}
+const cells=()=>[...screen.getAllByRole('row')].slice(1).map(row=>row.textContent);
+
+it('reflects a subtitle saved from ViewActions in the open snapshot and does not offer to revert it',async()=>{
+    const rows=await openSnapshot({subtitle:'Alpha'});
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Rename view'));
+    fireEvent.change(screen.getByLabelText('View subtitle'),{target:{value:'Beta'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
+    await screen.findByText('Beta');
+    expect(screen.queryByText('Alpha')).toBeNull();
+    expect(screen.queryByRole('button',{name:'Save display'})).toBeNull();
+    expect(screen.queryByLabelText('View subtitle')).toBeNull();
+    expect(rows.get('agent-view:s')?.prefs).toEqual({subtitle:'Beta'});
+    expect(rows.get('agent-view:s')?.revision).not.toBe('r1');
+    expect(rows.get('agent-view:s')?.title).toBe('Stock');
+    expect(state.run).not.toHaveBeenCalled();
+});
+
+it('persists filter and sort from the open saved view through Save display',async()=>{
+    const rows=await openSnapshot();
+    await screen.findByRole('table',{name:'Stock'});
+    expect(screen.queryByRole('button',{name:'Save display'})).toBeNull();
+    fireEvent.change(screen.getByLabelText('Filter rows'),{target:{value:'a'}});
+    fireEvent.click(screen.getByRole('button',{name:'Qty'}));
+    expect(cells()).toEqual(['Chair6','Lamp9']);
+    expect(screen.getByText('2/3 rows')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Save display'}));
+    await waitFor(()=>expect(rows.get('agent-view:s')?.prefs).toEqual({filter:'a',sortColumn:1,sortDir:'asc'}));
+    expect(rows.get('agent-view:s')?.revision).not.toBe('r1');
+    expect(validView(store,rows.get('agent-view:s')!)).toBe(true);
+    await waitFor(()=>expect(screen.queryByRole('button',{name:'Save display'})).toBeNull());
+    expect((screen.getByLabelText('Filter rows') as HTMLInputElement).value).toBe('a');
+    expect(screen.getByRole('columnheader',{name:/^Qty/}).getAttribute('aria-sort')).toBe('ascending');
+    expect(cells()).toEqual(['Chair6','Lamp9']);
+    expect(state.putLocal).toHaveBeenCalledTimes(1);
+    expect(state.run).not.toHaveBeenCalled();
+});
+
+it('saves an empty subtitle from ViewActions by removing the subtitle pref',async()=>{
+    const rows=await openSnapshot({subtitle:'Alpha',filter:'x'});
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Rename view'));
+    fireEvent.change(screen.getByLabelText('View subtitle'),{target:{value:'   '}});
+    fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
+    await waitFor(()=>expect(rows.get('agent-view:s')?.prefs).toEqual({filter:'x'}));
+    expect(validView(store,rows.get('agent-view:s')!)).toBe(true);
+    await waitFor(()=>expect(screen.queryByText('Alpha')).toBeNull());
+    expect(screen.queryByRole('button',{name:'Save display'})).toBeNull();
+    expect(screen.getByText('0/3 rows')).toBeTruthy();
+    expect(state.putLocal).toHaveBeenCalledTimes(1);
+});
+
+it('opens a saved snapshot with persisted filter, sort and subtitle from History',async()=>{
+    await openSnapshot({filter:'a',sortColumn:1,sortDir:'asc',subtitle:'Warehouse A'});
+    await screen.findByRole('table',{name:'Stock'});
+    expect(screen.getByText('Warehouse A')).toBeTruthy();
+    expect((screen.getByLabelText('Filter rows') as HTMLInputElement).value).toBe('a');
+    expect(screen.getByRole('columnheader',{name:/^Qty/}).getAttribute('aria-sort')).toBe('ascending');
+    expect(cells()).toEqual(['Chair6','Lamp9']);
+    expect(screen.queryByText('Desk')).toBeNull();
+    expect(screen.queryByRole('button',{name:'Save display'})).toBeNull();
+    expect(screen.queryByText('Save view on this device')).toBeNull();
+    expect(state.putLocal).not.toHaveBeenCalled();
+    expect(state.run).not.toHaveBeenCalled();
+});
+
+it('labels the ViewActions commit button Save changes for a snapshot and Save title for a binding',async()=>{
+    state.listLocal.mockResolvedValue([
+        {key:'agent-view:s',value:{title:'Stock',raw:stockRaw,scope:'one',agent:'workspace',revision:'r1'}},
+        {key:'agent-view:example',value:binding}
+    ]);
+    const client=new QueryClient();
+    render(<QueryClientProvider client={client}><WorkspaceHistory settings={settings} loadProfile={state.load}
+        model="nano" messages={[]} busy={false} semantic={false} restore={vi.fn()} insert={vi.fn()}/></QueryClientProvider>);
+    fireEvent.click(await screen.findByText('Saved chats, notes and search'));
+    fireEvent.click(await screen.findByText('Saved view · Stock'));
+    fireEvent.click(await screen.findByText('Rename view'));
+    // The commit also saves the subtitle draft, so it is not only a title.
+    expect(screen.getByLabelText('View subtitle')).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Save changes'})).toBeTruthy();
+    expect(screen.queryByRole('button',{name:'Save title'})).toBeNull();
+    fireEvent.click(screen.getByText('Saved view · My pages'));
+    await screen.findByText('17');
+    expect(screen.queryByRole('button',{name:'Save changes'})).toBeNull();
+    fireEvent.click(screen.getByText('Rename view'));
+    expect(screen.queryByLabelText('View subtitle')).toBeNull();
+    expect(screen.getByRole('button',{name:'Save title'})).toBeTruthy();
+    expect(screen.queryByRole('button',{name:'Save changes'})).toBeNull();
+    expect(state.putLocal).not.toHaveBeenCalled();
+});
+
+it('rejects line and paragraph separators in preferences and in Card and Metric values',async()=>{
+    const {sanitizeViewPreferences}=await import('@frontbase/ui-components');
+    for(const sep of ['\u2028','\u2029'])for(const bad of [{subtitle:'a'+sep+'b'},{filter:'x'+sep+'y'}])
+        expect(sanitizeViewPreferences(bad),JSON.stringify(bad)).toBeUndefined();
+    expect(sanitizeViewPreferences({subtitle:'Quarterly',filter:'a b'})).toEqual({subtitle:'Quarterly',filter:'a b'});
+    for(const sep of ['\u2028','\u2029','\u202e','\u0001'])for(const line of [
+        'Card("A","x'+sep+'y")','Metric("Total","1'+sep+'")','Table("T","A'+sep+'B|C;1|2")','Card("A'+sep+'B","y")'])
+        expect(parseWorkspaceView('root = '+line,true),line).toBeUndefined();
+    expect(parseWorkspaceView('root = Card("A","plain text")',true)).toEqual({title:'A',value:'plain text',kind:'Card'});
+    expect(parseWorkspaceView('root = Metric("Total","12")',true)).toEqual({title:'Total',value:'12',kind:'Metric'});
+});
+
+it('lets a Card value break lines but rejects every other control character',()=>{
+    // The statement itself stays on one line; the JSON escape carries the break.
+    expect(parseWorkspaceView('root = Card("Notes","First line.\\nSecond line.")',true))
+        .toEqual({title:'Notes',value:'First line.\nSecond line.',kind:'Card'});
+    expect(parseWorkspaceView('root = Metric("Total","12\\nunits")',true))
+        .toEqual({title:'Total',value:'12\nunits',kind:'Metric'});
+    for(const escape of ['\\u0007','\\r','\\t','\\u0000','\\u001f','\\u0085','\\u2028','\\u2029','\\u202e','\\u2066'])
+        for(const line of ['Card("Notes","First '+escape+'Second")','Metric("Total","12'+escape+'")','Card("First\\nline'+escape+'","plain")'])
+            expect(parseWorkspaceView('root = '+line,true),line).toBeUndefined();
+    // A table row string never contains a break, escaped or not.
+    expect(parseWorkspaceView('root = Table("T","A\\nB|C;1|2")',true)).toBeUndefined();
 });

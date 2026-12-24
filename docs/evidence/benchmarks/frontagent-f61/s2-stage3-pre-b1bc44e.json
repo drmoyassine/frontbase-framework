@@ -1,0 +1,338 @@
+{
+  "startedAt": "2026-12-23T04:44:14.063Z",
+  "base": "http://127.0.0.1:44513",
+  "composeProject": "frontagent-s2-clock",
+  "checks": {
+    "anonymousScheduleStatus": 401,
+    "crossOwnerPauseStatus": 409,
+    "duplicateFieldApprovalStatus": 409,
+    "reviewerRevisionRevocation": {
+      "state": "revoked",
+      "reviewsCount": 0,
+      "hasTextBeforeClear": false,
+      "clearedResponseNull": true,
+      "dbStateAfterClear": "cleared",
+      "dbEventsAfterClear": 0
+    },
+    "passwordRotationRevocation": {
+      "oldSessionStatus": 401,
+      "dbState": "revoked",
+      "used": 0,
+      "hasText": false,
+      "sentinelAbsentInDb": true,
+      "events": [
+        {
+          "at": "2026-12-23T04:45:01.931Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:46:12.712Z",
+          "event": "revoked"
+        }
+      ]
+    },
+    "ownerDStatePastExpiresBeforeNext": {
+      "state": "ready",
+      "used": 1,
+      "hasText": true,
+      "reviewsCount": 1,
+      "expires": "2026-12-23T04:47:47.055Z",
+      "next": "2026-12-23T04:57:47.055Z",
+      "observedAt": "2026-12-23T04:50:55.373Z"
+    }
+  },
+  "timeline": [
+    {
+      "at": "2026-12-23T04:44:15.080Z",
+      "phase": "runtime_captured",
+      "memMiB": 454,
+      "memMax": "max"
+    },
+    {
+      "at": "2026-12-23T04:44:33.220Z",
+      "phase": "done_E_reviewer_revoked_and_cleared",
+      "state": "revoked",
+      "reviewsCount": 0,
+      "hasTextBeforeClear": false,
+      "clearedResponseNull": true,
+      "dbStateAfterClear": "cleared",
+      "dbEventsAfterClear": 0
+    },
+    {
+      "at": "2026-12-23T04:45:31.817Z",
+      "phase": "rotated_G_password",
+      "oldSessionStatus": 401,
+      "firstG": "2026-12-23T04:46:06.839Z"
+    },
+    {
+      "at": "2026-12-23T04:45:31.818Z",
+      "phase": "wait",
+      "label": "host timer tick for G password revocation",
+      "ms": 70021,
+      "targetUtc": "2026-12-23T04:46:41.839Z"
+    },
+    {
+      "at": "2026-12-23T04:46:42.478Z",
+      "phase": "done_G_password_revoked",
+      "oldSessionStatus": 401,
+      "dbState": "revoked",
+      "used": 0,
+      "hasText": false,
+      "sentinelAbsentInDb": true,
+      "events": [
+        {
+          "at": "2026-12-23T04:45:01.931Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:46:12.712Z",
+          "event": "revoked"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-23T04:46:42.587Z",
+      "phase": "wait",
+      "label": "Owner A slot 3 (04:50:02Z) and Owner D expiry (04:47:47Z)",
+      "ms": 252413,
+      "targetUtc": "2026-12-23T04:50:55Z"
+    },
+    {
+      "at": "2026-12-23T04:50:55.589Z",
+      "phase": "ALL_STAGE3_PASSED",
+      "A": {
+        "state": "completed",
+        "used": 3,
+        "hasText": false,
+        "replies": [
+          "Kuwait",
+          "Hawalli"
+        ]
+      },
+      "B": {
+        "state": "expired",
+        "used": 1,
+        "hasText": false
+      },
+      "D": {
+        "state": "ready",
+        "used": 1,
+        "hasText": true,
+        "reviewsCount": 1,
+        "expires": "2026-12-23T04:47:47.055Z",
+        "next": "2026-12-23T04:57:47.055Z",
+        "observedAt": "2026-12-23T04:50:55.373Z"
+      },
+      "memAfterMiB": 454
+    }
+  ],
+  "schedulesAfterA3": [
+    {
+      "email": "s2-b@example.test",
+      "state": "expired",
+      "used": 1,
+      "limit": 2,
+      "policy": "fixed",
+      "hasText": false,
+      "next": "2026-12-23T04:50:32.055Z",
+      "expires": "2026-12-23T04:40:32.055Z",
+      "timeZone": "UTC",
+      "reviews": [],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.437Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:18:02.554Z",
+          "event": "paused"
+        },
+        {
+          "at": "2026-12-23T04:25:34.611Z",
+          "event": "skipped 1 missed"
+        },
+        {
+          "at": "2026-12-23T04:26:02.290Z",
+          "event": "resumed"
+        },
+        {
+          "at": "2026-12-23T04:35:37.703Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:35:38.464Z",
+          "event": "answered · ready"
+        },
+        {
+          "at": "2026-12-23T04:50:45.968Z",
+          "event": "expired"
+        }
+      ]
+    },
+    {
+      "email": "s2-c@example.test",
+      "state": "cleared",
+      "used": 1,
+      "limit": 2,
+      "policy": "finish-on-agreement",
+      "hasText": false,
+      "next": "2026-12-23T04:39:02.851Z",
+      "expires": "2026-12-23T04:44:02.851Z",
+      "timeZone": "UTC",
+      "reviews": [],
+      "events": []
+    },
+    {
+      "email": "s2-d@example.test",
+      "state": "ready",
+      "used": 1,
+      "limit": 2,
+      "policy": "fixed",
+      "hasText": true,
+      "next": "2026-12-23T04:57:47.055Z",
+      "expires": "2026-12-23T04:47:47.055Z",
+      "timeZone": "UTC",
+      "reviews": [
+        {
+          "name": "S2 s2-region",
+          "revision": 1,
+          "reply": "Doha"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.750Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:33:20.542Z",
+          "event": "skipped 1 missed"
+        },
+        {
+          "at": "2026-12-23T04:42:55.757Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:42:56.433Z",
+          "event": "answered · ready"
+        }
+      ]
+    },
+    {
+      "email": "s2-e@example.test",
+      "state": "cleared",
+      "used": 0,
+      "limit": 1,
+      "policy": "fixed",
+      "hasText": false,
+      "next": "2026-12-23T04:54:31.972Z",
+      "expires": "2026-12-23T04:59:31.972Z",
+      "timeZone": "UTC",
+      "reviews": [],
+      "events": []
+    },
+    {
+      "email": "s2-f@example.test",
+      "state": "cleared",
+      "used": 0,
+      "limit": 1,
+      "policy": "fixed",
+      "hasText": false,
+      "next": "2026-12-23T04:45:07.129Z",
+      "expires": "2026-12-23T04:50:07.129Z",
+      "timeZone": "UTC",
+      "reviews": [],
+      "events": []
+    },
+    {
+      "email": "s2-g@example.test",
+      "state": "revoked",
+      "used": 0,
+      "limit": 1,
+      "policy": "fixed",
+      "hasText": false,
+      "next": "2026-12-23T04:46:06.839Z",
+      "expires": "2026-12-23T04:51:06.839Z",
+      "timeZone": "UTC",
+      "reviews": [],
+      "events": [
+        {
+          "at": "2026-12-23T04:45:01.931Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:46:12.712Z",
+          "event": "revoked"
+        }
+      ]
+    },
+    {
+      "email": "s2-primary@example.test",
+      "state": "completed",
+      "used": 3,
+      "limit": 3,
+      "policy": "fixed",
+      "hasText": false,
+      "next": "2026-12-23T05:05:02.055Z",
+      "expires": "2026-12-23T04:55:02.055Z",
+      "timeZone": "Asia/Kuwait",
+      "reviews": [
+        {
+          "name": "S2 s2-region",
+          "revision": 1,
+          "reply": "Kuwait"
+        },
+        {
+          "name": "S2 s2-site",
+          "revision": 1,
+          "reply": "Hawalli"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-23T04:18:02.166Z",
+          "event": "approved"
+        },
+        {
+          "at": "2026-12-23T04:20:10.649Z",
+          "event": "claimed 1"
+        },
+        {
+          "at": "2026-12-23T04:20:12.310Z",
+          "event": "differed · ready"
+        },
+        {
+          "at": "2026-12-23T04:35:06.167Z",
+          "event": "claimed 2"
+        },
+        {
+          "at": "2026-12-23T04:35:07.568Z",
+          "event": "differed · ready"
+        },
+        {
+          "at": "2026-12-23T04:50:14.668Z",
+          "event": "claimed 3"
+        },
+        {
+          "at": "2026-12-23T04:50:15.802Z",
+          "event": "differed · completed"
+        }
+      ]
+    }
+  ],
+  "runtime": {
+    "llamaCmdline": "/app/llama-server --model /models/Qwen3.5-0.8B-Q4_K_M.gguf --alias qwen3.5-0.8b --host 0.0.0.0 --port 8080 --threads 4 --ctx-size 4096 --cache-ram 128 --parallel 1 --n-gpu-layers 0 --jinja",
+    "frontagentMemoryCurrentBeforeBytes": 476168192,
+    "frontagentMemoryCurrentBeforeMiB": 454,
+    "frontagentMemoryMax": "max",
+    "imageDigests": {
+      "frontbaseCms": "sha256:8ecc0226f7303d2fc315574f3b8eb681e8287c3dcf80b3ea8cd62f90bb6577a9",
+      "frontbaseFrontagent": "sha256:246e74b1e51959b692d01627fadcfd8c3c66d8b7bd399ee962ae52f28d8508b8",
+      "postgres": "sha256:cb0222fca06b507ddc36f1a40bb80696a24bd5aa674adf69c94b91ac2e755b8b"
+    },
+    "frontagentMemoryCurrentAfterBytes": 476303360,
+    "frontagentMemoryCurrentAfterMiB": 454
+  },
+  "errors": [],
+  "finishedAt": "2026-12-23T04:50:55.589Z"
+}

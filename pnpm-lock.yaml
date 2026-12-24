@@ -281,6 +281,9 @@ importers:
       '@frontbase/liteparse':
         specifier: workspace:*
         version: link:../liteparse
+      '@frontbase/ui-components':
+        specifier: workspace:*
+        version: link:../ui-components
       '@huggingface/tokenizers':
         specifier: 0.2.0
         version: 0.2.0

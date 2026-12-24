@@ -315,11 +315,14 @@ export type WorkspaceRun = {
   attempt:number; reply?:string; reviews?:WorkspaceReview[];
 };
 export type ReviewPolicy = 'fixed' | 'pause-on-difference' | 'finish-on-agreement';
+/** One `Label: value` line in any spacing. The field picker and the server's
+ * exact-line check share it so both read a label the same way. */
+export const reviewFieldLine=/^\s*([a-zA-Z][a-zA-Z0-9 _-]{0,59})\s*:(.*)$/;
 /** Only unambiguous one-line fields are eligible. No model supplied selectors. */
 export function reviewFields(text:string) {
     const rows=new Map<string,{label:string;value:string}|null>();
     for(const line of text.split(/\r?\n/)){
-        const match=/^\s*([a-zA-Z][a-zA-Z0-9 _-]{0,59})\s*:(.*)$/.exec(line);
+        const match=reviewFieldLine.exec(line);
         if(!match)continue;
         const label=match[1]!.trim(),key=label.toLowerCase(),value=match[2]!.trim();
         rows.set(key,rows.has(key)||!value?null:{label,value});

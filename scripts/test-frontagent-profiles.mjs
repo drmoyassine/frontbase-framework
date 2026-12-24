@@ -10,6 +10,7 @@ import { statSync, createReadStream } from 'node:fs';
 import assert from 'node:assert/strict';
 assert(process.argv[2], 'Supply a local model fixture directory');
 const models = resolve(process.argv[2]);
+import {browserReserve} from './research/frontagent-runtimes/memory-floor.mjs';
 const offlineImage = process.argv.includes('--offline-image');
 const mount = offlineImage ? '/frontbase-admin/' : '/';
 const runtimes=process.argv.includes('--runtimes');
@@ -285,7 +286,7 @@ try {
     );
     assert(!ids.length || selected.length === ids.length, 'Choose from nano, mini, vision and (in catalog mode) qwen');
     const registry = prepared?.registry;
-    const minimum = ids.includes('qwen') ? 4250 : catalog ? (discovery ? 3690 : 3500) : 4100;
+    const minimum = browserReserve(ids.includes('qwen') ? 4250 : catalog ? (discovery ? 3690 : 3500) : 4100);
     for (active of selected) {
         global.gc?.();
         if (!notes || nanoProbe) assert.equal(statSync(files.get(active.path)).size, active.bytes);

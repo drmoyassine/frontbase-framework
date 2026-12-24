@@ -163,6 +163,24 @@ jobs:
         run: |
           node scripts/research/frontagent-runtimes/f61-parity.mjs
           pnpm --filter @frontbase/console exec vitest run src/components/agent/deviceInference.test.ts src/components/agent/frontagentTools.test.ts src/components/agent/visitorTools.test.ts --maxWorkers=1 --no-file-parallelism
+      # FrontAgent modules 4-8: hermetic only (controlled providers, SQLite, no
+      # model). The --postgres variants of the schedule tests start their own
+      # container from a locally cached image and are not run here.
+      - name: FrontAgent modules 4-8 (agent, views, visual loop, browser checks, reviewed child runs)
+        run: |
+          pnpm --filter @frontbase/agent test
+          node scripts/research/frontagent-runtimes/view-bindings.mjs
+          node scripts/research/frontagent-runtimes/module4.mjs
+          node scripts/research/frontagent-runtimes/settings.mjs
+          node packages/backend/test/workspace-agent-profiles.mjs
+          node packages/backend/test/workspace-models.mjs
+          node packages/backend/test/workspace-run.mjs 20
+          node packages/backend/test/workspace-run-processes.mjs
+          node scripts/research/frontagent-runtimes/child-runs.mjs fixture
+          node packages/backend/test/review-schedules.mjs fixture
+          node packages/backend/test/workspace-schedule-closed.mjs
+          node --test scripts/research/frontagent-runtimes/schedule-wallclock.test.mjs scripts/research/frontagent-runtimes/memory-floor.test.mjs
+          pnpm --filter @frontbase/console exec vitest run src/components/agent/WorkspaceView.test.tsx src/components/agent/WorkspaceHistory.test.tsx src/components/agent/WorkspaceGraph.test.tsx src/components/agent/WorkspaceLoopEditor.test.tsx src/components/agent/WorkspaceTestPanel.test.tsx src/components/agent/workspaceTestTrace.test.ts src/components/agent/WorkspaceHandoff.test.tsx src/components/agent/screenCheck.test.ts src/components/agent/ScreenCheckControl.test.tsx --maxWorkers=1 --no-file-parallelism
       - name: Offline persistence, recovery and sync
         run: |
           node packages/backend/test/cloud-publication-snapshot.mjs

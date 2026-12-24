@@ -118,7 +118,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 onClick={()=>setBranches(!!i)}>{name}</Button>)}
         </div>
         {branches ? <Suspense fallback="Opening flow…">
-            <BranchEditor loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings}/>
+            <BranchEditor loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings} toolCount={toolCount}/>
         </Suspense> : <>
         {showTools && <label className="grid gap-1">Skip tools when
             <select className="h-9 rounded-md border bg-background px-2" value={loop?.directWhen??'never'}

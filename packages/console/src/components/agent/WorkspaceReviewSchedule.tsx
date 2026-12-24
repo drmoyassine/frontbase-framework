@@ -67,8 +67,13 @@ export function ScheduleStatus({control}:{control:Control}){
         {s.state==='revoked'&&<p>Authorization or a published revision changed. Previous answers are hidden.</p>}
         {s.reviews.map(r=><section className="border-t pt-1" key={r.id}>
             <strong>{r.name} · revision {r.revision}</strong>
+            <span className="ml-1 text-muted-foreground">Up to {r.maxOutputTokens} tokens</span>
             {r.reply&&<p className="whitespace-pre-wrap break-words">{r.reply}</p>}
         </section>)}
+        {s.reviews.length===2 && s.reviews.every(r=>typeof r.reply==='string') && <p className="border-t pt-1 text-muted-foreground">
+            Comparison · {s.reviews[0]!.reply!.trim()===s.reviews[1]!.reply!.trim()?'Exact match':'Replies differ'} · {s.reviews.map(r=>r.reply!.trim().length+' chars').join(' / ')}
+        </p>}
+        {s.reviews.length===2 && s.reviews.every(r=>typeof r.reply==='string') && s.reviews[0]!.reply!.trim()===s.reviews[1]!.reply!.trim() && <p className="text-muted-foreground">Matching answers can still be wrong.</p>}
         <details><summary className="cursor-pointer">Activity</summary>
             <ol>{s.events.map(({at,event},i)=><li key={i}>{stamp(at,s.timeZone)} · {event}</li>)}</ol>
         </details>
@@ -119,7 +124,7 @@ export function ScheduleForm({offer,reviewers,text,model}:{offer:ScheduleOffer;r
             <input type="checkbox" checked={checked} onChange={e=>verify(e.target.checked)}/> Require an exact field value
         </label>}
         {checked&&<div className="space-y-2">
-            <p>Each reviewer sees all the text and one question below. An exact copy of the assigned line is accepted without its label. Any other mismatch, including case, stops the schedule and hides the result.</p>
+            <p>Each reviewer sees all the text and one question below. An exact copy of the assigned line is accepted without its label, with the spacing it was written. Any other mismatch, including case, stops the schedule and hides the result.</p>
             {reviewers.map(({id},i)=><label className="block" key={id}>Field for reviewer {i+1}
                 <select className={field} value={labels[i]} onChange={e=>choose({...selection,[id]:e.target.value})}>
                     <option value="">Choose a unique label</option>
