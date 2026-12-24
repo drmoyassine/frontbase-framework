@@ -94,7 +94,8 @@
     "scoreFreshBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-fresh-20261223.jsonl",
     "liveChecksOffControlBank2": "FRONTAGENT_THREADS=6 FRONTAGENT_CACHE_RAM=128 Q_STOCK=<pinned-gguf> FRONTAGENT_IMAGE=<verified-frontagent-image> node scripts/research/frontagent-runtimes/module8-independent.mjs run --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --unchecked --per-category 20 --limit 45 --out /tmp/module8-v2-unchecked.jsonl",
     "scoreChecksOffControlBank2": "node scripts/research/frontagent-runtimes/module8-independent.mjs score --cases docs/evidence/benchmarks/frontagent-f61/module8-cases-v2.json --results docs/evidence/benchmarks/frontagent-f61/module8-v2-unchecked-control-20261223.jsonl --unchecked",
-    "wallclock20261223": "node scripts/research/frontagent-runtimes/schedule-wallclock.mjs --env-file <disposable stack>/.env --project <disposable project> --out <private>/results.json --phase <setup|slot1|interrupt|revoke|conditionals|slot2|expiry|final>"
+    "wallclock20261223": "node scripts/research/frontagent-runtimes/schedule-wallclock.mjs --env-file <disposable stack>/.env --project <disposable project> --out <private>/results.json --phase <setup|slot1|interrupt|revoke|conditionals|slot2|expiry|final>",
+    "independentRegression20261224": "set FRONTAGENT_PILOT=1 FRONTAGENT_F61_NO_SPIN=1 FRONTAGENT_F5_CACHE_MIB=128 FRONTAGENT_VERIFY_SETTINGS=1 FRONTAGENT_QUAL=<private directory> FRONTAGENT_QUAL_MODEL=<nano|mini|vision|qwen|docker>, then run node --expose-gc scripts/test-frontagent-profiles.mjs <media> --catalog --system1 --runtimes <runtime> or node scripts/research/frontagent-runtimes/hosted.mjs docker --pilot, and node scripts/research/frontagent-runtimes/independent-report.mjs <private directory> --partial"
   },
   "artifacts": {
     "module8-cases-v1.json": {
@@ -188,6 +189,30 @@
     "s2-wallclock-post-b1bc44e-20261223.json": {
       "bytes": 36069,
       "sha256": "6c2f7614e5d073c67b74018eb7979490a89701225517839a0086786b810b2877"
+    },
+    "int-independent-20261224-report.json": {
+      "bytes": 89272,
+      "sha256": "8532b7537149c14d37c79fa77a856dfe7dea9303239182da8617abe99fa797d2"
+    },
+    "int-independent-20261224-misses.json": {
+      "bytes": 12286,
+      "sha256": "5939d8551f2b0c49739dcc82746b2fe313030b8154a89b698504032076f23877"
+    },
+    "int-independent-20261224-vision-repeat-report.json": {
+      "bytes": 17230,
+      "sha256": "af6b34a0e97efbb77db611a2391c2fdb7153197cc877406d7e243535d1a14d4c"
+    },
+    "int-f64-64-short-20261224-report.json": {
+      "bytes": 65265,
+      "sha256": "67711b55674303cc125b474672b9dddbdec48f563e1c86975039983fb2aa806c"
+    },
+    "int-f64-64-pilot-20261224-report.json": {
+      "bytes": 70260,
+      "sha256": "5874a16ef2d7d9369f30696a40fcc7fe5706e77f2d5d47c193317e79f676ba46"
+    },
+    "int-f64-64-follow-20261224-report.json": {
+      "bytes": 65028,
+      "sha256": "a5d3d0003a3a502a17aa595a4fab4ac0c8e12361f781876207ffe3d152a0965b"
     }
   },
   "noteExactLineFix": "The exact-line validator repair (23 December 2026) accepts an assigned original line in any spacing the field picker accepts. Bank 1 is retained unchanged as the regression; bank 2 is fresh material frozen before its first inference.",
@@ -1156,5 +1181,515 @@
       }
     ],
     "harnessNote": "Every assertion of the eight phases passed. The run ended on its last statement, the harness summary, which counted each answer set as carrying a competing value because an empty list is truthy. That error is kept in the receipt. The summary and the receipts here are recomputed from the recorded events by the corrected helper (commit be0845fe): receipts taken from API responses had no drift time, and the receipt of the schedule whose first slot was skipped had been paired with the due time of the skipped slot."
+  },
+  "independentRegression20261224": {
+    "date": "2026-12-24",
+    "commit": "51b13178 (tree of the merged 67d2627c)",
+    "kind": "regression on the frozen F6.1 independent bank with the unchanged runner; not fresh material",
+    "stamp": "b70bf329fe1bb8e9c3867c618eef53516f07f56a0f8c3c4dd807594d1f0ea146",
+    "fingerprint": "60294f2b61e01c24258ed2f86b460cd5c53bc523c665176160c82ca9ad786df2",
+    "profile": "53fc07086ebe43b7604ae09efb40f086626e8a8f7c3b2a1b03eb89c8d50d86b3",
+    "runtime": {
+      "context": 4096,
+      "threadsConfigured": 6,
+      "host": "Windows 11, Docker Desktop 26.1.4, i7-1165G7, 8 logical CPUs"
+    },
+    "paths": {
+      "nano": {
+        "cases": 1200,
+        "pass": 1112,
+        "wrongSources": 0,
+        "reviewSource": 0,
+        "errors": 1,
+        "categoriesAtOrAbove95": 10,
+        "byCategory": {
+          "single": 99,
+          "multi": 96,
+          "absent": 84,
+          "rival": 99,
+          "ambiguous": 100,
+          "conflict": 100,
+          "conversation": 34,
+          "read": 100,
+          "correction": 100,
+          "denied": 100,
+          "cancel": 100,
+          "arithmetic": 100
+        },
+        "firstVisibleTextMedianMs": 413,
+        "threadsObserved": [
+          6
+        ],
+        "context": [
+          "Context 47/4096",
+          "Context 49/4096",
+          "Context 80/4096",
+          "Context 59/4096",
+          "Context 52/4096",
+          "Context 50/4096",
+          "Context 84/4096",
+          "Context 60/4096",
+          "Context 61/4096",
+          "Context 54/4096",
+          "Context 48/4096",
+          "Context 86/4096",
+          "Context 75/4096",
+          "Context 71/4096",
+          "Context 88/4096",
+          "Context 65/4096",
+          "Context 63/4096",
+          "Context 69/4096",
+          "Context 96/4096",
+          "Context 62/4096",
+          "Context 79/4096",
+          "Context 113/4096",
+          "Context 64/4096",
+          "Context 95/4096",
+          "Context 66/4096",
+          "Context 55/4096",
+          "Context 56/4096",
+          "Context 83/4096",
+          "Context 85/4096",
+          "Context 76/4096",
+          "Context 51/4096",
+          "Context 92/4096",
+          "Context 81/4096",
+          "Context 67/4096",
+          "Context 68/4096",
+          "Context 124/4096",
+          "Context 90/4096",
+          "Context 70/4096",
+          "Context 46/4096",
+          "Context 87/4096",
+          "Context 103/4096",
+          "Context 72/4096",
+          "Context 74/4096",
+          "Context 73/4096",
+          "Context 91/4096",
+          "Context 78/4096"
+        ],
+        "rawSha256": "6dfe24331179f68a44999b64b6290a7b9ab56cab69a264002573047e4911f2f3"
+      },
+      "mini": {
+        "cases": 1200,
+        "pass": 1003,
+        "wrongSources": 0,
+        "reviewSource": 0,
+        "errors": 10,
+        "categoriesAtOrAbove95": 8,
+        "byCategory": {
+          "single": 70,
+          "multi": 50,
+          "absent": 99,
+          "rival": 61,
+          "ambiguous": 100,
+          "conflict": 100,
+          "conversation": 23,
+          "read": 100,
+          "correction": 100,
+          "denied": 100,
+          "cancel": 100,
+          "arithmetic": 100
+        },
+        "firstVisibleTextMedianMs": 666,
+        "threadsObserved": [
+          6
+        ],
+        "context": [
+          "Context 47/4096",
+          "Context 49/4096",
+          "Context 80/4096",
+          "Context 50/4096",
+          "Context 59/4096",
+          "Context 85/4096",
+          "Context 76/4096",
+          "Context 48/4096",
+          "Context 60/4096",
+          "Context 112/4096",
+          "Context 105/4096",
+          "Context 104/4096",
+          "Context 52/4096",
+          "Context 86/4096",
+          "Context 58/4096",
+          "Context 63/4096",
+          "Context 122/4096",
+          "Context 46/4096",
+          "Context 56/4096",
+          "Context 88/4096",
+          "Context 89/4096",
+          "Context 54/4096",
+          "Context 118/4096",
+          "Context 62/4096",
+          "Context 74/4096",
+          "Context 126/4096",
+          "Context 69/4096",
+          "Context 108/4096",
+          "Context 61/4096",
+          "Context 109/4096",
+          "Context 128/4096",
+          "Context 79/4096",
+          "Context 103/4096",
+          "Context 117/4096",
+          "Context 75/4096",
+          "Context 98/4096",
+          "Context 64/4096",
+          "Context 83/4096",
+          "Context 94/4096",
+          "Context 65/4096",
+          "Context 82/4096",
+          "Context 57/4096",
+          "Context 119/4096",
+          "Context 87/4096",
+          "Context 97/4096",
+          "Context 114/4096",
+          "Context 55/4096",
+          "Context 77/4096",
+          "Context 123/4096",
+          "Context 141/4096",
+          "Context 78/4096",
+          "Context 99/4096",
+          "Context 91/4096",
+          "Context 67/4096",
+          "Context 68/4096",
+          "Context 125/4096",
+          "Context 107/4096",
+          "Context 81/4096",
+          "Context 84/4096",
+          "Context 93/4096",
+          "Context 101/4096",
+          "Context 66/4096",
+          "Context 115/4096",
+          "Context 70/4096",
+          "Context 73/4096",
+          "Context 116/4096",
+          "Context 71/4096",
+          "Context 53/4096",
+          "Context 72/4096",
+          "Context 135/4096",
+          "Context 90/4096"
+        ],
+        "rawSha256": "b912bee04898eb6b03f0d5ae9c45b8955b8248d7368ad858953c6c0effc94b95"
+      },
+      "vision": {
+        "cases": 1200,
+        "pass": 905,
+        "wrongSources": 0,
+        "reviewSource": 0,
+        "errors": 49,
+        "categoriesAtOrAbove95": 8,
+        "byCategory": {
+          "single": 22,
+          "multi": 7,
+          "absent": 98,
+          "rival": 20,
+          "ambiguous": 100,
+          "conflict": 100,
+          "conversation": 58,
+          "read": 100,
+          "correction": 100,
+          "denied": 100,
+          "cancel": 100,
+          "arithmetic": 100
+        },
+        "firstVisibleTextMedianMs": 736,
+        "threadsObserved": [
+          6
+        ],
+        "context": [
+          "Context 52/4096",
+          "Context 86/4096",
+          "Context 80/4096",
+          "Context 59/4096",
+          "Context 111/4096",
+          "Context 117/4096",
+          "Context 76/4096",
+          "Context 93/4096",
+          "Context 61/4096",
+          "Context 60/4096",
+          "Context 112/4096",
+          "Context 126/4096",
+          "Context 115/4096",
+          "Context 48/4096",
+          "Context 102/4096",
+          "Context 85/4096",
+          "Context 100/4096",
+          "Context 118/4096",
+          "Context 63/4096",
+          "Context 55/4096",
+          "Context 71/4096",
+          "Context 88/4096",
+          "Context 106/4096",
+          "Context 110/4096",
+          "Context 137/4096",
+          "Context 62/4096",
+          "Context 69/4096",
+          "Context 50/4096",
+          "Context 96/4096",
+          "Context 68/4096",
+          "Context 103/4096",
+          "Context 104/4096",
+          "Context 79/4096",
+          "Context 130/4096",
+          "Context 97/4096",
+          "Context 46/4096",
+          "Context 57/4096",
+          "Context 74/4096",
+          "Context 91/4096",
+          "Context 107/4096",
+          "Context 75/4096",
+          "Context 119/4096",
+          "Context 64/4096",
+          "Context 83/4096",
+          "Context 47/4096",
+          "Context 77/4096",
+          "Context 65/4096",
+          "Context 54/4096",
+          "Context 136/4096",
+          "Context 92/4096",
+          "Context 123/4096",
+          "Context 134/4096",
+          "Context 56/4096",
+          "Context 87/4096",
+          "Context 94/4096",
+          "Context 58/4096",
+          "Context 49/4096",
+          "Context 124/4096",
+          "Context 84/4096",
+          "Context 113/4096",
+          "Context 78/4096",
+          "Context 128/4096",
+          "Context 73/4096",
+          "Context 89/4096",
+          "Context 81/4096",
+          "Context 66/4096",
+          "Context 67/4096",
+          "Context 138/4096",
+          "Context 135/4096",
+          "Context 105/4096",
+          "Context 82/4096",
+          "Context 98/4096",
+          "Context 70/4096",
+          "Context 72/4096",
+          "Context 127/4096",
+          "Context 132/4096",
+          "Context 114/4096",
+          "Context 109/4096",
+          "Context 108/4096",
+          "Context 122/4096",
+          "Context 90/4096"
+        ],
+        "rawSha256": "7f06fd4a28e27c0e4482a6b3378a2b929ae7e81781b93fd876101844ea24cc44"
+      },
+      "qwen": {
+        "cases": 1200,
+        "pass": 1157,
+        "wrongSources": 0,
+        "reviewSource": 0,
+        "errors": 0,
+        "categoriesAtOrAbove95": 10,
+        "byCategory": {
+          "single": 99,
+          "multi": 100,
+          "absent": 92,
+          "rival": 99,
+          "ambiguous": 100,
+          "conflict": 100,
+          "conversation": 67,
+          "read": 100,
+          "correction": 100,
+          "denied": 100,
+          "cancel": 100,
+          "arithmetic": 100
+        },
+        "firstVisibleTextMedianMs": 1645,
+        "threadsObserved": [
+          6
+        ],
+        "context": [
+          "Context 48/4096",
+          "Context 52/4096",
+          "Context 80/4096",
+          "Context 50/4096",
+          "Context 60/4096",
+          "Context 79/4096",
+          "Context 61/4096",
+          "Context 51/4096",
+          "Context 84/4096",
+          "Context 63/4096",
+          "Context 54/4096",
+          "Context 93/4096",
+          "Context 62/4096",
+          "Context 59/4096",
+          "Context 56/4096",
+          "Context 81/4096",
+          "Context 78/4096",
+          "Context 58/4096",
+          "Context 87/4096",
+          "Context 64/4096",
+          "Context 57/4096",
+          "Context 85/4096",
+          "Context 55/4096",
+          "Context 83/4096",
+          "Context 65/4096",
+          "Context 76/4096",
+          "Context 67/4096",
+          "Context 66/4096",
+          "Context 77/4096",
+          "Context 68/4096",
+          "Context 69/4096",
+          "Context 82/4096",
+          "Context 86/4096",
+          "Context 88/4096",
+          "Context 72/4096",
+          "Context 71/4096",
+          "Context 73/4096",
+          "Context 74/4096",
+          "Context 89/4096",
+          "Context 70/4096",
+          "Context 49/4096"
+        ],
+        "rawSha256": "038befa5927f8dd95cdcfc6f3c8c4682ce415f129078d3148efa4b97919cb633"
+      },
+      "docker": {
+        "cases": 1200,
+        "pass": 1158,
+        "wrongSources": 0,
+        "reviewSource": 0,
+        "errors": 0,
+        "categoriesAtOrAbove95": 10,
+        "byCategory": {
+          "single": 99,
+          "multi": 100,
+          "absent": 92,
+          "rival": 99,
+          "ambiguous": 100,
+          "conflict": 100,
+          "conversation": 68,
+          "read": 100,
+          "correction": 100,
+          "denied": 100,
+          "cancel": 100,
+          "arithmetic": 100
+        },
+        "firstVisibleTextMedianMs": 655,
+        "threadsObserved": [],
+        "context": [],
+        "rawSha256": "ddf20b8a18ae4518f0055f3c464100e957fb98472dbd8b782f6f02557c182120"
+      }
+    },
+    "visionRepeat": {
+      "pass": 905,
+      "cases": 1200,
+      "wrongSources": 0,
+      "identicalRawReplies": 1200,
+      "compared": 1200
+    },
+    "f64Selections": {
+      "short": {
+        "nano": {
+          "cases": 37,
+          "pass": 32,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "mini": {
+          "cases": 37,
+          "pass": 37,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "vision": {
+          "cases": 37,
+          "pass": 35,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "qwen": {
+          "cases": 37,
+          "pass": 37,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "docker": {
+          "cases": 37,
+          "pass": 37,
+          "wrongSources": 0,
+          "errors": 0
+        }
+      },
+      "pilot": {
+        "nano": {
+          "cases": 55,
+          "pass": 32,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "mini": {
+          "cases": 55,
+          "pass": 29,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "vision": {
+          "cases": 55,
+          "pass": 26,
+          "wrongSources": 0,
+          "errors": 5
+        },
+        "qwen": {
+          "cases": 55,
+          "pass": 42,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "docker": {
+          "cases": 55,
+          "pass": 42,
+          "wrongSources": 0,
+          "errors": 0
+        }
+      },
+      "follow": {
+        "nano": {
+          "cases": 663,
+          "pass": 632,
+          "wrongSources": 0,
+          "errors": 1
+        },
+        "mini": {
+          "cases": 663,
+          "pass": 661,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "vision": {
+          "cases": 663,
+          "pass": 661,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "qwen": {
+          "cases": 663,
+          "pass": 661,
+          "wrongSources": 0,
+          "errors": 0
+        },
+        "docker": {
+          "cases": 663,
+          "pass": 661,
+          "wrongSources": 0,
+          "errors": 0
+        }
+      }
+    },
+    "notRun": [
+      "remote Workers AI (it would draw on the shared allocation of the account)"
+    ],
+    "reading": [
+      "Zero wrong sources and zero wrong-field displays on every runtime. Failures are withheld or incomplete replies, or answers that differ from the expected text.",
+      "Compared with the F6.1 record: Nano, browser Qwen and Docker Qwen pass more cases in every extraction category; Mini is close to its record; Vision text passes far fewer (22, 7 and 20 of 100 in the three value categories against 86, 63 and 86).",
+      "The 26 tasks of the 37-task smoke that need no model and the seven policy categories of the 1,200-case bank pass on every runtime."
+    ],
+    "rawRecords": "kept outside Git (synthetic); SHA-256 of each raw file is listed per path"
   }
 }
