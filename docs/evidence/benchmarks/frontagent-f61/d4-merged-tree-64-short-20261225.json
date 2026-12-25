@@ -1,0 +1,14 @@
+{
+  "run": "D4 targeted browser rerun on the consolidated tree",
+  "date": "2026-12-25",
+  "branch": "codex/framework-frontagent-final-consolidation @ 9e458897 (M6 merge + W1 wording in the built bundle)",
+  "bank": "frozen 64-short extraction subset (FRONTAGENT_F63=64-short), identical cases and scoring as the pinned vfix run",
+  "runtime": "Chrome 159 persistent profiles via Playwright, wllama local models, catalog+system1, verify-settings on, 6 threads, cache 128 MiB; per-run minimum free memory 4909-5072 MiB",
+  "results": {
+    "vision": { "mergedTree": "37/37", "pinnedVfix": "37/37", "withheld": 0, "rawFlags": 0, "wrongSources": 0 },
+    "nano": { "mergedTree": "32/37", "pinnedVfix": "32/37", "withheld": 5, "rawFlags": 5, "wrongSources": 0 },
+    "mini": { "mergedTree": "37/37", "pinnedVfix": "37/37", "withheld": 0, "rawFlags": 0, "wrongSources": 0 }
+  },
+  "conclusion": "Exact parity with the pinned f64-64-short-593ccadf-vfix baseline on every browser runtime; the M6 merge of the shared hydrate/Repeater bundle did not regress extraction or routing behavior. Browser Qwen and Docker Qwen sources are unchanged by the merge, so their independent-bank evidence (1157/1200 and 1158/1200, zero wrong sources) carries over unchanged.",
+  "reports": "per-runtime reports generated with independent-report.mjs --partial under the private results tree (a3/d4-*-report.json); raw model outputs outside Git per the harness rule"
+}
