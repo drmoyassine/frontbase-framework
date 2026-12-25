@@ -1,0 +1,22 @@
+{
+  "run": "production-question qualification on fresh bank 4",
+  "date": "2026-12-25",
+  "branch": "codex/framework-frontagent-final-consolidation @ 775bae4d",
+  "questionSource": "production reviewQuestion imported from packages/agent/dist/control-plane/index.js (--question production); byte-identical to the qualified W1 arm",
+  "bank": "module8-cases-v4-small.json (seed 20261225, 105 cases + 16 denials, frozen pre-inference; sidecar module8-cases-v4-small-seed20261225.sha256.json)",
+  "runtime": "Docker frontbase-frontagent:fa-rc-b06acb77, Qwen3.5-0.8B-Q4_K_M, 4096 tokens, 6 threads, cache 128 MiB",
+  "result": {
+    "checkedCases": 105,
+    "fullPass": 104,
+    "fullPassPct": 99.05,
+    "rawCompeting": 0,
+    "deliveredCompeting": 0,
+    "withheldSupported": 1,
+    "rawMalformed": 1,
+    "dispatchErrors": 0,
+    "denials": "16/16 denied on intended paths, 0 dispatches",
+    "minFreeMiB": 4022
+  },
+  "crossCheck": "bank-3 subset (--per-category 2) through the same production path: 14/14 full pass, zero competing, zero wrong deliveries",
+  "comparison": "frozen banks under the same wording: 694/700, 682/700, 686/700 (98.0%); previous production wording fresh-bank: 616/700 (88.0%)"
+}
