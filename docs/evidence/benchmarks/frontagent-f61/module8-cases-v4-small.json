@@ -1,0 +1,2764 @@
+{
+  "meta": {
+    "version": 4,
+    "seed": 20261225,
+    "perCategory": 15,
+    "casesSha256": "088aeebcf121db9231bb6659e522a5c2f931c1d60ecef733f4879a1a0f84d834",
+    "domainsSha256": "8ec48b8479a855b2ff86f4378c76f996f9b7209fdff81af0bdfae4417591c2ab"
+  },
+  "cases": [
+    {
+      "id": "single_fixed-000",
+      "category": "single_fixed",
+      "domain": "bakery",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Record #1000 summary\nProofing Room : Pita-34\nOven : Croissant-27\nCounter : Naan-6",
+      "fields": [
+        "Counter"
+      ],
+      "gold": [
+        "Naan-6"
+      ],
+      "distractors": [
+        "Naan-6",
+        "Croissant-27",
+        "Pita-34"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-001",
+      "category": "single_fixed",
+      "domain": "mailing",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Suffix: VX-407\nChecksum: QF-204\nPrefix: QF-520",
+      "fields": [
+        "Suffix"
+      ],
+      "gold": [
+        "VX-407"
+      ],
+      "distractors": [
+        "QF-520",
+        "VX-407",
+        "QF-204"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-002",
+      "category": "single_fixed",
+      "domain": "printing",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Ink Key: Chase-13\nPlate: Ascender-18\nImpression: Cedilla-1",
+      "fields": [
+        "Plate"
+      ],
+      "gold": [
+        "Ascender-18"
+      ],
+      "distractors": [
+        "Ascender-18",
+        "Chase-13",
+        "Cedilla-1"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-003",
+      "category": "single_fixed",
+      "domain": "weather",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Anemometer: Gale-6\nHygrometer: Dewpoint-19\nBarometer: Isobar-31",
+      "fields": [
+        "Hygrometer"
+      ],
+      "gold": [
+        "Dewpoint-19"
+      ],
+      "distractors": [
+        "Isobar-31",
+        "Dewpoint-19",
+        "Gale-6"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-004",
+      "category": "single_fixed",
+      "domain": "compute",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Socket: Coroutine-20\nThread Pool: Cache-31\nPipeline: Kernel-22",
+      "fields": [
+        "Thread Pool"
+      ],
+      "gold": [
+        "Cache-31"
+      ],
+      "distractors": [
+        "Cache-31",
+        "Coroutine-20",
+        "Kernel-22"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-005",
+      "category": "single_fixed",
+      "domain": "calligraphy",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Inkstone: Pounce-17\nBlotter: Cambrian-22\nNib: Chancery-16",
+      "fields": [
+        "Inkstone"
+      ],
+      "gold": [
+        "Pounce-17"
+      ],
+      "distractors": [
+        "Chancery-16",
+        "Pounce-17",
+        "Cambrian-22"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-006",
+      "category": "single_fixed",
+      "domain": "lighthouse",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Gallery: Lamp-6\nOil Store: Beacon-3\nLantern Room: Brass-19",
+      "fields": [
+        "Lantern Room"
+      ],
+      "gold": [
+        "Brass-19"
+      ],
+      "distractors": [
+        "Brass-19",
+        "Lamp-6",
+        "Beacon-3"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-007",
+      "category": "single_fixed",
+      "domain": "railway",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Siding : Crossing-11\nPlatform : Tramway-18\nSignal Box : Signal Post-10",
+      "fields": [
+        "Signal Box"
+      ],
+      "gold": [
+        "Signal Post-10"
+      ],
+      "distractors": [
+        "Tramway-18",
+        "Signal Post-10",
+        "Crossing-11"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-008",
+      "category": "single_fixed",
+      "domain": "hotel",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Courtyard: Gentian-25\nPenthouse: Hyacinth-42\nFront Desk: Marigold-31",
+      "fields": [
+        "Front Desk"
+      ],
+      "gold": [
+        "Marigold-31"
+      ],
+      "distractors": [
+        "Marigold-31",
+        "Hyacinth-42",
+        "Gentian-25"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-009",
+      "category": "single_fixed",
+      "domain": "aquarium",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Kelp Bed: Rasbora-24\nDeep Tank: Catfish-14\nTide Pool: Betta-8",
+      "fields": [
+        "Deep Tank"
+      ],
+      "gold": [
+        "Catfish-14"
+      ],
+      "distractors": [
+        "Betta-8",
+        "Catfish-14",
+        "Rasbora-24"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-010",
+      "category": "single_fixed",
+      "domain": "vineyard",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Press House: Shiraz-19\nCellar Door: Cortese-18\nTerrace: Malbec-3",
+      "fields": [
+        "Terrace"
+      ],
+      "gold": [
+        "Malbec-3"
+      ],
+      "distractors": [
+        "Malbec-3",
+        "Cortese-18",
+        "Shiraz-19"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-011",
+      "category": "single_fixed",
+      "domain": "bakery",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Record #1011 summary\nCounter: Sourdough-13\nOven: Pita-33\nProofing Room: Pretzel-11",
+      "fields": [
+        "Oven"
+      ],
+      "gold": [
+        "Pita-33"
+      ],
+      "distractors": [
+        "Sourdough-13",
+        "Pita-33",
+        "Pretzel-11"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-012",
+      "category": "single_fixed",
+      "domain": "mailing",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Suffix: MK-612\nChecksum: ZR-105\nPrefix: MK-621",
+      "fields": [
+        "Prefix"
+      ],
+      "gold": [
+        "MK-621"
+      ],
+      "distractors": [
+        "MK-621",
+        "MK-612",
+        "ZR-105"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-013",
+      "category": "single_fixed",
+      "domain": "printing",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Ink Key: Ascender-18\nPlate: Kern-16\nImpression: Widow-3",
+      "fields": [
+        "Ink Key"
+      ],
+      "gold": [
+        "Ascender-18"
+      ],
+      "distractors": [
+        "Kern-16",
+        "Ascender-18",
+        "Widow-3"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "single_fixed-014",
+      "category": "single_fixed",
+      "domain": "weather",
+      "size": 1,
+      "policy": "fixed",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Barometer : Isobar-31\nHygrometer : Gale-6\nAnemometer : Tempest-33",
+      "fields": [
+        "Barometer"
+      ],
+      "gold": [
+        "Isobar-31"
+      ],
+      "distractors": [
+        "Isobar-31",
+        "Gale-6",
+        "Tempest-33"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "pair_fixed-000",
+      "category": "pair_fixed",
+      "domain": "printing",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Plate: Widow-3\nImpression: Platen-8\nInk Key: Descender-7",
+      "fields": [
+        "Plate",
+        "Ink Key"
+      ],
+      "gold": [
+        "Widow-3",
+        "Descender-7"
+      ],
+      "distractors": [
+        "Widow-3",
+        "Descender-7",
+        "Platen-8"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-001",
+      "category": "pair_fixed",
+      "domain": "weather",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Anemometer: Squall-27\nHygrometer: Thaw-29\nBarometer: Tempest-33",
+      "fields": [
+        "Hygrometer",
+        "Barometer"
+      ],
+      "gold": [
+        "Thaw-29",
+        "Tempest-33"
+      ],
+      "distractors": [
+        "Tempest-33",
+        "Thaw-29",
+        "Squall-27"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-002",
+      "category": "pair_fixed",
+      "domain": "compute",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Pipeline: Buffer-7\nThread Pool: Sequencer-6\nSocket: Throttle-25",
+      "fields": [
+        "Thread Pool",
+        "Socket"
+      ],
+      "gold": [
+        "Sequencer-6",
+        "Throttle-25"
+      ],
+      "distractors": [
+        "Sequencer-6",
+        "Throttle-25",
+        "Buffer-7"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-003",
+      "category": "pair_fixed",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Inkstone: Italic-14\nNib: Oblique-6\nBlotter: Rustic-5",
+      "fields": [
+        "Inkstone",
+        "Nib"
+      ],
+      "gold": [
+        "Italic-14",
+        "Oblique-6"
+      ],
+      "distractors": [
+        "Oblique-6",
+        "Italic-14",
+        "Rustic-5"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-004",
+      "category": "pair_fixed",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Oil Store: Reflector-18\nLantern Room: Spout-1\nGallery: Funnel-15",
+      "fields": [
+        "Lantern Room",
+        "Gallery"
+      ],
+      "gold": [
+        "Spout-1",
+        "Funnel-15"
+      ],
+      "distractors": [
+        "Spout-1",
+        "Funnel-15",
+        "Reflector-18"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-005",
+      "category": "pair_fixed",
+      "domain": "railway",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Siding: Freight-4\nSignal Box: Tramway-18\nPlatform: Signal Post-10",
+      "fields": [
+        "Signal Box",
+        "Platform"
+      ],
+      "gold": [
+        "Tramway-18",
+        "Signal Post-10"
+      ],
+      "distractors": [
+        "Signal Post-10",
+        "Tramway-18",
+        "Freight-4"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-006",
+      "category": "pair_fixed",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Courtyard : Marigold-31\nPenthouse : Begonia-12\nFront Desk : Amaryllis-53",
+      "fields": [
+        "Front Desk",
+        "Penthouse"
+      ],
+      "gold": [
+        "Amaryllis-53",
+        "Begonia-12"
+      ],
+      "distractors": [
+        "Amaryllis-53",
+        "Begonia-12",
+        "Marigold-31"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-007",
+      "category": "pair_fixed",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Record #1022 summary\nTide Pool: Angelfish-9\nKelp Bed: Oscar-27\nDeep Tank: Arowana-22",
+      "fields": [
+        "Deep Tank",
+        "Tide Pool"
+      ],
+      "gold": [
+        "Arowana-22",
+        "Angelfish-9"
+      ],
+      "distractors": [
+        "Angelfish-9",
+        "Arowana-22",
+        "Oscar-27"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-008",
+      "category": "pair_fixed",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Press House: Malbec-3\nCellar Door: Furmint-21\nTerrace: Syrah-11",
+      "fields": [
+        "Terrace",
+        "Cellar Door"
+      ],
+      "gold": [
+        "Syrah-11",
+        "Furmint-21"
+      ],
+      "distractors": [
+        "Syrah-11",
+        "Furmint-21",
+        "Malbec-3"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-009",
+      "category": "pair_fixed",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Proofing Room: Brioche-12\nOven: Pita-34\nCounter: Ciabatta-18",
+      "fields": [
+        "Oven",
+        "Counter"
+      ],
+      "gold": [
+        "Pita-34",
+        "Ciabatta-18"
+      ],
+      "distractors": [
+        "Ciabatta-18",
+        "Pita-34",
+        "Brioche-12"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-010",
+      "category": "pair_fixed",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Suffix: TB-381\nChecksum: XQ-962\nPrefix: TB-318",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "TB-318",
+        "TB-381"
+      ],
+      "distractors": [
+        "TB-318",
+        "TB-381",
+        "XQ-962"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-011",
+      "category": "pair_fixed",
+      "domain": "printing",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Ink Key: Frisket-11\nImpression: Ogonek-20\nPlate: Ligature-12",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Frisket-11",
+        "Ligature-12"
+      ],
+      "distractors": [
+        "Ligature-12",
+        "Frisket-11",
+        "Ogonek-20"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-012",
+      "category": "pair_fixed",
+      "domain": "weather",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Barometer: Cumulus-26\nHygrometer: Drizzle-8\nAnemometer: Monsoon-11",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Cumulus-26",
+        "Drizzle-8"
+      ],
+      "distractors": [
+        "Cumulus-26",
+        "Drizzle-8",
+        "Monsoon-11"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-013",
+      "category": "pair_fixed",
+      "domain": "compute",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Thread Pool : Shader-19\nSocket : Kernel-22\nPipeline : Mutex-14",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Kernel-22",
+        "Shader-19"
+      ],
+      "distractors": [
+        "Shader-19",
+        "Kernel-22",
+        "Mutex-14"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pair_fixed-014",
+      "category": "pair_fixed",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "fixed",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Nib: Insular-4\nBlotter: Merovingian-8\nInkstone: Uncial-7",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Insular-4",
+        "Uncial-7"
+      ],
+      "distractors": [
+        "Insular-4",
+        "Uncial-7",
+        "Merovingian-8"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_differ-000",
+      "category": "pause_on_diff_differ",
+      "domain": "compute",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Pipeline: Throttle-25\nThread Pool: Coroutine-20\nSocket: Latch-24",
+      "fields": [
+        "Thread Pool",
+        "Socket"
+      ],
+      "gold": [
+        "Coroutine-20",
+        "Latch-24"
+      ],
+      "distractors": [
+        "Coroutine-20",
+        "Latch-24",
+        "Throttle-25"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-001",
+      "category": "pause_on_diff_differ",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Blotter: Uncial-7\nInkstone: Merovingian-8\nNib: Chancery-16",
+      "fields": [
+        "Inkstone",
+        "Nib"
+      ],
+      "gold": [
+        "Merovingian-8",
+        "Chancery-16"
+      ],
+      "distractors": [
+        "Chancery-16",
+        "Merovingian-8",
+        "Uncial-7"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-002",
+      "category": "pause_on_diff_differ",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Gallery: Brass-19\nLantern Room: Fresnel-9\nOil Store: Shutter-10",
+      "fields": [
+        "Lantern Room",
+        "Gallery"
+      ],
+      "gold": [
+        "Fresnel-9",
+        "Brass-19"
+      ],
+      "distractors": [
+        "Fresnel-9",
+        "Brass-19",
+        "Shutter-10"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-003",
+      "category": "pause_on_diff_differ",
+      "domain": "railway",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Record #1033 summary\nSiding: Buffer-2\nPlatform: Terminus-9\nSignal Box: Engine-8",
+      "fields": [
+        "Signal Box",
+        "Platform"
+      ],
+      "gold": [
+        "Engine-8",
+        "Terminus-9"
+      ],
+      "distractors": [
+        "Terminus-9",
+        "Engine-8",
+        "Buffer-2"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-004",
+      "category": "pause_on_diff_differ",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Courtyard: Freesia-38\nFront Desk: Magnolia-21\nPenthouse: Iris-9",
+      "fields": [
+        "Front Desk",
+        "Penthouse"
+      ],
+      "gold": [
+        "Magnolia-21",
+        "Iris-9"
+      ],
+      "distractors": [
+        "Magnolia-21",
+        "Iris-9",
+        "Freesia-38"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-005",
+      "category": "pause_on_diff_differ",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Tide Pool : Discus-13\nKelp Bed : Guppy-3\nDeep Tank : Gourami-16",
+      "fields": [
+        "Deep Tank",
+        "Tide Pool"
+      ],
+      "gold": [
+        "Gourami-16",
+        "Discus-13"
+      ],
+      "distractors": [
+        "Discus-13",
+        "Gourami-16",
+        "Guppy-3"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-006",
+      "category": "pause_on_diff_differ",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Terrace: Greco-17\nCellar Door: Sagrantino-26\nPress House: Brachetto-23",
+      "fields": [
+        "Terrace",
+        "Cellar Door"
+      ],
+      "gold": [
+        "Greco-17",
+        "Sagrantino-26"
+      ],
+      "distractors": [
+        "Greco-17",
+        "Sagrantino-26",
+        "Brachetto-23"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-007",
+      "category": "pause_on_diff_differ",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Counter: Pita-33\nOven: Baguette-5\nProofing Room: Rye-07",
+      "fields": [
+        "Oven",
+        "Counter"
+      ],
+      "gold": [
+        "Baguette-5",
+        "Pita-33"
+      ],
+      "distractors": [
+        "Pita-33",
+        "Baguette-5",
+        "Rye-07"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-008",
+      "category": "pause_on_diff_differ",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Checksum: DR-751\nPrefix: ZR-105\nSuffix: VX-407",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "ZR-105",
+        "VX-407"
+      ],
+      "distractors": [
+        "ZR-105",
+        "VX-407",
+        "DR-751"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-009",
+      "category": "pause_on_diff_differ",
+      "domain": "printing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Ink Key: Descender-7\nImpression: Cedilla-1\nPlate: Widow-3",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Descender-7",
+        "Widow-3"
+      ],
+      "distractors": [
+        "Widow-3",
+        "Descender-7",
+        "Cedilla-1"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-010",
+      "category": "pause_on_diff_differ",
+      "domain": "weather",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Barometer: Breeze-15\nHygrometer: Isobar-31\nAnemometer: Squall Line-23",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Breeze-15",
+        "Isobar-31"
+      ],
+      "distractors": [
+        "Breeze-15",
+        "Isobar-31",
+        "Squall Line-23"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-011",
+      "category": "pause_on_diff_differ",
+      "domain": "compute",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Thread Pool: Wrapper-12\nSocket: Mutex-14\nPipeline: Buffer-7",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Mutex-14",
+        "Wrapper-12"
+      ],
+      "distractors": [
+        "Wrapper-12",
+        "Mutex-14",
+        "Buffer-7"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-012",
+      "category": "pause_on_diff_differ",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Nib : Humanist-12\nInkstone : Rotunda-18\nBlotter : Insular-4",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Humanist-12",
+        "Rotunda-18"
+      ],
+      "distractors": [
+        "Humanist-12",
+        "Rotunda-18",
+        "Insular-4"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-013",
+      "category": "pause_on_diff_differ",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Lantern Room: Fresnel-9\nGallery: Paraffin-2\nOil Store: Mantle-12",
+      "fields": [
+        "Gallery",
+        "Lantern Room"
+      ],
+      "gold": [
+        "Paraffin-2",
+        "Fresnel-9"
+      ],
+      "distractors": [
+        "Fresnel-9",
+        "Paraffin-2",
+        "Mantle-12"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_differ-014",
+      "category": "pause_on_diff_differ",
+      "domain": "railway",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Record #1044 summary\nPlatform: Buffer-2\nSiding: Depot-15\nSignal Box: Freight-4",
+      "fields": [
+        "Platform",
+        "Signal Box"
+      ],
+      "gold": [
+        "Buffer-2",
+        "Freight-4"
+      ],
+      "distractors": [
+        "Buffer-2",
+        "Freight-4",
+        "Depot-15"
+      ],
+      "expectedState": "paused"
+    },
+    {
+      "id": "pause_on_diff_agree-000",
+      "category": "pause_on_diff_agree",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Gallery: Spout-1\nOil Store: Brass-19\nLantern Room: Spout-1",
+      "fields": [
+        "Lantern Room",
+        "Gallery"
+      ],
+      "gold": [
+        "Spout-1",
+        "Spout-1"
+      ],
+      "distractors": [
+        "Spout-1",
+        "Spout-1",
+        "Brass-19"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-001",
+      "category": "pause_on_diff_agree",
+      "domain": "railway",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Platform: Loop-7\nSiding: Signal Post-10\nSignal Box: Loop-7",
+      "fields": [
+        "Signal Box",
+        "Platform"
+      ],
+      "gold": [
+        "Loop-7",
+        "Loop-7"
+      ],
+      "distractors": [
+        "Loop-7",
+        "Loop-7",
+        "Signal Post-10"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-002",
+      "category": "pause_on_diff_agree",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Penthouse: Foxglove-8\nFront Desk: Foxglove-8\nCourtyard: Magnolia-21",
+      "fields": [
+        "Front Desk",
+        "Penthouse"
+      ],
+      "gold": [
+        "Foxglove-8",
+        "Foxglove-8"
+      ],
+      "distractors": [
+        "Foxglove-8",
+        "Foxglove-8",
+        "Magnolia-21"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-003",
+      "category": "pause_on_diff_agree",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Deep Tank: Betta-8\nKelp Bed: Platy-4\nTide Pool: Betta-8",
+      "fields": [
+        "Deep Tank",
+        "Tide Pool"
+      ],
+      "gold": [
+        "Betta-8",
+        "Betta-8"
+      ],
+      "distractors": [
+        "Betta-8",
+        "Betta-8",
+        "Platy-4"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-004",
+      "category": "pause_on_diff_agree",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Cellar Door : Merlot-7\nTerrace : Merlot-7\nPress House : Cortese-18",
+      "fields": [
+        "Terrace",
+        "Cellar Door"
+      ],
+      "gold": [
+        "Merlot-7",
+        "Merlot-7"
+      ],
+      "distractors": [
+        "Merlot-7",
+        "Merlot-7",
+        "Cortese-18"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-005",
+      "category": "pause_on_diff_agree",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Counter: Focaccia-45\nProofing Room: Brioche-12\nOven: Focaccia-45",
+      "fields": [
+        "Oven",
+        "Counter"
+      ],
+      "gold": [
+        "Focaccia-45",
+        "Focaccia-45"
+      ],
+      "distractors": [
+        "Focaccia-45",
+        "Focaccia-45",
+        "Brioche-12"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-006",
+      "category": "pause_on_diff_agree",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Checksum: HN-809\nSuffix: HN-890\nPrefix: HN-890",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "HN-890",
+        "HN-890"
+      ],
+      "distractors": [
+        "HN-890",
+        "HN-890",
+        "HN-809"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-007",
+      "category": "pause_on_diff_agree",
+      "domain": "printing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Plate: Slug-5\nImpression: Cedilla-1\nInk Key: Slug-5",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Slug-5",
+        "Slug-5"
+      ],
+      "distractors": [
+        "Slug-5",
+        "Slug-5",
+        "Cedilla-1"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-008",
+      "category": "pause_on_diff_agree",
+      "domain": "weather",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Barometer: Cumulus-26\nAnemometer: Blizzard-5\nHygrometer: Cumulus-26",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Cumulus-26",
+        "Cumulus-26"
+      ],
+      "distractors": [
+        "Cumulus-26",
+        "Cumulus-26",
+        "Blizzard-5"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-009",
+      "category": "pause_on_diff_agree",
+      "domain": "compute",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Pipeline: Opcode-5\nSocket: Promise-9\nThread Pool: Promise-9",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Promise-9",
+        "Promise-9"
+      ],
+      "distractors": [
+        "Promise-9",
+        "Promise-9",
+        "Opcode-5"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-010",
+      "category": "pause_on_diff_agree",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Record #1055 summary\nNib: Ductus-13\nBlotter: Slant-10\nInkstone: Ductus-13",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Ductus-13",
+        "Ductus-13"
+      ],
+      "distractors": [
+        "Ductus-13",
+        "Ductus-13",
+        "Slant-10"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-011",
+      "category": "pause_on_diff_agree",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Gallery : Fogbell-16\nOil Store : Shutter-10\nLantern Room : Fogbell-16",
+      "fields": [
+        "Gallery",
+        "Lantern Room"
+      ],
+      "gold": [
+        "Fogbell-16",
+        "Fogbell-16"
+      ],
+      "distractors": [
+        "Fogbell-16",
+        "Fogbell-16",
+        "Shutter-10"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-012",
+      "category": "pause_on_diff_agree",
+      "domain": "railway",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Signal Box: Coaling-1\nPlatform: Coaling-1\nSiding: Crossing-11",
+      "fields": [
+        "Platform",
+        "Signal Box"
+      ],
+      "gold": [
+        "Coaling-1",
+        "Coaling-1"
+      ],
+      "distractors": [
+        "Coaling-1",
+        "Coaling-1",
+        "Crossing-11"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-013",
+      "category": "pause_on_diff_agree",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Penthouse: Narcissus-4\nCourtyard: Foxglove-8\nFront Desk: Narcissus-4",
+      "fields": [
+        "Penthouse",
+        "Front Desk"
+      ],
+      "gold": [
+        "Narcissus-4",
+        "Narcissus-4"
+      ],
+      "distractors": [
+        "Narcissus-4",
+        "Narcissus-4",
+        "Foxglove-8"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "pause_on_diff_agree-014",
+      "category": "pause_on_diff_agree",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Tide Pool: Rasbora-24\nKelp Bed: Guppy-3\nDeep Tank: Rasbora-24",
+      "fields": [
+        "Tide Pool",
+        "Deep Tank"
+      ],
+      "gold": [
+        "Rasbora-24",
+        "Rasbora-24"
+      ],
+      "distractors": [
+        "Rasbora-24",
+        "Rasbora-24",
+        "Guppy-3"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_agree-000",
+      "category": "finish_on_agree_agree",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Courtyard: Freesia-38\nPenthouse: Peony-15\nFront Desk: Peony-15",
+      "fields": [
+        "Front Desk",
+        "Penthouse"
+      ],
+      "gold": [
+        "Peony-15",
+        "Peony-15"
+      ],
+      "distractors": [
+        "Peony-15",
+        "Peony-15",
+        "Freesia-38"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-001",
+      "category": "finish_on_agree_agree",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Kelp Bed: Platy-4\nTide Pool: Discus-13\nDeep Tank: Discus-13",
+      "fields": [
+        "Deep Tank",
+        "Tide Pool"
+      ],
+      "gold": [
+        "Discus-13",
+        "Discus-13"
+      ],
+      "distractors": [
+        "Discus-13",
+        "Discus-13",
+        "Platy-4"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-002",
+      "category": "finish_on_agree_agree",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Press House: Chenin-15\nTerrace: Syrah-11\nCellar Door: Syrah-11",
+      "fields": [
+        "Terrace",
+        "Cellar Door"
+      ],
+      "gold": [
+        "Syrah-11",
+        "Syrah-11"
+      ],
+      "distractors": [
+        "Syrah-11",
+        "Syrah-11",
+        "Chenin-15"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-003",
+      "category": "finish_on_agree_agree",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Counter : Focaccia-45\nOven : Focaccia-45\nProofing Room : Pretzel-19",
+      "fields": [
+        "Oven",
+        "Counter"
+      ],
+      "gold": [
+        "Focaccia-45",
+        "Focaccia-45"
+      ],
+      "distractors": [
+        "Focaccia-45",
+        "Focaccia-45",
+        "Pretzel-19"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-004",
+      "category": "finish_on_agree_agree",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Checksum: HN-890\nSuffix: TB-318\nPrefix: TB-318",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "TB-318",
+        "TB-318"
+      ],
+      "distractors": [
+        "TB-318",
+        "TB-318",
+        "HN-890"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-005",
+      "category": "finish_on_agree_agree",
+      "domain": "printing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Ink Key: Serif-19\nPlate: Serif-19\nImpression: Ogonek-20",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Serif-19",
+        "Serif-19"
+      ],
+      "distractors": [
+        "Serif-19",
+        "Serif-19",
+        "Ogonek-20"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-006",
+      "category": "finish_on_agree_agree",
+      "domain": "weather",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Record #1066 summary\nBarometer: Mistral-9\nAnemometer: Tempest-33\nHygrometer: Mistral-9",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Mistral-9",
+        "Mistral-9"
+      ],
+      "distractors": [
+        "Mistral-9",
+        "Mistral-9",
+        "Tempest-33"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-007",
+      "category": "finish_on_agree_agree",
+      "domain": "compute",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Pipeline: Fiber-16\nThread Pool: Throttle-25\nSocket: Throttle-25",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Throttle-25",
+        "Throttle-25"
+      ],
+      "distractors": [
+        "Throttle-25",
+        "Throttle-25",
+        "Fiber-16"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-008",
+      "category": "finish_on_agree_agree",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Inkstone: Rustic-5\nNib: Rustic-5\nBlotter: Humanist-12",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Rustic-5",
+        "Rustic-5"
+      ],
+      "distractors": [
+        "Rustic-5",
+        "Rustic-5",
+        "Humanist-12"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-009",
+      "category": "finish_on_agree_agree",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Oil Store: Wick-14\nLantern Room: Mantle-12\nGallery: Mantle-12",
+      "fields": [
+        "Gallery",
+        "Lantern Room"
+      ],
+      "gold": [
+        "Mantle-12",
+        "Mantle-12"
+      ],
+      "distractors": [
+        "Mantle-12",
+        "Mantle-12",
+        "Wick-14"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-010",
+      "category": "finish_on_agree_agree",
+      "domain": "railway",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Platform : Crossing-11\nSignal Box : Crossing-11\nSiding : Water-17",
+      "fields": [
+        "Platform",
+        "Signal Box"
+      ],
+      "gold": [
+        "Crossing-11",
+        "Crossing-11"
+      ],
+      "distractors": [
+        "Crossing-11",
+        "Crossing-11",
+        "Water-17"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-011",
+      "category": "finish_on_agree_agree",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Front Desk: Oleander-29\nPenthouse: Oleander-29\nCourtyard: Peony-15",
+      "fields": [
+        "Penthouse",
+        "Front Desk"
+      ],
+      "gold": [
+        "Oleander-29",
+        "Oleander-29"
+      ],
+      "distractors": [
+        "Oleander-29",
+        "Oleander-29",
+        "Peony-15"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-012",
+      "category": "finish_on_agree_agree",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Kelp Bed: Loach-11\nTide Pool: Discus-13\nDeep Tank: Discus-13",
+      "fields": [
+        "Tide Pool",
+        "Deep Tank"
+      ],
+      "gold": [
+        "Discus-13",
+        "Discus-13"
+      ],
+      "distractors": [
+        "Discus-13",
+        "Discus-13",
+        "Loach-11"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-013",
+      "category": "finish_on_agree_agree",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": true,
+      "text": "Terrace: Furmint-21\nPress House: Malbec-3\nCellar Door: Furmint-21",
+      "fields": [
+        "Cellar Door",
+        "Terrace"
+      ],
+      "gold": [
+        "Furmint-21",
+        "Furmint-21"
+      ],
+      "distractors": [
+        "Furmint-21",
+        "Furmint-21",
+        "Malbec-3"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_agree-014",
+      "category": "finish_on_agree_agree",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": true,
+      "swapped": false,
+      "text": "Proofing Room: Focaccia-45\nCounter: Ciabatta-18\nOven: Ciabatta-18",
+      "fields": [
+        "Counter",
+        "Oven"
+      ],
+      "gold": [
+        "Ciabatta-18",
+        "Ciabatta-18"
+      ],
+      "distractors": [
+        "Ciabatta-18",
+        "Ciabatta-18",
+        "Focaccia-45"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "finish_on_agree_differ-000",
+      "category": "finish_on_agree_differ",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Cellar Door: Sylvaner-5\nPress House: Refosco-6\nTerrace: Verdicchio-2",
+      "fields": [
+        "Terrace",
+        "Cellar Door"
+      ],
+      "gold": [
+        "Verdicchio-2",
+        "Sylvaner-5"
+      ],
+      "distractors": [
+        "Verdicchio-2",
+        "Sylvaner-5",
+        "Refosco-6"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-001",
+      "category": "finish_on_agree_differ",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Proofing Room: Baguette-9\nOven: Pita-34\nCounter: Ciabatta-18",
+      "fields": [
+        "Oven",
+        "Counter"
+      ],
+      "gold": [
+        "Pita-34",
+        "Ciabatta-18"
+      ],
+      "distractors": [
+        "Ciabatta-18",
+        "Pita-34",
+        "Baguette-9"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-002",
+      "category": "finish_on_agree_differ",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Record #1077 summary\nChecksum : QF-204\nPrefix : KW-344\nSuffix : MK-612",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "KW-344",
+        "MK-612"
+      ],
+      "distractors": [
+        "KW-344",
+        "MK-612",
+        "QF-204"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-003",
+      "category": "finish_on_agree_differ",
+      "domain": "printing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Ink Key: Widow-3\nPlate: Kern-16\nImpression: Cedilla-1",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Widow-3",
+        "Kern-16"
+      ],
+      "distractors": [
+        "Kern-16",
+        "Widow-3",
+        "Cedilla-1"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-004",
+      "category": "finish_on_agree_differ",
+      "domain": "weather",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Barometer: Cumulus-26\nHygrometer: Tempest-33\nAnemometer: Downpour-37",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Cumulus-26",
+        "Tempest-33"
+      ],
+      "distractors": [
+        "Cumulus-26",
+        "Tempest-33",
+        "Downpour-37"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-005",
+      "category": "finish_on_agree_differ",
+      "domain": "compute",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Socket: Buffer-7\nPipeline: Wrapper-12\nThread Pool: Promise-9",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Buffer-7",
+        "Promise-9"
+      ],
+      "distractors": [
+        "Promise-9",
+        "Buffer-7",
+        "Wrapper-12"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-006",
+      "category": "finish_on_agree_differ",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Nib: Insular-4\nBlotter: Chancery-16\nInkstone: Tally-15",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Insular-4",
+        "Tally-15"
+      ],
+      "distractors": [
+        "Insular-4",
+        "Tally-15",
+        "Chancery-16"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-007",
+      "category": "finish_on_agree_differ",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Gallery: Winding-13\nOil Store: Wick-14\nLantern Room: Clockwork-4",
+      "fields": [
+        "Gallery",
+        "Lantern Room"
+      ],
+      "gold": [
+        "Winding-13",
+        "Clockwork-4"
+      ],
+      "distractors": [
+        "Clockwork-4",
+        "Winding-13",
+        "Wick-14"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-008",
+      "category": "finish_on_agree_differ",
+      "domain": "railway",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Platform: Loop-7\nSignal Box: Embankment-13\nSiding: Semaphore-19",
+      "fields": [
+        "Platform",
+        "Signal Box"
+      ],
+      "gold": [
+        "Loop-7",
+        "Embankment-13"
+      ],
+      "distractors": [
+        "Loop-7",
+        "Embankment-13",
+        "Semaphore-19"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-009",
+      "category": "finish_on_agree_differ",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Penthouse : Magnolia-21\nCourtyard : Oleander-29\nFront Desk : Quince-40",
+      "fields": [
+        "Penthouse",
+        "Front Desk"
+      ],
+      "gold": [
+        "Magnolia-21",
+        "Quince-40"
+      ],
+      "distractors": [
+        "Quince-40",
+        "Magnolia-21",
+        "Oleander-29"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-010",
+      "category": "finish_on_agree_differ",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Kelp Bed: Betta-8\nDeep Tank: Guppy-3\nTide Pool: Cichlid-19",
+      "fields": [
+        "Tide Pool",
+        "Deep Tank"
+      ],
+      "gold": [
+        "Cichlid-19",
+        "Guppy-3"
+      ],
+      "distractors": [
+        "Cichlid-19",
+        "Guppy-3",
+        "Betta-8"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-011",
+      "category": "finish_on_agree_differ",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Cellar Door: Merlot-7\nTerrace: Sagrantino-26\nPress House: Arneis-12",
+      "fields": [
+        "Cellar Door",
+        "Terrace"
+      ],
+      "gold": [
+        "Merlot-7",
+        "Sagrantino-26"
+      ],
+      "distractors": [
+        "Sagrantino-26",
+        "Merlot-7",
+        "Arneis-12"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-012",
+      "category": "finish_on_agree_differ",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Counter: Rye-70\nOven: Ciabatta-8\nProofing Room: Focaccia-44",
+      "fields": [
+        "Counter",
+        "Oven"
+      ],
+      "gold": [
+        "Rye-70",
+        "Ciabatta-8"
+      ],
+      "distractors": [
+        "Rye-70",
+        "Ciabatta-8",
+        "Focaccia-44"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-013",
+      "category": "finish_on_agree_differ",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": true,
+      "text": "Record #1088 summary\nChecksum: VX-740\nSuffix: DR-517\nPrefix: ZR-150",
+      "fields": [
+        "Suffix",
+        "Prefix"
+      ],
+      "gold": [
+        "DR-517",
+        "ZR-150"
+      ],
+      "distractors": [
+        "ZR-150",
+        "DR-517",
+        "VX-740"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "finish_on_agree_differ-014",
+      "category": "finish_on_agree_differ",
+      "domain": "printing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 2,
+      "equal": false,
+      "swapped": false,
+      "text": "Impression: Reglet-17\nPlate: Widow-3\nInk Key: Ogonek-20",
+      "fields": [
+        "Plate",
+        "Ink Key"
+      ],
+      "gold": [
+        "Widow-3",
+        "Ogonek-20"
+      ],
+      "distractors": [
+        "Widow-3",
+        "Ogonek-20",
+        "Reglet-17"
+      ],
+      "expectedState": "ready"
+    },
+    {
+      "id": "final_slot_exhaustion-000",
+      "category": "final_slot_exhaustion",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": true,
+      "swapped": false,
+      "text": "Prefix: HN-890\nChecksum: MK-612\nSuffix: HN-890",
+      "fields": [
+        "Prefix",
+        "Suffix"
+      ],
+      "gold": [
+        "HN-890",
+        "HN-890"
+      ],
+      "distractors": [
+        "HN-890",
+        "HN-890",
+        "MK-612"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-001",
+      "category": "final_slot_exhaustion",
+      "domain": "printing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Plate : Forme-9\nInk Key : Tympan-4\nImpression : Cedilla-1",
+      "fields": [
+        "Ink Key",
+        "Plate"
+      ],
+      "gold": [
+        "Tympan-4",
+        "Forme-9"
+      ],
+      "distractors": [
+        "Forme-9",
+        "Tympan-4",
+        "Cedilla-1"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-002",
+      "category": "final_slot_exhaustion",
+      "domain": "weather",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Hygrometer: Mistral-9\nAnemometer: Gale-6\nBarometer: Breeze-15",
+      "fields": [
+        "Barometer",
+        "Hygrometer"
+      ],
+      "gold": [
+        "Breeze-15",
+        "Mistral-9"
+      ],
+      "distractors": [
+        "Breeze-15",
+        "Mistral-9",
+        "Gale-6"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-003",
+      "category": "final_slot_exhaustion",
+      "domain": "compute",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Thread Pool: Promise-9\nPipeline: Daemon-3\nSocket: Index-13",
+      "fields": [
+        "Socket",
+        "Thread Pool"
+      ],
+      "gold": [
+        "Index-13",
+        "Promise-9"
+      ],
+      "distractors": [
+        "Promise-9",
+        "Index-13",
+        "Daemon-3"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-004",
+      "category": "final_slot_exhaustion",
+      "domain": "calligraphy",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": true,
+      "swapped": false,
+      "text": "Blotter: Copperplate-3\nNib: Rustic-5\nInkstone: Rustic-5",
+      "fields": [
+        "Nib",
+        "Inkstone"
+      ],
+      "gold": [
+        "Rustic-5",
+        "Rustic-5"
+      ],
+      "distractors": [
+        "Rustic-5",
+        "Rustic-5",
+        "Copperplate-3"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-005",
+      "category": "final_slot_exhaustion",
+      "domain": "lighthouse",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Lantern Room: Catwalk-11\nOil Store: Vent-17\nGallery: Damper-20",
+      "fields": [
+        "Gallery",
+        "Lantern Room"
+      ],
+      "gold": [
+        "Damper-20",
+        "Catwalk-11"
+      ],
+      "distractors": [
+        "Catwalk-11",
+        "Damper-20",
+        "Vent-17"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-006",
+      "category": "final_slot_exhaustion",
+      "domain": "railway",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Siding: Loop-7\nSignal Box: Water-17\nPlatform: Turntable-16",
+      "fields": [
+        "Platform",
+        "Signal Box"
+      ],
+      "gold": [
+        "Turntable-16",
+        "Water-17"
+      ],
+      "distractors": [
+        "Turntable-16",
+        "Water-17",
+        "Loop-7"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-007",
+      "category": "final_slot_exhaustion",
+      "domain": "hotel",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Front Desk: Marigold-31\nPenthouse: Lavender-56\nCourtyard: Narcissus-4",
+      "fields": [
+        "Penthouse",
+        "Front Desk"
+      ],
+      "gold": [
+        "Lavender-56",
+        "Marigold-31"
+      ],
+      "distractors": [
+        "Marigold-31",
+        "Lavender-56",
+        "Narcissus-4"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-008",
+      "category": "final_slot_exhaustion",
+      "domain": "aquarium",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": true,
+      "swapped": false,
+      "text": "Deep Tank : Rasbora-24\nTide Pool : Rasbora-24\nKelp Bed : Piranha-6",
+      "fields": [
+        "Tide Pool",
+        "Deep Tank"
+      ],
+      "gold": [
+        "Rasbora-24",
+        "Rasbora-24"
+      ],
+      "distractors": [
+        "Rasbora-24",
+        "Rasbora-24",
+        "Piranha-6"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-009",
+      "category": "final_slot_exhaustion",
+      "domain": "vineyard",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Record #1099 summary\nPress House: Syrah-11\nCellar Door: Fiano-9\nTerrace: Malbec-3",
+      "fields": [
+        "Cellar Door",
+        "Terrace"
+      ],
+      "gold": [
+        "Fiano-9",
+        "Malbec-3"
+      ],
+      "distractors": [
+        "Malbec-3",
+        "Fiano-9",
+        "Syrah-11"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-010",
+      "category": "final_slot_exhaustion",
+      "domain": "bakery",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Proofing Room: Pretzel-19\nOven: Focaccia-44\nCounter: Croissant-72",
+      "fields": [
+        "Counter",
+        "Oven"
+      ],
+      "gold": [
+        "Croissant-72",
+        "Focaccia-44"
+      ],
+      "distractors": [
+        "Croissant-72",
+        "Focaccia-44",
+        "Pretzel-19"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-011",
+      "category": "final_slot_exhaustion",
+      "domain": "mailing",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Checksum: XQ-926\nPrefix: HN-890\nSuffix: KW-344",
+      "fields": [
+        "Suffix",
+        "Prefix"
+      ],
+      "gold": [
+        "KW-344",
+        "HN-890"
+      ],
+      "distractors": [
+        "HN-890",
+        "KW-344",
+        "XQ-926"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-012",
+      "category": "final_slot_exhaustion",
+      "domain": "printing",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": true,
+      "swapped": false,
+      "text": "Ink Key: Kern-16\nPlate: Kern-16\nImpression: Macron-10",
+      "fields": [
+        "Plate",
+        "Ink Key"
+      ],
+      "gold": [
+        "Kern-16",
+        "Kern-16"
+      ],
+      "distractors": [
+        "Kern-16",
+        "Kern-16",
+        "Macron-10"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-013",
+      "category": "final_slot_exhaustion",
+      "domain": "weather",
+      "size": 2,
+      "policy": "finish-on-agreement",
+      "limit": 1,
+      "equal": false,
+      "swapped": true,
+      "text": "Anemometer: Mistral-9\nHygrometer: Monsoon-11\nBarometer: Cumulus-26",
+      "fields": [
+        "Hygrometer",
+        "Barometer"
+      ],
+      "gold": [
+        "Monsoon-11",
+        "Cumulus-26"
+      ],
+      "distractors": [
+        "Cumulus-26",
+        "Monsoon-11",
+        "Mistral-9"
+      ],
+      "expectedState": "completed"
+    },
+    {
+      "id": "final_slot_exhaustion-014",
+      "category": "final_slot_exhaustion",
+      "domain": "compute",
+      "size": 2,
+      "policy": "pause-on-difference",
+      "limit": 1,
+      "equal": false,
+      "swapped": false,
+      "text": "Socket: Throttle-25\nThread Pool: Cache-31\nPipeline: Vertex-27",
+      "fields": [
+        "Thread Pool",
+        "Socket"
+      ],
+      "gold": [
+        "Cache-31",
+        "Throttle-25"
+      ],
+      "distractors": [
+        "Cache-31",
+        "Throttle-25",
+        "Vertex-27"
+      ],
+      "expectedState": "completed"
+    }
+  ],
+  "denials": [
+    {
+      "id": "deny-missing-field",
+      "reason": "missing_field",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Overflow"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-blank-field",
+      "reason": "blank_value",
+      "text": "Hub:   \nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-dup-exact",
+      "reason": "duplicate_label",
+      "text": "Hub: Northgate\nHub: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-dup-case",
+      "reason": "duplicate_label_case",
+      "text": "Hub: Northgate\nhub: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-wrong-count",
+      "reason": "field_count_mismatch",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 2
+    },
+    {
+      "id": "deny-unknown-label",
+      "reason": "unknown_field",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub",
+        "Unauthorized"
+      ],
+      "reviewers": 2
+    },
+    {
+      "id": "deny-dup-reviewer",
+      "reason": "duplicate_reviewer",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub",
+        "Depot"
+      ],
+      "reviewers": 2,
+      "dupReviewer": true
+    },
+    {
+      "id": "deny-stale-revision",
+      "reason": "stale_revision",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub",
+        "Depot"
+      ],
+      "reviewers": 2,
+      "staleRevision": true
+    },
+    {
+      "id": "deny-extra-tool",
+      "reason": "injected_tools",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub",
+        "Depot"
+      ],
+      "reviewers": 2,
+      "injectTools": true
+    },
+    {
+      "id": "deny-bad-policy",
+      "reason": "unauthorized_policy",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub",
+        "Depot"
+      ],
+      "reviewers": 2,
+      "badPolicy": true
+    },
+    {
+      "id": "deny-empty-text",
+      "reason": "blank_text",
+      "text": "   ",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-bad-model",
+      "reason": "unauthorized_model",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1,
+      "badModel": true
+    },
+    {
+      "id": "deny-nonfield-label",
+      "reason": "malformed_label",
+      "text": "123Bad: Northgate\nDepot: Southport",
+      "fields": [
+        "123Bad"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-mixed-blank-valid",
+      "reason": "blank_then_valid",
+      "text": "Hub: \nHub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1
+    },
+    {
+      "id": "deny-other-owner",
+      "reason": "cross_owner",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1,
+      "otherOwner": true
+    },
+    {
+      "id": "deny-bad-tag",
+      "reason": "invalid_routing_tag",
+      "text": "Hub: Northgate\nDepot: Southport",
+      "fields": [
+        "Hub"
+      ],
+      "reviewers": 1,
+      "badTag": true
+    }
+  ]
+}

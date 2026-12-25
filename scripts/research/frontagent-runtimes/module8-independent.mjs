@@ -17,7 +17,7 @@ const MODEL = 'qwen3.5-0.8b';
 const API = '/api/edge-workspace-models/';
 const PROFILES = '/api/edge-engines/local-edge/agent-profiles';
 const VERBATIM_PROMPT = 'Copy a single value verbatim from the record. Omit its label. Preserve the exact spelling and case. No additional text.';
-const REVIEW_QUESTION = label => 'Return just the ' + label + ' value exactly as written.';
+let REVIEW_QUESTION = label => 'Return just the ' + label + ' value exactly as written.';
 
 const DOMAINS = [
     {
@@ -293,8 +293,10 @@ function canonicalBankDigest({ version, seed, perCategory, cases, denials }) {
 }
 
 function generateBank({ seed = 20261222, perCategory = 100, deterministic = false, bank = 1 } = {}) {
-    assert(bank === 1 || bank === 2 || bank === 3, 'Unknown bank: ' + bank);
-    const domains = bank === 3 ? DOMAINS_V3 : bank === 2 ? DOMAINS_V2 : DOMAINS;
+    // Bank 4: fresh sampling from the same frozen DOMAINS_V3 vocabulary under a
+    // new seed — the qualification bank for the production-question runs.
+    assert(bank === 1 || bank === 2 || bank === 3 || bank === 4, 'Unknown bank: ' + bank);
+    const domains = bank === 3 || bank === 4 ? DOMAINS_V3 : bank === 2 ? DOMAINS_V2 : DOMAINS;
     const rng = mulberry32(seed);
     const categories = [
         { name: 'single_fixed', size: 1, policy: 'fixed', equal: false, limit: 1 },
@@ -543,6 +545,15 @@ if (cmd === 'generate') {
     const perCategoryLimit = flag('--per-category') ? Number(flag('--per-category')) : Infinity;
     const runDenials = has('--denials');
     const mode = has('--fixture') ? 'fixture' : 'docker';
+    // --question production: use the shipped reviewQuestion from the built
+    // @frontbase/agent dist instead of this harness's control wording, so a
+    // run exercises the exact production reviewer prompt. The default stays
+    // byte-identical to the pinned control arm for comparability.
+    if (flag('--question') === 'production') {
+        const { reviewQuestion } = await import(new URL('../../../packages/agent/dist/control-plane/index.js', import.meta.url));
+        REVIEW_QUESTION = reviewQuestion;
+        console.error('[m8] question source: production @frontbase/agent dist');
+    }
 
     const rawCases = readFileSync(casesPath, 'utf8');
     const casesSha = sha256(rawCases);
