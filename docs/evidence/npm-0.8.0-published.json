@@ -1,0 +1,25 @@
+{
+  "state": "published",
+  "source": "codex/npm-0.8.0-candidate (draft PR #95, CI 14/14 green on run 51754520659), based on main 1079e16e — the consolidation of the M6 local-first line (PR #93, merged 110e0ae4) with the qualified W1 line-repeat reviewer question adopted in production",
+  "version": "0.8.0",
+  "tag": "latest",
+  "publishedAt": "2026-12-25T09:01Z (owner-run publication with per-archive one-time-password authorization; frontbase processed asynchronously and verified live shortly after)",
+  "packages": 11,
+  "cleanInstalls": [
+    { "name": "@frontbase-framework/translation", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/liteparse", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/agent", "version": "0.8.0", "tag": "latest", "integrity": "sha512-tytNrTOIyL+mJoha8UokvUWMOjdUdYTWsAQXq+OYIVBijglMENuV9Y03/z4reTcuAbthUvIaU0a9FN1co2FU4g== (aggregate spot-check: frontbase)" },
+    { "name": "@frontbase-framework/compiler", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/ui-components", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/edge-core", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/edge-infra", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/builder", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/backend", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/console", "version": "0.8.0", "tag": "latest" },
+    { "name": "@frontbase-framework/frontbase", "version": "0.8.0", "tag": "latest", "shasum": "d80a4d63958180bdec5352ff4cace2392dcc030e", "integrity": "sha512-tytNrTOIyL+mJoha8UokvUWMOjdUdYTWsAQXq+OYIVBijglMENuV9Y03/z4reTcuAbthUvIaU0a9FN1co2FU4g==" }
+  ],
+  "cleanInstallsNote": "the agent row above records the aggregate spot-check integrity; the full sweep below is authoritative",
+  "verification": "registry packument queried per package; version 0.8.0 and dist-tag latest = 0.8.0 on all eleven; every registry integrity value byte-compares equal with the local release archives packed from the staged tree (11/11 MATCH); published-CLI qualification npx --yes --package @frontbase-framework/frontbase@0.8.0 frontbase init my-app --full: PASS 20/20, 0 failed, 0 warnings",
+  "publicationIncidents": "the first automated attempt failed silently (expired npm token, E401; browser-auth exit-0 trap — registry untouched, caught by per-archive verification). The owner's authorized publication hit npm's new one-time-password requirement (EOTP on all eleven). The owner ran publish-0.8.0.cmd with a fresh OTP: all eleven landed; the sanity view hit CDN propagation lag for 9 packages (all resolved within ~3 minutes; direct packument checks confirm) and the frontbase aggregate (28.8 MB) appeared in the packument minutes after its acceptance notice — a premature re-publish attempt returned 'cannot publish over 0.8.0', confirming the original had landed; registry integrity byte-matches the local archive",
+  "note": "rollout of the same commit already live on all three hosts (Study 5c4ee05f, VPS cmy2pogoc, Cloud 25e93f64) with rollback points recorded in the program plan"
+}
