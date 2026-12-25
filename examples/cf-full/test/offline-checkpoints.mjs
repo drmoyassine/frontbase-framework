@@ -219,7 +219,9 @@ async function browser(){
         await ready()
     }
     const selected=async(id,n)=>{
-        await tab.locator('[data-fb-record-key="'+id+'"]').first().evaluate(el=>el.firstElementChild.scrollIntoView())
+        // The scroll is cosmetic; WebKit can reach this before the record's
+        // inner content attaches, so scroll only when the child exists.
+        await tab.locator('[data-fb-record-key="'+id+'"]').first().evaluate(el=>{const inner=el.firstElementChild;if(inner)inner.scrollIntoView()})
         await tab.locator('a[data-saved-count="'+n+'"]').waitFor({state:'attached'}).catch(async error=>{
             console.error('save failed',await tab.evaluate(()=>[isSecureContext,!!navigator.serviceWorker,!!navigator.locks,document.querySelector('[data-saved-count]')?.dataset.savedCount]),calls.slice(-3))
             throw error
