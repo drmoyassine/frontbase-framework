@@ -1,0 +1,14 @@
+{
+  "bank": 4,
+  "purpose": "small fresh qualification bank for the production-question runs (--question production); generated before any inference and frozen",
+  "outPath": "module8-cases-v4-small.json",
+  "sha256": "c78a2c9de740306fc81ef97667df110c67d37a8d499de80c4fbf265a77f6b7a5",
+  "casesSha256": "088aeebcf121db9231bb6659e522a5c2f931c1d60ecef733f4879a1a0f84d834",
+  "domainsSha256": "8ec48b8479a855b2ff86f4378c76f996f9b7209fdff81af0bdfae4417591c2ab",
+  "cases": 105,
+  "denials": 16,
+  "seed": 20261225,
+  "perCategory": 15,
+  "deterministic": true,
+  "generated": "2026-12-25"
+}

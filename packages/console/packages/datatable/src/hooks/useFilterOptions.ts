@@ -1,3 +1,4 @@
+import { LIST_STALE_MS, listCacheKey } from '@frontbase/types';
 import { requestPageList } from '@frontbase/types';
 import { useQuery } from '@tanstack/react-query';
 import type { FilterConfig, DataRequest } from '../types';
@@ -23,6 +24,7 @@ interface UseFilterOptionsOptions {
     filters: FilterConfig[];
     tableName?: string;
     dataSourceId?: string;
+    binding?: { sourceSchema?:string; viewId?:string; _localePath?:string; refreshInterval?:number } | null;
     cascadingFilters?: Record<string, any>;
     searchQuery?: string;
     pageList?:{path:string;componentId:string;versionId:string};
@@ -37,13 +39,14 @@ export function useFilterOptions({
     mode,
     filters,
     tableName,
-    dataSourceId,
+    dataSourceId, binding,
     cascadingFilters = {},
     searchQuery,
     pageList, enabled = true,
 }: UseFilterOptionsOptions) {
     return useQuery({
-        queryKey: ['filter-options', mode, pageList, dataSourceId, tableName, filters, pageList?null:cascadingFilters, pageList?null:searchQuery],
+        queryKey: [...listCacheKey({dataSourceId,tableName,sourceSchema:binding?.sourceSchema}),
+            'filter-options', mode, pageList, binding?.viewId, binding?._localePath, filters, pageList?null:cascadingFilters, pageList?null:searchQuery],
         queryFn: async ({signal}) => {
             const options: Record<string, { label: string; value: string }[]> = {};
 
@@ -78,87 +81,85 @@ export function useFilterOptions({
                     continue;
                 }
 
-                try {
-                    // Build cascading filter context (exclude current filter)
-                    const otherFilters = Object.entries(cascadingFilters)
-                        .filter(([col]) => col !== filter.column)
-                        .filter(([_, val]) => val !== undefined && val !== null && val !== '')
-                        .map(([column, value]) => {
-                            const filterConfig = filters.find((f) => f.column === column);
-                            return {
-                                column,
-                                filterType: filterConfig?.filterType || 'text',
-                                value,
-                            };
-                        });
+                // Build cascading filter context (exclude current filter)
+                const otherFilters = Object.entries(cascadingFilters)
+                    .filter(([col]) => col !== filter.column)
+                    .filter(([_, val]) => val !== undefined && val !== null && val !== '')
+                    .map(([column, value]) => {
+                        const filterConfig = filters.find((f) => f.column === column);
+                        return {
+                            column,
+                            filterType: filterConfig?.filterType || 'text',
+                            value,
+                        };
+                    });
 
-                    // Build request body
-                    const requestBody: Record<string, any> = {
-                        ...filter.optionsDataRequest.body,
-                        filters: otherFilters,
-                    };
+                // Build request body
+                const requestBody: Record<string, any> = {
+                    ...filter.optionsDataRequest.body,
+                    filters: otherFilters,
+                };
 
-                    // Add search context if active
-                    if (searchQuery?.trim()) {
-                        requestBody.search_query = searchQuery;
+                // Add search context if active
+                if (searchQuery?.trim()) {
+                    requestBody.search_query = searchQuery;
+                }
+
+                let rawOptions: any[] = [];
+
+                if (mode === 'edge') {
+                    // Edge mode: use /api/data/execute
+                    const url = resolveEnvVars(filter.optionsDataRequest.url);
+                    const headers: Record<string, string> = {};
+                    for (const [k, v] of Object.entries(filter.optionsDataRequest.headers || {})) {
+                        headers[k] = resolveEnvVars(v);
                     }
 
-                    let rawOptions: any[] = [];
+                    const response = await fetch('/api/data/execute', {
+                        method: 'POST', signal,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            dataRequest: {
+                                ...filter.optionsDataRequest,
+                                url,
+                                headers,
+                                body: requestBody,
+                            },
+                        }),
+                    });
 
-                    if (mode === 'edge') {
-                        // Edge mode: use /api/data/execute
-                        const url = resolveEnvVars(filter.optionsDataRequest.url);
-                        const headers: Record<string, string> = {};
-                        for (const [k, v] of Object.entries(filter.optionsDataRequest.headers || {})) {
-                            headers[k] = resolveEnvVars(v);
-                        }
-
-                        const response = await fetch('/api/data/execute', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                dataRequest: {
-                                    ...filter.optionsDataRequest,
-                                    url,
-                                    headers,
-                                    body: requestBody,
-                                },
-                            }),
-                        });
-
+                    if (!response.ok) throw Error('Filter choices could not be loaded.');
+                    const result = await response.json();
+                    if (result.success) {
+                        rawOptions = result.data?.rows || result.data || [];
+                    } else throw Error('Filter choices could not be loaded.');
+                } else {
+                    // Builder mode: fetch distinct values from the Frontbase API
+                    const response = await fetch(
+                        `/api/sync/datasources/${dataSourceId}/tables/${tableName}/columns/${filter.column}/distinct`, {signal}
+                    );
+                    if (response.ok) {
                         const result = await response.json();
-                        if (result.success) {
-                            rawOptions = result.data?.rows || result.data || [];
-                        }
-                    } else {
-                        // Builder mode: fetch distinct values from the Frontbase API
-                        const response = await fetch(
-                            `/api/sync/datasources/${dataSourceId}/tables/${tableName}/columns/${filter.column}/distinct`
-                        );
-                        if (response.ok) {
-                            const result = await response.json();
-                            rawOptions = result.values || [];
-                        }
-                    }
+                        rawOptions = result.values || [];
+                    } else throw Error('Filter choices could not be loaded.');
+                }
 
-                    // Normalize options
-                    if (Array.isArray(rawOptions)) {
-                        options[filter.column] = rawOptions.map((val: any) => {
-                            const strVal =
-                                val !== null && typeof val === 'object'
-                                    ? (Object.values(val)[0] as string)
-                                    : String(val);
-                            return { label: strVal, value: strVal };
-                        });
-                    }
-                } catch (e) {
-                    console.error('Error fetching options for', filter.column, e);
+                // Normalize options
+                if (Array.isArray(rawOptions)) {
+                    options[filter.column] = rawOptions.map((val: any) => {
+                        const strVal =
+                            val !== null && typeof val === 'object'
+                                ? (Object.values(val)[0] as string)
+                                : String(val);
+                        return { label: strVal, value: strVal };
+                    });
                 }
             }
 
             return options;
         },
         enabled: enabled && filters.length > 0,
-        staleTime: 30_000, // 30 seconds
+        staleTime: LIST_STALE_MS,
+        refetchInterval: binding?.refreshInterval && binding.refreshInterval > 0 ? binding.refreshInterval * 1000 : false,
     });
 }

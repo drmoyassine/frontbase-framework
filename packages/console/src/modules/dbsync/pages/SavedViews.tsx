@@ -1,3 +1,4 @@
+import { listInvalidation } from '@frontbase/types';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useSearchParams} from 'react-router-dom';
@@ -13,14 +14,18 @@ export function SavedViews(){
     async function removeView(view:ViewAsset){
         if(busy||view.usage?.length||!window.confirm(`Delete view "${view.name}"?`))return;
         setBusy(true);setMessage('');
-        try{await viewsApi.delete(view.id);if(selected?.id===view.id)selectView();await client.invalidateQueries({queryKey:['saved-view-assets']});await client.invalidateQueries({queryKey:['datasources']});setMessage('Saved view deleted.');}
+        try{await viewsApi.delete(view.id);
+            client.removeQueries({queryKey:['saved-view-detail',view.id]});
+            await client.invalidateQueries(listInvalidation({dataSourceId:view.datasource_id,sourceSchema:view.source_schema,tableName:view.target_table}));
+            await client.invalidateQueries({queryKey:['list-source-views']});
+            if(selected?.id===view.id)selectView();await client.invalidateQueries({queryKey:['saved-view-assets']});await client.invalidateQueries({queryKey:['datasources']});setMessage('Saved view deleted.');}
         catch{setMessage('Could not delete the saved view. Reload and retry.');}finally{setBusy(false);}
     }
     async function migrate(mode:'preview'|'apply'){
         setBusy(true);setMessage('');try{
             const state=await api.get('/api/project/site-configuration/publication/state/',{baseURL:''});
             const response=await api.post('/api/project/live-list-migration/editable/',{mode,baseHash:state.data.pointer?.hash,...(mode==='apply'?{planHash:plan.planHash}:{})},{baseURL:''});
-            if(mode==='preview')setPlan(response.data);else{setPlan(undefined);setMessage('Selection is now stored in editable saved filters. Published pages and pending designs were preserved.');await client.invalidateQueries({queryKey:['saved-view-assets']});await client.invalidateQueries({queryKey:['datasources']});}
+            if(mode==='preview')setPlan(response.data);else{setPlan(undefined);await client.invalidateQueries(listInvalidation());setMessage('Selection is now stored in editable saved filters. Published pages and pending designs were preserved.');await client.invalidateQueries({queryKey:['saved-view-assets']});await client.invalidateQueries({queryKey:['datasources']});}
         }catch(error:any){setMessage(error.response?.data?.detail||'Conversion stopped. Reload state before retrying.');}finally{setBusy(false);}
     }
     return <div className="space-y-4"><div className="flex items-center justify-between gap-4"><div><h3 className="text-lg font-semibold">Saved Views</h3><p className="text-sm text-muted-foreground">Reusable filters and fields for live data.</p></div><button className="underline text-sm" onClick={()=>void views.refetch()}>Reload views</button></div><input aria-label="Search saved views" placeholder="Search views, datasource or tableâ€¦" className="w-full rounded border bg-background p-2" value={search} onChange={e=>setSearch(e.target.value)}/>

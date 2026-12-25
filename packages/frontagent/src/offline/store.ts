@@ -1,6 +1,6 @@
 import {noteSourceDigest, noteVectorFormat, packNoteVector, unpackNoteVector,
     type NoteVectorBatch, type NoteVectorItem, type PackedNoteVector} from '@frontbase/agent/browser-models';
-import type { PGliteWorker } from '@electric-sql/pglite/worker';
+import type { BrowserStorage } from './browser-storage.js';
 
 const kinds = ['conversation','memory','submission','preference','record'] as const;
 export type OfflineKind = typeof kinds[number];
@@ -60,7 +60,7 @@ export class OfflineStore {
     private guard() {
         if (!this.active) throw Error('Offline data is locked.');
     }
-    constructor(readonly scope:string, private db:PGliteWorker, private codec:Codec,
+    constructor(readonly scope:string, private db:BrowserStorage, private codec:Codec,
         private exchange: Exchange, private track:(s:OfflineStore)=>void = ()=>{},
         private readonly protectedWorkspace=false) {}
     close() {

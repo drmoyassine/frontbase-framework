@@ -1,3 +1,4 @@
+import { LIST_STALE_MS, listCacheKey } from '@frontbase/types';
 import {useState,useEffect,useMemo,useRef} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import type {DataTableBinding} from '../types';
@@ -42,7 +43,7 @@ export function useDataTableData({
     const identity=JSON.stringify([binding&&liveListIdentity(binding),binding?._blockVersionId,page,pageSize,sortColumn,sortDirection,filters,searchQuery,resolvedHiddenFilters]);
     const seed=useRef({identity,rows:initialData});
     return useQuery({
-        queryKey:['datatable-live-v2',mode,identity],
+        queryKey:[...listCacheKey(binding),'datatable-live-v2',mode,identity],
         queryFn:async({signal})=>{
             if(!binding)return {data:[],total:0};
             const result=await fetchLiveList(binding,{page,pageSize,sortColumn,sortDirection,filters,search:searchQuery,hidden:resolvedHiddenFilters},mode==='builder'||isBuilderCanvas()?'builder':'edge',signal);
@@ -50,7 +51,7 @@ export function useDataTableData({
         },
         initialData:initialData&&initialData.length<=liveListPageSize(pageSize)&&initialData===seed.current.rows&&identity===seed.current.identity&&!resolvedHiddenFilters.length?{data:initialData,total:initialTotal}:undefined,
         enabled: enabled && !!binding?.tableName,
-        staleTime: 60_000, // 1 minute
+        staleTime: LIST_STALE_MS, // 1 minute
         refetchInterval: binding?.refreshInterval && binding.refreshInterval > 0
             ? binding.refreshInterval * 1000
             : false,

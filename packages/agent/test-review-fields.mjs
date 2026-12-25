@@ -41,7 +41,10 @@ for(const label of ['Vault','vault-rack','sender','','Sender '])
 assert.equal(reviewExactReply('', 'Sender','Elm'),null);
 
 // Labels are constrained before they can reach the question or the input.
-assert.doesNotMatch(reviewQuestion('Sender'),/Sender:|Elm|\n/);
-assert.equal(reviewQuestion('Sender'),'Return just the Sender value exactly as written.');
+// The qualified line-repeat form quotes the label prefix by design (frozen
+// banks 694/682/686 of 700, zero competing deliveries); the question still
+// must stay single-line and must never contain an answer value.
+assert.doesNotMatch(reviewQuestion('Sender'),/Elm|\n/);
+assert.equal(reviewQuestion('Sender'),'Repeat the line that begins with "Sender:" exactly as written. Output nothing else.');
 assert.equal(reviewExactReply('Sender: Elm',reviewQuestion('Sender'),'Elm'),null);
 console.log('PASS one exact-field rule for scheduled and interactive reviews');

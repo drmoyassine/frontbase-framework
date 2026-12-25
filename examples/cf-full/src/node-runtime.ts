@@ -99,6 +99,7 @@ const runner = options.wrapRunner?.(stateDb.runner) ?? stateDb.runner;
 const garage = compose?.garage(runner);
 const hostedModel = compose?.workspaceAI?.model;
 const engine = await createCmsEngine({
+    offlineLists:env.FRONTBASE_OFFLINE_LISTS,
     // Only the operator's Compose service can receive this key. URLs never come from a package.
     localTools: env.FRONTBASE_TOOLS_KEY && env.FRONTBASE_TOOLS_KEY.length>=32
         ? async request => fetch('http://frontbase-tools:8787/mcp',{

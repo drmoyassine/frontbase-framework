@@ -27,6 +27,8 @@ function directoryPlan(layout: PageLayoutData,published?:PublishedDirectoryProje
 export class LivePageRequestError extends Error{}
 export type LiveRoute={role:'institution'|'program'|'article'|'editorial';row:Record<string,unknown>};
 export interface LivePageReader{
+    /** Internal metadata from this request's approved directory views. */
+    offlineViewScope?:(source:string,view:string)=>unknown;
     close?():void|Promise<void>;
     queries:QueryRegistry;
     liveQuery:PublishedLiveQuery;

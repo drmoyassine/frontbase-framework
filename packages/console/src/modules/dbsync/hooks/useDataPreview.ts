@@ -1,3 +1,4 @@
+import { listInvalidation } from '@frontbase/types';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { shallow } from 'zustand/shallow';
@@ -119,7 +120,7 @@ export const useDataPreview = ({
     },[savedView?.id,savedSelection]);
 
     const {
-        tables, isLoadingTables, isFetchingTables, tablesError, refetchTables, schemaData, data, isLoading, error, isFetchingData, fetchNextPage, hasNextPage, isFetchingNextPage, refetchData,
+        tables, isLoadingTables, isFetchingTables, tablesError, refetchTables, schemaData, data, isLoading, error, isFetchingData, fetchNextPage, hasNextPage, isFetchingNextPage,
         searchResults, isSearchingByQuery, refreshSchemaMutation
     } = useDataPreviewData({
         savedView:savedPreview,
@@ -319,6 +320,7 @@ export const useDataPreview = ({
 
 
     // Copy/Paste Logic for View Saving/Restoring (Simplified for brevity but preserving functionality)
+    const refreshLists = () => queryClient.invalidateQueries(listInvalidation({dataSourceId:datasourceId,sourceSchema,tableName:selectedTable}));
     const handleSaveView = async (suggestedBindingColumns?: string[]) => {
         if (isSaving || !viewName.trim() || !selectedTable) return;
         setIsSaving(true);
@@ -342,21 +344,20 @@ export const useDataPreview = ({
                 setPreviewSelection(savedViewFilters(response.data.filters));
                 setBindingColumns(response.data.binding_columns??null);
             }
-            await Promise.all(['saved-view-assets','datasources','saved-view-detail','schema-known-views',
-                ...(selectedBindingColumns!==undefined?['variables']:[])].map(key=>queryClient.invalidateQueries({queryKey:[key]})));
+            if (!savedView) await datasourcesApi.clearSession(datasourceId, selectedTable, sourceSchema);
+            await Promise.all([refreshLists(), ...['list-source-views','saved-view-assets','datasources','saved-view-detail','schema-known-views',
+                ...(selectedBindingColumns!==undefined?['variables']:[])].map(key=>queryClient.invalidateQueries({queryKey:[key]}))]);
             setSaveSuccess(true); onViewSaved?.(response.data); setTimeout(() => setSaveSuccess(false), 5000);
-            if (selectedTable&&!savedView) await datasourcesApi.clearSession(datasourceId, selectedTable, sourceSchema);
         } catch (err:any) { setSaveError(err.response?.data?.detail||'Could not save the view. Your edits are preserved.'); } finally { setIsSaving(false); }
     };
 
     const handleManualUpdate = async () => {
         if (!datasourceId || !selectedTable) return;
-        if(savedView){await refetchData();return;}
+        if(savedView){await refreshLists();return;}
         try {
             setIsSessionLoading(true);
             if (selectedTable) await datasourcesApi.clearSession(datasourceId, selectedTable, sourceSchema);
             clearTableCache(String(datasourceId), selectedTable, sourceSchema);
-            queryClient.removeQueries({ queryKey: ['tableData', datasourceId, sourceSchema, selectedTable] });
             queryClient.removeQueries({ queryKey: ['tableSchema', datasourceId, sourceSchema, selectedTable] });
 
             filterState.setFilters(initialFilters || []);
@@ -366,7 +367,7 @@ export const useDataPreview = ({
             setWebhooks(initialWebhooks || []);
             initializeLayout({ pinnedColumns: (initialPinnedColumns as string[]) || [], columnOrder: (initialColumnOrder as string[]) || [], visibleColumns: initialVisibleColumns || [] });
 
-            await Promise.all([refetchData(), queryClient.invalidateQueries({ queryKey: ['tableSchema', datasourceId, sourceSchema, selectedTable] })]);
+            await Promise.all([refreshLists(), queryClient.invalidateQueries({ queryKey: ['tableSchema', datasourceId, sourceSchema, selectedTable] })]);
             setViewName(initialViewName || '');
             // Logic for viewId/table/default view...
             if (viewId) { setCurrentViewId(viewId); setCurrentStep(table?'records':'tables'); setIsSidebarCollapsed(!savedView); }
@@ -505,7 +506,7 @@ export const useDataPreview = ({
             handleNextMatch: filterState.handleNextMatch, handlePrevMatch: filterState.handlePrevMatch, copyToClipboard,
             addFilter: filterState.addFilter, removeFilter: filterState.removeFilter, updateFilter: filterState.updateFilter,
             runRemoteSearch: filterState.runRemoteSearch, searchOtherCollections: filterState.searchOtherCollections,
-            searchAllDatasources: filterState.searchAllDatasources, handleSaveView, handleManualUpdate,
+            searchAllDatasources: filterState.searchAllDatasources, handleSaveView, handleManualUpdate, refreshLists,
             handleDataSearch: () => { if (filterState.dataSearchQuery.trim()) setShowDataSearchResults(true); },
             refreshSchemaMutation, triggerWebhookTest, fetchNextPage, refetchTables
         }

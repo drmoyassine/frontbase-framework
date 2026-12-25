@@ -1,6 +1,6 @@
 /** Install only build-manifest assets and explicit anonymous public pages.
  * Private data belongs to the user's isolated store, never Cache Storage. */
-type Surface = 'workspace' | 'visitor';
+type Surface = 'workspace' | 'visitor' | 'records';
 type Options = { surface: Surface; assets: string[] };
 
 function adminBase() {
@@ -65,7 +65,7 @@ function assetPath(raw: unknown, base: string): string {
     const path = url.pathname;
     if (url.origin !== location.origin || url.username || url.password || url.search || url.hash
         || !path.startsWith(base) || !/^\/[\w./-]+$/.test(path)
-        || !(fileType.test(path) || path === adminBase() + 'device-inference.html' || path === adminBase() + 'frontagent/visitor.html'))
+        || !(fileType.test(path) || path === adminBase() + 'device-inference.html' || path === adminBase() + 'frontagent/visitor.html' || path === adminBase() + 'frontagent/records.html'))
         throw Error('Unknown file in offline asset list.');
     return path;
 }
@@ -162,8 +162,8 @@ async function installShell(surface: Surface, base: string, pointer: string, ext
     const marker = await index.match(pointer);
     const previous = await marker?.text();
     const installed = previous && previous.startsWith('frontbase-offline-v1-' + surface + '-') &&
-        /^frontbase-offline-v1-(workspace|visitor)-[a-f0-9-]{36}$/.test(previous) ? previous : undefined;
-    const files = new Set([...extras, visitor + 'visitor.html']);
+        /^frontbase-offline-v1-(workspace|visitor|records)-[a-f0-9-]{36}$/.test(previous) ? previous : undefined;
+    const files = new Set([...extras, visitor + (surface === 'records' ? 'records.html' : 'visitor.html')]);
     if (surface === 'workspace') files.add(base);
     let existing: Set<string> | undefined;
     if (!refresh && installed && await caches.has(installed)) {
@@ -185,7 +185,7 @@ async function installShell(surface: Surface, base: string, pointer: string, ext
         throw error;
     }
     const version = JSON.stringify([agent.version, workspace?.version]);
-    for (const path of agent.assets) files.add(path);
+    for (const path of agent.assets) if(surface!=='records'||path.startsWith(visitor+'offline-db/'))files.add(path);
     for (const path of workspace?.assets ?? []) files.add(path);
     if (complete() && version === marker?.headers.get('X-Frontbase-Build')) return;
     // Never discard a working installation due to a partial download or quota error.

@@ -12,7 +12,7 @@ const destination={source:'binding:local-edge',model};
 const parent={name:'Test supervisor',systemPrompt:'PRIVATE SUPERVISOR',tools:['pages_list','pages_update'],skills:[],
     loop:{mode:'tools',handoff:'ask',fallbackModels:[destination],recoveryModels:[destination],browserThreads:6,turnBudgetMs:20000},
     generation:{temperature:0,topP:null,maxOutputTokens:32},context:{saveChats:true,budget:4096}};
-const question=label=>'Return just the '+label+' value exactly as written.';
+const question=label=>'Repeat the line that begins with "'+label+':" exactly as written. Output nothing else.';
 const text='Report your assigned field only.\nSender: Elm\nRecipient: Palm\nObserver: Olivewood';
 // Scripted replies come first. Otherwise the reviewer answers its asked field.
 const script=[],sent=[];

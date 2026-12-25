@@ -1,3 +1,4 @@
+import { LIST_STALE_MS, listCacheKey } from '@frontbase/types';
 import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { STALE } from '@/lib/queryCache';
@@ -59,7 +60,7 @@ export const useDataPreviewData = ({
         isFetching: isFetchingData,
         refetch: refetchData
     } = useInfiniteQuery({
-        queryKey: ['tableData', datasourceId, sourceSchema, selectedTable, appliedFilters, savedResults?.id,savedResults?.updated_at,draftFilters],
+        queryKey: [...listCacheKey({dataSourceId:datasourceId,sourceSchema,tableName:selectedTable}), 'inspector', appliedFilters, savedResults?.id,savedResults?.updated_at,draftFilters],
         queryFn: async ({ pageParam = 0, signal }) => {
             if(savedResults){
                 const {data}=await api.post<{rows:Record<string,unknown>[];total:number;pageSize:number}>(`/views/${encodeURIComponent(savedResults.id)}/preview/`,{
@@ -78,7 +79,7 @@ export const useDataPreviewData = ({
         },
         initialPageParam: 0,
         enabled: isOpen && !!datasourceId && !!selectedTable,
-        staleTime: 1000 * 60 * 10, // custom TTL (not a STALE tier) — 10 minutes cache for data by default
+        staleTime: LIST_STALE_MS,
     });
 
     // Flatten paginated data for use in the component

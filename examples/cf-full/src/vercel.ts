@@ -66,6 +66,7 @@ function engine(): Promise<Hono> {
             console.log(`[frontbase] state db: ${stateDb.kind} (${stateDb.displayUrl})`);
             const envServices = parseEnvServices(env);
             return createCmsEngine({
+                offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                 externalFetch,
                 formSecurity: formSecurityFromEnv(env),
                 mailEnv: env,

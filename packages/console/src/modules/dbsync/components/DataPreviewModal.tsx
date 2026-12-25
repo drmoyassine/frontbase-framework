@@ -1,3 +1,6 @@
+import {lazy,Suspense} from 'react';
+import {isCloud} from '@/lib/edition';
+const OfflineCoverage=lazy(()=>import('./OfflineCoverage'));
 import {DatasourceSchemaSelector,useDatasourceSchema} from './DatasourceSchemaSelector';
 import {SavedViewInspectorLoader} from './SavedViewInspector';
 import {SavedFilterEditor} from './SavedFilterEditor';
@@ -90,6 +93,10 @@ const DataInspector = (props: DataPreviewModalProps) => {
                 {saveSuccess&&<p role="status" className="px-4 py-2 text-sm">View saved.</p>}
                 {props.viewTools}
                 {props.schemaSelector}
+                {!!selectedTable&&!isCloud()&&<Suspense fallback={null}>
+                    <OfflineCoverage source={props.datasourceId} table={selectedTable} schema={props.sourceSchema}
+                        view={selectedTable===props.savedView?.target_table&&props.sourceSchema===(props.savedView?.source_schema??undefined)?props.savedView?.id:undefined}/>
+                </Suspense>}
                 {editingDetailView&&
                     <details ref={bindingFields} className="border-b px-4 py-2 text-sm">
                         <summary className="cursor-pointer">Binding fields{state.bindingColumns&&` (${state.bindingColumns.length})`}</summary>
@@ -188,6 +195,8 @@ const DataInspector = (props: DataPreviewModalProps) => {
                             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                                 {activeTab === 'table' && (
                                     <DataPreviewToolbar
+                                        refreshRows={actions.refreshLists}
+                                        refreshing={isFetchingData}
                                         filterEditor={props.savedView && <section aria-label="Saved view filters" className="w-full min-w-0 space-y-2">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-sm font-medium">Filters</span>

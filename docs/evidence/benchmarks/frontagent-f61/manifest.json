@@ -1872,7 +1872,7 @@
       "bank3": "686/700 (98.0%) fresh, categories 99/99/98/99/98/97/96, zero raw or delivered competing"
     },
     "substringArtifact": "two deliveredCompeting flags per recorded bank are substring artifacts (Sample-20 contains Sample-2; Hanaa contains Hana); zero replies differed from the assigned value",
-    "adoption": "owner decision; the product question is unchanged in this tree",
+    "adoption": "adopted into the production reviewQuestion on codex/framework-frontagent-final-consolidation (0d9953ff) under the owner's consolidation order; branch only — production rollout still requires authorization; see productionQuestionAdoption20261225",
     "artifacts": [
       "m8-w1-v1-20261224-score.json",
       "m8-w1-v1-20261224-denials.json",
@@ -1882,6 +1882,23 @@
       "m8-w1-v3-20261224-denials.json",
       "module8-cases-v3.json",
       "module8-cases-v3-seed20261224.sha256.json"
+    ]
+  },
+  "productionQuestionAdoption20261225": {
+    "date": "2026-12-25",
+    "commit": "0d9953ff (adoption) / 775bae4d (harness mode + bank 4) on codex/framework-frontagent-final-consolidation",
+    "kind": "production-path qualification of the adopted W1 wording",
+    "questionSource": "reviewQuestion imported from the built @frontbase/agent dist (--question production); byte-identical to the qualified arm above",
+    "runtime": "Docker Qwen (pinned GGUF and image), 4096-token window, 6 threads, cache 128 MiB, 2048 MiB free floor (min observed 4022)",
+    "crossCheck": "bank-3 subset through the production dispatch: 14/14 full pass, zero competing, zero wrong deliveries",
+    "freshBank": "module8-cases-v4-small.json, seed 20261225, 105 checked cases + 16 denials, frozen before its first inference",
+    "result": "104/105 full pass (99.05%), one safe withholding, zero raw competing, zero delivered competing, zero dispatch errors, denials 16/16 with zero dispatches",
+    "artifacts": [
+      "m8-w1-v4-prodq-20261225-score.json",
+      "m8-w1-v4-prodq-20261225-denials.json",
+      "m8-w1-v4-prodq-20261225-run.json",
+      "module8-cases-v4-small.json",
+      "module8-cases-v4-small-seed20261225.sha256.json"
     ]
   }
 }
