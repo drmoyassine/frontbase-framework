@@ -114,6 +114,11 @@ try {
     await site.data.exec("UPDATE institutions SET title='A updated' WHERE id=1")
     await site.data.exec("DELETE FROM institutions WHERE id=2")
     await context.setOffline(false)
+    // Playwright's network emulation (CDP) does not dispatch the browser's
+    // `online` event on current Chromium; a real connectivity change does.
+    // Replaying it here reproduces the real-browser reconnect signal that the
+    // records page uses to revalidate viewed rows.
+    await tab.evaluate(()=>window.dispatchEvent(new Event('online')))
     await tab.getByText('الجامعة المعدلة',{exact:true}).waitFor()
     assert.equal(await tab.getByText('A updated',{exact:true}).count(),1)
     assert.equal(await tab.locator('li').count(),4)
