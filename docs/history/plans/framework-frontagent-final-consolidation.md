@@ -56,3 +56,6 @@ node --expose-gc examples/cf-full/test/offline-checkpoints.mjs
 ## Checkpoint log
 
 - (append: date · HEAD · what landed · next executable task)
+
+## Checkpoint log (append)
+- 2026-12-25 · PR #93 merged as main `110e0ae4` (CI 14/14 on the tip). Owner approved all five actions: merge, three-host rollout of W1+M6, 0.8.0 minor (exact version/tag re-confirmed pre-publish), both module boundaries as accepted scope (recorded in DECISIONS), standing holds unchanged. Executing: boundaries/claim docs PR → sequential rollout (Study in USA → VPS → Frontbase Cloud, rollback points recorded) → 0.8.0 staging → owner version/tag confirmation → publication → registry verification → receipts PR.
