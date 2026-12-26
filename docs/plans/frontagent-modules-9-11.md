@@ -1,0 +1,91 @@
+# FrontAgent implementation plan · Modules 9–11
+
+Approved direction · 27 December 2026 · Planning only · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
+
+**Start with 9A.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
+
+## Where this fits
+
+| Stage | Question it answers | Handoff |
+| --- | --- | --- |
+| [Modules 0–8](../evidence/framework-frontagent-reconciliation.md) | What can the agent do today? | Reuse profiles, shared loop, memory, learning, tools, UI, graphs, browser actions, handoff and scheduling. Preserve the accepted 0.8.0 boundaries. |
+| 9 · Unified agent intelligence | What may the agent know, do and delegate? | One policy and context preparation path with tested adapters and safe recovery. |
+| 10 · Model and compute portability | Where can this agent run effectively? | Versioned model catalog, qualified execution combinations and policy-controlled placement. |
+| 11 · Model development | What errors remain after the harness and runtime are controlled? | Deferred research against frozen stock baselines. No training authorized by this plan. |
+
+Keep agent identity and revision, intelligence profile, generation model, decision model, inference engine and compute resource independently configurable. A change of hardware keeps the agent. Delegating to another agent changes the acting identity and requires a fresh authorization decision. Neither operation implicitly grants data access.
+
+Keep the existing package architecture. Shared behavior belongs in the agent library, resource access in adapters and editing in the host application. Keep consumer-specific business rules out of the framework.
+
+## Baseline and first experiment
+
+The [consolidation record](../history/plans/framework-frontagent-final-consolidation.md) and [decisions](../history/DECISIONS.md) close the previous scope. They do not certify the capabilities planned here.
+
+- [Browser chat](../../packages/console/src/components/agent/WorkspaceAgentChat.tsx) and [device inference](../../packages/console/src/components/agent/deviceInference.ts) already use MiniLM for eligible discovery. Standard chat passes a notes-only selector or no source. A callable guidance adapter alone does not establish automatic retrieval of published experience.
+- [Hosted routes](../../packages/backend/src/api/routes/workspace-models.ts) supply linked memory to the [hosted harness](../../packages/backend/src/api/routes/workspace-harness.ts). Smart-mode paths can use lexical relevance. Verify every entry point before assuming semantic parity.
+- The [shared turn](../../packages/agent/src/workspace-turn.ts) and [guidance selector](../../packages/agent/src/control-plane/knowledge-discovery.ts) support a strict, single-revision lookup. Preserve that mode separately from combined context. Interrupted interactive runs currently support observing status and restarting. Never silently replay an uncertain action.
+
+**9A first test.** Publish one disposable agent with a tool, a skill, a linked fact and two competing guidance revisions about equipment returns. Ask a paraphrased question, an underspecified question and one with an explicit qualifier. Repeat after revoking the relevant grant. Use browser, Docker and a remote adapter under identical grants, then deliberately narrow one destination. Record eligible IDs, ranks, exclusions, token counts, actual model inputs with synthetic data, tool dispatches and final source IDs. Compare the UI path against the direct harness invocation. Isolate missing wiring from retrieval errors and generation errors before changing ranking or models.
+
+## Module 9 · Unified agent intelligence
+
+The **Context and Permissions Manager (CPM)** prepares each turn. Resolve principal, workspace, case, entity, agent revision and destination → filter authorized candidates → rank → allocate context → invoke the model → check proposed actions and results. Revalidate at retrieval, before disclosure, execution, delegation and resume. Each resource or service independently enforces authorization. Neither browser state nor model output confers permission.
+
+| Sprint | Implementation and exit test |
+| --- | --- |
+| 9A | Inventory workspace, visitor, API/MCP, scheduled and headless entry points. Publish a runtime matrix of available, selected, skipped and missing capabilities, with the baseline traces above. Distinguish local, mocked and live paths. |
+| 9B | Centralize context and permission decisions. Keep per-agent policy, scope, approval and destination constraints. Prove denial across users, cases, workspaces, unauthorized agents and revoked grants, including cached and offline records. |
+| 9C | Provide one embedding interface. Reuse browser MiniLM ONNX/WASM, evaluate native ONNX on Docker and compatible host-side adapters for remote inference. Reuse a query vector per turn, version indexes by encoder and revision, invalidate on edits and permission changes. Test cold, partial, stale and missing indexes. |
+| 9D | Discover approved tools, skills, notes, memories, published knowledge, components and saved views through shared selection policy. Compare semantic, lexical and combined retrieval. Preserve qualifiers, exceptions and ambiguity handling. Start with the current guidance cutoff 0.45 and margin 0.08 for guidance only. Prove ordinary chat reaches authorized guidance without exposing the catalog to a remote model. |
+| 9E | Compose stable instructions, goal, active summary, recent turns, retrieved evidence, tools and UI under Smart and Custom budgets. Retain 60% compaction and 75% hard input ceiling, with response and tool reserves. Inspect pruning reasons and cache reuse. Verify combined turns and strict evidence-only turns separately. |
+| 9F | Default to semantic discovery when supported. Handle missing assets, no network, unavailable storage and revoked access explicitly. Show the effective mode and fallback reason. A browser must work after local installation and Docker without an open tab. Remote inference requires connectivity. Never silently export private data or change to paid compute. |
+| 9G | Persist portable goals, completed steps, evidence references, approvals, side-effect receipts, pending steps and revision identifiers. Revalidate before continuing. Test crash before and after dispatch, cancellation, expiry and permission changes. If delivery is uncertain, reconcile or stop for confirmation. No duplicate effects. Retain observe-then-restart where safe resume cannot be proven. |
+| 9H | Exercise independent operation, escalation, offloading, consultation, collaboration and handoff. Keep control with the caller for delegated subtasks and explicitly transfer ownership for handoff. Bound depth, cycles, concurrency, cost and time. Test refusal, partial failure, cancellation and unauthorized forwarding. Transfer only permitted state, never credentials, model heaps or KV caches. |
+| 9I | Independently qualify the same published revisions on browser, Docker and remote paths. Require consistent policy and evidence eligibility under equivalent permissions. Report model-specific answer differences, degraded capability and open live checks separately. |
+
+**UX.** Keep Prompt, Loop and Settings. Prompt defines instructions and resources, Loop defines discovery and coordination, Settings defines model, compute, privacy and budgets. Default to simple choices with expandable controls. The test inspector should explain which sources were used or excluded, the effective grants, token allocation, backend and fallback without revealing restricted content.
+
+## Module 10 · Model and compute portability
+
+Use the existing AI Agents dashboard for agent choices and Infrastructure → AI Compute for resource connections. Keep credentials in Connected Accounts. Show model, compute, acceleration and fallback first. Reveal advanced placement, latency, cost and privacy rules on demand.
+
+Initial catalog targets are Nano (LFM2.5-230M), Mini (LFM2.5-350M), Vision (LFM2.5-VL-450M) and Qwen3.5-0.8B. Preserve all four browser paths and stock Docker Qwen. Qualify all four on both CPU runtimes before advertising parity. Qualify image handling separately from text. WebGPU, Docker GPU, on-premises and serverless GPU combinations are candidates until measured.
+
+| Sprint | Implementation and exit test |
+| --- | --- |
+| 10A | Versioned model registry for generation and decision models. Include family, license and notices, URLs, hashes, size, quantization, tokenizer, templates, tool syntax, sampling, projector, memory, tested contexts, engine versions, capabilities, limitations and evidence. Distinguish candidate, qualified and unsupported. Reject corrupt or incompatible manifests and preserve existing profile IDs. |
+| 10B | Selectively install and run all four profiles in browser WASM and Docker CPU. Verify streaming, clarification, tools, memory, restart, offline assets and conditional projector loading. Do not require every model to be downloaded. |
+| 10C | Add compatible user-provided models and inference endpoints without harness changes. Validate capabilities, templates, endpoint access and artifact provenance. Test invalid configuration and unavailable endpoints. |
+| 10D | Benchmark browser WebGPU feasibility per model and device against WASM. Measure startup, transfer, memory, correctness, prefill, decode and sustained performance. Record unsupported operators and formats. |
+| 10E | Enable automatic local acceleration only for qualified improvements. Simulate adapter loss, out-of-memory and unsupported browsers. Fall back safely to local CPU within policy and prevent duplicate actions. |
+| 10F | Qualify optional Docker GPU execution with declared drivers, device limits and CPU fallback. Keep the CPU installation usable without GPU dependencies. |
+| 10G | Connect owner-managed workstations and on-premises inference servers through scoped, authenticated adapters. Verify revocation, network boundaries and availability. |
+| 10H | Add serverless and dedicated GPU adapters. Test cold start, readiness, quota, cancellation, stop, idle expiry, cost limits and teardown using isolated resources. Require authorization for billable capacity. |
+| 10I | Apply per-agent compute preferences. Filter by permissions, residency, capability, budget and availability before ranking latency or cost. Test device-only, self-host-only and authorized cloud policies. Never confuse compute migration with delegation. |
+| 10J | Publish a model × engine × resource matrix with observed context limits, quality, memory, throughput and recovery. Verify portable profile export/import and rollback to a pinned working combination. |
+
+Example local-first preference when explicitly allowed: qualified WebGPU → WASM → Docker CPU → on-premises GPU → serverless GPU. Device-only policy stops after WASM. A remote LLM API and a rented GPU hosting the owner's model have different trust and billing boundaries.
+
+## Module 11 · Deferred model development
+
+Extend the [training plan](frontagent-training.md). Build evaluation sets before training data. Use independent domains and deduplicate historical questions and paraphrases. Keep research opt-in and separate from stock profile delivery.
+
+| Proposed sprint | Research question and evidence |
+| --- | --- |
+| 11A | Attribute remaining errors to retrieval, template, context, tool policy, generation or scoring. Freeze unseen English cases and stock baselines first. |
+| 11B | Compare MiniLM classification heads for intent, Boolean decisions, complexity and ambiguity. Evaluate token-level NER separately from sentence embeddings. Measure calibration, latency and memory. |
+| 11C | Evaluate profile-specific tuning for exact tools, arguments, clarification, unsupported requests, permissions, retrieval and learning outcomes. Keep small-model reasoning and Qwen bounded reasoning results separate. |
+| 11D | Evaluate OpenUI, WebMCP, DevTools, visual grounding and multimodal extraction on unfamiliar layouts, distractors and missing targets. |
+| 11E | Compare quantization, CPU/GPU portability and training gains against stock models under equal budgets. Require licensing, lineage, independent holdouts, regression reports and a reversible version pin before proposing promotion. |
+
+No training, private-data collection, additional model downloads, paid experiments or automatic upgrades are authorized by this roadmap. Keep Zig retired. Reconsider weight edits only under a separate research decision.
+
+## Qualification and handoff
+
+- Start with 4,096 tokens and six verified CPU threads where supported. Report actual threads, including clamps. Run one model and one heavy job at a time. Reserve at least 2 GiB free RAM and use higher startup thresholds when necessary. Stop owned work before breaching the floor. Increase contexts only after short tests pass.
+- Compare against pinned baselines. Separate cold and warm initialization, time to first text, prefill and decode, p50/p95 latency, KV reuse, peak memory, transfers and cost. Track source selection, delivery, wrongful refusals, abstentions, dispatch and disclosure separately. Target 95% per category directionally. Require zero unauthorized disclosures, wrong-source deliveries and duplicate side effects on safety-sensitive paths. Investigate every wrong selection even when withheld.
+- Use synthetic cases across multiple sectors. Freeze the evaluation bank before tuning. Retain [prior receipts](../evidence/benchmarks/frontagent-f61/README.md), including strict field review and scheduling, as regression evidence. Stop speculative tuning after two flat iterations and document trade-offs. Do not waive safety failures.
+- For each sprint record commit, configuration, reproducible commands, artifact hashes, tests, measurements, limitations and rollback. Run repository checks, builds and relevant security and mutation gates for implementation. Checkpoint separately. Keep implementation, independent qualification, publication and live deployment distinct.
+- Begin 10A design once 9A identifies the adapter boundaries. Require 9I evidence before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
+
+**Next executable task:** run the 9A paired trace before changing defaults. No runtime or release behavior changes in this planning checkpoint.
