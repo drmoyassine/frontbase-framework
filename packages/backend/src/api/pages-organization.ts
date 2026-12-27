@@ -29,10 +29,11 @@ export function validatePagesOrganization(value: PagesOrganization, ownedEntries
     return true;
 }
 
-const KEY = 'pages_organization:v1';
+export const pagesOrganizationKey = 'pages_organization:v1';
+const KEY = pagesOrganizationKey;
 export class PagesOrganizationStore {
     constructor(private runner: DbRunner, private tenant: string) {}
-    private async read(): Promise<{raw: string; value: PagesOrganization} | null> {
+    async read(): Promise<{raw: string; value: PagesOrganization} | null> {
         const rows = await this.runner.query('SELECT value FROM settings WHERE tenant_slug = ? AND key = ?', [this.tenant, KEY]);
         if (!rows.length) return null;
         try {

@@ -8,11 +8,12 @@ import { SearchReview } from './McpCatalog';
 import { WorkspaceCapabilities } from '@/components/agent/WorkspaceCapabilities';
 
 const api = vi.hoisted(() => ({
+    templateStatus: vi.fn(async ():Promise<unknown>=>({data:{installation:null}})),
     listMcpServers: vi.fn(async () => ({ mcpServers: [] })),
     createMcpServer: vi.fn(async () => ({})),
 }));
 vi.mock('@/services/agentIntegrationsApi', () => ({ agentIntegrationsApi: api }));
-vi.mock('@/client/client.gen',()=>({client:{instance:{get:async()=>({data:{templates:[{id:'booking-for-x',name:'Booking for X',description:'Education directory',roles:['home','article'],version:1}],atomicInstallAvailable:true}})}}}));
+vi.mock('@/client/client.gen',()=>({client:{instance:{get:async (path:string)=>path.endsWith('/status/')?api.templateStatus():({data:{templates:[{id:'booking-for-x',name:'Booking for X',description:'Education directory',roles:['home','article'],version:1}],atomicInstallAvailable:true}})}}}));
 vi.mock('@/stores/auth', () => ({ useAuthStore: (selector: Function) => selector({ user: { id: 'owner', role:'owner', tenant_id: 'one' } }) }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
@@ -32,6 +33,37 @@ it('opens the registry from Tools without changing profile grants', async () => 
 function renderMarket() {
     render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><Marketplace /></QueryClientProvider></MemoryRouter>);
 }
+
+function renderBooking(){
+    vi.stubGlobal('fetch',vi.fn(async (url:string)=>Response.json(url.endsWith('/edge')?{providers:[],packages:[]}:
+        {version:1,packages:[],templates:[{id:'booking-for-x',version:1,name:'Booking for X',roles:['home'],pricing:'free',description:'Directory'}]})));
+    renderMarket();
+}
+it('reads the installation receipt on the card and in details without reinstalling',async()=>{
+    api.templateStatus.mockResolvedValueOnce({data:{installation:{templateId:'booking-for-x',version:1,status:'installed'}}});
+    renderBooking();
+    await screen.findByText('Installed');
+    expect(screen.queryByRole('button',{name:'Install Booking for X'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Details for Booking for X'}));
+    expect(await screen.findByRole('button',{name:'Open Pages'})).toBeTruthy();
+    expect(screen.queryByRole('button',{name:'Install Booking for X'})).toBeNull();
+});
+it('offers install only on a confirmed empty workspace receipt',async()=>{
+    renderBooking();
+    expect(await screen.findByRole('button',{name:'Install Booking for X'})).toBeTruthy();
+});
+it('keeps uncertain receipts out of the install path',async()=>{
+    api.templateStatus.mockResolvedValueOnce({data:{installation:{templateId:'booking-for-x',version:1,status:'uncertain'}}});
+    renderBooking();
+    expect(await screen.findByRole('button',{name:'Check status Booking for X'})).toBeTruthy();
+    expect(screen.queryByText('Install')).toBeNull();
+});
+it('fails closed and retries a missing status response',async()=>{
+    api.templateStatus.mockResolvedValueOnce({data:{}});
+    renderBooking();
+    fireEvent.click(await screen.findByRole('button',{name:'Retry status'}));
+    expect(await screen.findByRole('button',{name:'Install Booking for X'})).toBeTruthy();
+});
 
 it('requires explicit approval and submits only the reviewed proposal identity', async () => {
     const post = vi.fn(async () => Response.json({ plan: {

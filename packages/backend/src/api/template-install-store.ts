@@ -2,6 +2,7 @@ import type {DbRunner} from '@frontbase/edge-infra';
 import {directoryConfigurationSchema,directoryConfigurationReadiness,encodeSourceConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {bookingPages,bookingMenus,bookingTemplate,digest} from './booking-template.js';
 import {z} from 'zod';
+import {PagesOrganizationStore,emptyPagesOrganization,pagesOrganizationKey,pagesOrganizationSchema} from './pages-organization.js';
 import {publicationHash} from './publication-hash.js';
 import {stableStringify} from '@frontbase/compiler/manifest';
 const SLOT='template_install:booking-for-x:v1',CONFIG='site_configuration:v1';
@@ -24,7 +25,8 @@ export class TemplateInstallStore{
    if(seed.name!=='Home'||seed.slug!=='home'||seed.title!=='Home'||seed.is_homepage!==1||seed.is_public!==1||seed.is_published!==1||seed.deleted_at!==null||seed.description!==null||seed.keywords!==null||seed.seo_data!==null||seed.last_write_operation!==null||seed.primary_auth_form!==null||seed.layout_data!==JSON.stringify(probeLayout)||seed.content_hash!==await digest(JSON.stringify(probeLayout)))throw new TemplateInstallConflict('The welcome page has been edited. Keep it and configure your site manually; installation will not replace it.');
    if(seed.id!==await PagesStore.welcomeId(this.owner))throw new TemplateInstallConflict('The homepage is not the generated welcome page.');
   }
-  return {seed:seed??null};
+  const organization=await new PagesOrganizationStore(this.db,this.owner).read();
+  return {seed:seed??null,organization};
  }
  async review(raw:unknown){
   const input=templateInstallInput.parse(raw);if(!this.db.atomicWrite)throw new TemplateInstallConflict('This state adapter does not support atomic template installation.');
@@ -44,6 +46,19 @@ export class TemplateInstallStore{
   const snapshot=await this.snapshot(),pages=await bookingPages(this.owner);
   // Recheck the exact snapshot used by Review, not just an earlier absent read.
   if(await digest(canonical({owner:this.owner,version:1,input,snapshot,pages}))!==reviewHash)throw new TemplateInstallConflict('The site changed. Review again.');
+  // Folder metadata is included in the review hash. Never replace existing folders or edit URLs.
+  const priorOrg=snapshot.organization;
+  const org=priorOrg?.value??emptyPagesOrganization();
+  const name='Booking for X Pages';
+  const existing=org.folders.find(f=>f.parentId===null && f.name===name);
+  const folder=existing??{id:crypto.randomUUID(),parentId:null,name,order:org.folders.length};
+  const start=org.placements.filter(p=>p.folderId===folder.id).reduce((n,p)=>Math.max(n,p.order+1),0);
+  const next=pagesOrganizationSchema.safeParse({
+   schemaVersion:1,revision:org.revision+1,folders:existing?org.folders:[...org.folders,folder],
+   placements:[...org.placements.filter(p=>p.entryId!==snapshot.seed?.id && !pages.some(page=>page.id===p.entryId)),
+    ...pages.map((page,i)=>({entryId:page.id,folderId:folder.id,order:start+i}))]
+  });
+  if(!next.success)throw new TemplateInstallConflict('The Pages workspace has reached its folder or placement limit.');
   const receipt={operationId,reviewHash,requestHash,phase:'applying',pages:pages.map(({id,name,role})=>({id,name,role})),welcomeBefore:snapshot.seed,createdAt:now};
   const pending=JSON.stringify(receipt);
   const claimed=await this.db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[this.owner,SLOT,pending,now]);
@@ -55,6 +70,13 @@ export class TemplateInstallStore{
   // A failed guard violates the already-existing owner slot's PK, rolling back the WHOLE atomic batch.
   const guard=`EXISTS(SELECT 1 FROM settings WHERE tenant_slug=? AND key=? AND value=?) AND (SELECT COUNT(*) FROM compat_pages WHERE tenant_slug=?)=${seed?1:0} AND NOT EXISTS(SELECT 1 FROM settings WHERE tenant_slug=? AND (key=? OR key=?)) AND NOT EXISTS(SELECT 1 FROM compat_page_versions WHERE tenant_slug=?)${seed?' AND EXISTS(SELECT 1 FROM compat_pages WHERE tenant_slug=? AND '+expected+')':''}`;
   statements.push({sql:`INSERT INTO settings(tenant_slug,key,value,updated_at) SELECT ?,?,?,? WHERE NOT (${guard})`,params:[this.owner,SLOT,'guard',now,this.owner,SLOT,pending,this.owner,this.owner,CONFIG,'app_menus:v1',this.owner,...(seed?[this.owner,...seedValues]:[])]});
+  // A concurrent folder edit must abort the entire install, including the page writes.
+  if(priorOrg){
+   statements.push({sql:'UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=?',params:[JSON.stringify(next.data),now,this.owner,pagesOrganizationKey,priorOrg.raw]});
+   statements.push({sql:'INSERT INTO settings(tenant_slug,key,value,updated_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM settings WHERE tenant_slug=? AND key=? AND value=?)',params:[this.owner,SLOT,'guard',now,this.owner,pagesOrganizationKey,JSON.stringify(next.data)]});
+  }else{
+   statements.push({sql:'INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',params:[this.owner,pagesOrganizationKey,JSON.stringify(next.data),now]});
+  }
   if(seed)statements.push({sql:'DELETE FROM compat_pages WHERE tenant_slug=? AND id=?',params:[this.owner,seed.id]});
   statements.push({sql:'INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',params:[this.owner,CONFIG,JSON.stringify(encodeSourceConfiguration(input.configuration,1)),now]});
   const menus=bookingMenus(),menuHash=await publicationHash(menus);

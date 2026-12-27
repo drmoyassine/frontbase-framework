@@ -11,6 +11,7 @@ import { canShowTemplateInstaller } from '@/lib/templateInstallerAccess';
 import { useAuthStore } from '@/stores/auth';
 import { McpServersManager, useMcpScope } from '@/modules/admin/components/McpServersManager';
 import { edgeAction, edgeRoute } from '@/modules/admin/components/McpCatalog';
+import { client } from '@/client/client.gen';
 import { InstallTemplateDialog } from './InstallTemplateDialog';
 
 type Tool = { name:string; effect:string; description:string };
@@ -64,6 +65,29 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
     const [provider,setProvider]=useState('');
     const admin=canShowTemplateInstaller(useAuthStore(s=>s.user?.role));
     const cache=useQueryClient();
+    const statusKey=['template-installation',...scope,'booking-for-x',1] as const;
+    const status=useQuery({
+        queryKey:statusKey, enabled:admin && type!=='mcp', retry:false, staleTime:0,
+        queryFn:async()=>{
+            const {data}=await client.instance.get('/api/project/templates/status/');
+            const installation=data?.installation;
+            if(installation===null)return 'available' as const;
+            if(installation?.templateId!=='booking-for-x' || installation.version!==1 ||
+                !['installed','uncertain'].includes(installation.status))throw Error('Invalid installation status');
+            return installation.status as 'installed'|'uncertain';
+        }
+    });
+    function templateAction(item:Template){
+        if(!admin || !supportedTemplate(item))return null;
+        if(status.isError)return <Button variant="outline" size="sm" onClick={()=>void status.refetch()}>Retry status</Button>;
+        if(status.isPending || status.isFetching)return <span role="status" className="text-sm">Checking installation...</span>;
+        if(status.data==='installed')return <span className="inline-flex items-center gap-2">
+            <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Installed</span>
+            <Button variant="outline" size="sm" onClick={()=>navigate('/pages')}>Open Pages</Button>
+        </span>;
+        const action=status.data==='uncertain'?'Check status':'Install';
+        return <Button size="sm" aria-label={action+' '+item.name} onClick={()=>{select(undefined);setTemplate(true);}}>{action}</Button>;
+    }
     const refresh=()=>{
         for(const key of ['mcp-servers','mcp-server-tools','workspace-frontagent-profile'])
             void cache.invalidateQueries({queryKey:[key,...scope]});
@@ -111,7 +135,6 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
     const loading=sources.some(s=>s.result.isLoading);
     function open(card:Card) {
         select(undefined);
-        if(card.kind==='template' && supportedTemplate(card.item))setTemplate(true);
         if(card.kind==='worker'){setProvider('');select(card);}
     }
     function filter(key:string){
@@ -155,7 +178,6 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             {visible.map(card=>{
                 const isTemplate=card.kind==='template';
                 const Icon=isTemplate?LayoutTemplate:card.item.central?Server:Cloud;
-                const action=card.kind==='worker'?'Deploy':'Install';
                 return <article key={card.key} className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md">
                     <Artwork card={card}/>
                     <div className="flex flex-1 flex-col p-5">
@@ -165,11 +187,11 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                         </div>
                         <h2 className="mt-3 break-words text-lg font-semibold tracking-tight">{card.title}</h2>
                         <p className="mb-5 mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{card.summary}</p>
-                        <footer className="flex items-center justify-between gap-2">
+                        <footer className="flex flex-wrap items-center justify-between gap-2">
                             <Button variant="ghost" size="sm" className="-ml-3" aria-label={'Details for '+card.title}
                                 onClick={()=>{setProvider('');select(card);}}>Details <ArrowUpRight className="ml-1 size-4"/></Button>
-                            {admin && (!isTemplate || supportedTemplate(card.item)) &&
-                                <Button size="sm" aria-label={action+' '+card.title} onClick={()=>open(card)}>{action}</Button>}
+                            {isTemplate ? templateAction(card.item) : admin &&
+                                <Button size="sm" aria-label={'Deploy '+card.title} onClick={()=>open(card)}>Deploy</Button>}
                         </footer>
                     </div>
                 </article>;
@@ -210,11 +232,16 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                         if(account && confirm('Deploy '+selected.title+' '+selected.item.version+' to '+account.name+'?'+(provider==='local'?'':' Cloudflare usage charges may apply.')))deploy.mutate(selected.item);
                     }}>{deploy.isPending?'Deploying…':provider==='local'?'Deploy on this VPS':'Deploy Worker'}</Button>
                 </>}
-                {admin && selected?.kind==='template' && supportedTemplate(selected.item) &&
-                    <Button onClick={()=>open(selected)}>Install {selected.title}</Button>}
+                {selected?.kind==='template' && templateAction(selected.item)}
             </DialogContent>
         </Dialog>
-        {admin && <InstallTemplateDialog open={template} onOpenChange={setTemplate}
-            onOpenPages={()=>navigate('/pages')} onInstalled={()=>{void cache.invalidateQueries({queryKey:['pages']});}}/>}
+        {admin && <InstallTemplateDialog open={template} onOpenChange={open=>{
+                setTemplate(open);
+                if(!open)void cache.invalidateQueries({queryKey:statusKey});
+            }}
+            onOpenPages={()=>navigate('/pages')} onInstalled={()=>{
+                void cache.invalidateQueries({queryKey:['pages']});
+                void cache.invalidateQueries({queryKey:statusKey});
+            }}/>}
     </section>;
 }
