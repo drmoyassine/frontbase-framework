@@ -61,7 +61,7 @@ export function registerFrontAgentVisitors(
         if (profile?.runtime !== 'browser') return missing();
         const model = browserModels.find(m=>m.id === (profile.browserModel ?? 'qwen'));
         if (!model) return missing();
-        const granted = [model, ...(profile.clock ? Object.values(miniLMAssets) : [])];
+        const granted = [model, ...(profile.clock || profile.policy?.loop.thinking === 'adaptive' ? Object.values(miniLMAssets) : [])];
         const asset = granted.find(item=>visitorMediaPath(id.data, item) === c.req.path);
         if (!asset) return missing();
         const range = c.req.header('Range');

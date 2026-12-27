@@ -12,13 +12,14 @@ const steps = {
     model: { name: 'Model decides', icon: Brain, help: 'The model can reply, ask a question or request an available tool. It decides again after receiving a tool result.' },
     access: { name: 'Check access', icon: ShieldCheck, help: 'A tool must be allowed for this agent and caller. A draft cannot grant itself access to an unpublished tool.' },
     denied: { name: 'Withhold', icon: ShieldCheck, help: 'Denied or unapproved operations do not execute. The agent can report the limitation or ask for clarification.' },
-    tool: { name: 'Run tool', icon: Wrench, help: 'Only allowed requests run. The browser asks you to review workspace changes before making them.' },
+    tool: { name: 'Run tool', icon: Wrench, help: 'Only allowed requests run. Workspace changes require review. Visitors cannot make changes.' },
     result: { name: 'Review result', icon: ListChecks, help: 'The result goes back to the model as data. It can use the result to answer or request another allowed tool.' },
     reply: { name: 'Reply or clarify', icon: CheckCheck, help: 'A final answer or a question ends this turn. Your next message starts a new turn.' },
     stop: { name: 'At limit', icon: Timer, help: 'The call limit blocks additional tools. The model may still answer from completed results. The deadline stops the whole turn.' },
 } satisfies Record<string, { name: string; icon: LucideIcon; help: string }>;
 type Step = keyof typeof steps;
 type Props = {
+    visitor?: boolean;
     loop: LoopSettings | undefined;
     updateLoop: (change: LoopSettings) => void;
     toolCount: number;
@@ -33,7 +34,7 @@ export function workspaceLoopError(loop?: LoopSettings): string {
     return graphPolicyError(loop ?? {});
 }
 
-export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, openSettings, activeStep, replay }: Props) {
+export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, openTools, openSettings, activeStep, replay }: Props) {
     const [branches, setBranches] = useState(false);
     const [selected, select] = useState<Step>('model');
     const calculationHelp = useId();
@@ -94,9 +95,10 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             <p className="text-xs text-muted-foreground">{preset === 'direct' ? 'Reply without tools. Your tool selection stays saved.'
                 : onePass ? 'One model pass leaves no room for tools. Increase Model passes per turn to use them.'
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
+                : visitor ? 'Choose public reads based on the current question. Writes, private tools and automatic transfers are blocked.'
                 : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
         </fieldset>
-        {preset==='smart' && !onePass && <details className="rounded-lg border px-3 py-2">
+        {!visitor && preset==='smart' && !onePass && <details className="rounded-lg border px-3 py-2">
             <summary className="cursor-pointer font-medium">Smart answers</summary>
             <div className="mt-3 space-y-2">
                 <label className="grid min-w-0 gap-1">Simple calculations
@@ -118,7 +120,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 onClick={()=>setBranches(!!i)}>{name}</Button>)}
         </div>
         {branches ? <Suspense fallback="Opening flow…">
-            <BranchEditor loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings} toolCount={toolCount}/>
+            <BranchEditor visitor={visitor} loop={loop} update={updateLoop} replay={replay} openTools={openTools} openSettings={openSettings} toolCount={toolCount}/>
         </Suspense> : <>
         {showTools && <label className="grid gap-1">Skip tools when
             <select className="h-9 rounded-md border bg-background px-2" value={loop?.directWhen??'never'}
@@ -151,7 +153,8 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
         <div id={description} className="space-y-1" aria-live="polite">
             <p className="font-medium">{steps[focus].name}</p>
             <p className="text-muted-foreground">{focus === 'model' && !showTools ? 'The model answers or asks a follow-up question.' : steps[focus].help}</p>
-            {focus === 'reply' && <label className="flex items-start gap-2 py-2">
+            {visitor && focus === 'reply' && <p>Replies stay in this chat. Visitors cannot delegate to workspace agents.</p>}
+            {!visitor && focus === 'reply' && <label className="flex items-start gap-2 py-2">
                 <input type="checkbox" className="mt-1" checked={loop?.handoff === 'ask'}
                     onChange={e=>updateLoop({handoff:e.target.checked?'ask':'off'})} />
                 <span>Offer a hosted second opinion after a reply
@@ -161,7 +164,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             {focus === 'reply' && loop?.handoff === 'ask' && <Suspense fallback={<p>Loading destinations…</p>}>
                 <FallbackModels value={loop.fallbackModels ?? []} onChange={fallbackModels=>updateLoop({ fallbackModels })}/>
             </Suspense>}
-            {focus === 'reply' && <details className="py-2">
+            {!visitor && focus === 'reply' && <details className="py-2">
                 <summary className="cursor-pointer">After a failed reply · {loop?.recoveryModels?.length||'Off'}</summary>
                 <Suspense fallback={<p>Loading fallback models…</p>}>
                     <FallbackModels recovery value={loop?.recoveryModels ?? []} onChange={recoveryModels=>updateLoop({recoveryModels})}/>
@@ -174,7 +177,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                     <option value="off">Off</option>
                     <option value="adaptive">Adaptive for complex requests</option>
                 </select>
-                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Smart can use the workspace router or MiniLM. Other browser models skip Qwen thinking.</span>}
+                {loop?.thinking==='adaptive' && <span className="text-xs text-muted-foreground">Adaptive reasoning uses MiniLM for complex browser Qwen requests.</span>}
             </label>}
             {focus === 'context' && <div className="flex flex-wrap gap-3 py-2">
                 <label className="grid gap-1">Skill instructions
@@ -187,7 +190,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                 <p className="text-xs text-muted-foreground">Move skills in Prompt under Instruction order.</p>
             </div>}
             {focus === 'access' && <label className="flex items-center gap-2 py-2">
-                <input type="checkbox" checked={loop?.writePolicy === 'deny'}
+                <input type="checkbox" disabled={visitor} checked={loop?.writePolicy === 'deny'}
                     onChange={e=>updateLoop({writePolicy:e.target.checked?'deny':'review'})} />Use read-only tools only
             </label>}
             {focus === 'tool' && <label className="flex flex-wrap items-center gap-2 py-2">Extra attempts for unavailable reads
@@ -245,7 +248,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
                         onChange={event => updateLoop({ maxToolSteps: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
                 <label className="grid min-w-0 gap-1">Turn deadline (ms)
-                    <Input ref={deadlineInput} type="number" name="turnBudgetMs" min={1} max={WORKSPACE_MAX_TURN_MS} step={1}
+                    <Input ref={deadlineInput} type="number" name="turnBudgetMs" min={1} max={visitor?90000:WORKSPACE_MAX_TURN_MS} step={1}
                         value={loop?.turnBudgetMs ?? ''} placeholder="Runtime default"
                         onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
@@ -255,7 +258,7 @@ export function WorkspaceLoopEditor({ loop, updateLoop, toolCount, openTools, op
             </p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <p id={limitsHelp} className="text-xs text-muted-foreground">
-                The last pass is for the answer. Leave passes blank for one per tool call plus the answer. Hosted runtimes may shorten the deadline.
+                {visitor && 'Visitor turns are limited to 90 seconds. '}The last pass is for the answer. Leave passes blank for one per tool call plus the answer. Hosted runtimes may shorten the deadline.
                 Text mode works with text-only browser turns. Hosted models and image turns use native calls when available.
             </p>
         </fieldset>

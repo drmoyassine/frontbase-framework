@@ -191,7 +191,7 @@ function BuiltinSkillCard({ skill, onInstall, isInstalled }: BuiltinSkillCardPro
                         onClick={() => onInstall(skill.id)}
                         className={isInstalled ? '' : 'bg-purple-600 hover:bg-purple-700'}
                     >
-                        {isInstalled ? 'Installed' : 'Install'}
+                        {isInstalled ? 'Linked' : 'Link definition'}
                     </Button>
                 )}
             </div>
@@ -262,10 +262,10 @@ export function SkillsManager({ profileId, profileSlug }: Props) {
         mutationFn: (skillId: string) =>
             agentIntegrationsApi.installSkill(profileId || '', { skillId }),
         onSuccess: () => {
-            toast.success('Skill installed on profile');
+            toast.success('Skill definition linked to profile');
             queryClient.invalidateQueries({ queryKey: ['profile-skills'] });
         },
-        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to install skill'),
+        onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed to link skill definition'),
     });
 
     const handleSave = (data: SkillCreate | SkillUpdate) => {
@@ -299,7 +299,7 @@ export function SkillsManager({ profileId, profileSlug }: Props) {
             <div>
                 <h3 className="text-md font-semibold text-slate-900 dark:text-white">Agent Skills</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                    Installable skill bundles with packaged tool definitions
+                    Catalog of tool definitions. Each requires a connected executor. Linking a definition alone does not make it runnable.
                 </p>
             </div>
 

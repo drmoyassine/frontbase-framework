@@ -1,5 +1,5 @@
 import {
-    compileVisitor, definitionFromFrontbaseVisitor, definitionFromFrontbaseWorkspace, emptyDefinition, legacySettingsFromFrontbase,
+    compileVisitor, isVisitorPolicy, definitionFromFrontbaseVisitor, definitionFromFrontbaseWorkspace, emptyDefinition, legacySettingsFromFrontbase,
     frontbaseVisitorFromDefinition, frontbaseWorkspaceFromDefinition, parseAgentDefinition,
     parseFrontbaseVisitorProfile, parseFrontbaseWorkspaceDraft,
     type AgentDefinition, type FrontbaseVisitorProfile, type FrontbaseWorkspaceDraft,
@@ -133,7 +133,10 @@ export async function publicVisitorProfile(store: KeyValueStore, id: string, ten
     const definition = history && activeDefinition(history);
     if (!definition) return null;
     const { bundle } = compileVisitor(definition, id);
+    const policy = visitorProfile(definition).visitor_policy;
+    if (policy !== undefined && !isVisitorPolicy(policy)) return null;
     return { name: bundle.name, instructions: bundle.instructions, runtime: bundle.runtime, clock: bundle.clock,
+        ...(policy && { policy }),
         ...(bundle.views && { views: true as const }),
         ...(bundle.browserModel && { browserModel: bundle.browserModel }) };
 }

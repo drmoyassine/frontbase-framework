@@ -6,7 +6,7 @@ import { browserModels, visitorMediaPath, type BrowserModel } from '@frontbase/a
 import { clockTool, type AgentTool } from './tools';
 export { clockTool };
 type SDKMessage = DeviceTurn & { images?: BrowserAgentMessage['images'] };
-export function createFrontagent(options: { model?: BrowserModel['id']; localProfileId?: string; semantic?: boolean; context?: number; allocation?: import('@frontbase/agent/control-plane').ContextAllocation; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
+export function createFrontagent(options: { policy?: import('@frontbase/agent/control-plane').VisitorPolicy; model?: BrowserModel['id']; localProfileId?: string; semantic?: boolean; context?: number; allocation?: import('@frontbase/agent/control-plane').ContextAllocation; modelUrl?: string; projectorUrl?: string; tools?: AgentTool[] } = {}) {
     // Existing integrations without a profile expect Qwen, including custom mirrors.
     const profile = browserModels.find(entry => entry.id === (options.model ?? 'qwen'));
     // Older JavaScript callers may still pass an engine. Every model runs on wllama.
@@ -32,11 +32,20 @@ export function createFrontagent(options: { model?: BrowserModel['id']; localPro
             const last = turns.at(-1);
             let tools = options.tools ?? [clockTool];
             const guest=visitorQuestion===undefined?undefined:publicVisitorTurn({
-                instructions:persona?.content??'',clock:tools.length===1 && tools[0]===clockTool,
+                instructions:persona?.content??'',policy:options.policy,clock:tools.length===1 && tools[0]===clockTool,
             },turns,visitorQuestion,Intl.DateTimeFormat().resolvedOptions().timeZone);
+            let adaptive = false;
             if(guest){
+                if(guest.loop.turnBudgetMs) signal=AbortSignal.any([signal, AbortSignal.timeout(guest.loop.turnBudgetMs)]);
+                if(guest.loop.thinking === 'adaptive' && profile.id === 'qwen' && visitorQuestion){
+                    const advice=await import('../../console/src/components/agent/miniLM')
+                        .then(({adviseWorkspaceTurn})=>adviseWorkspaceTurn(visitorQuestion,[],signal,'visitor',status,undefined,local))
+                        .catch(()=>undefined);
+                    signal.throwIfAborted();
+                    adaptive=!!advice && !advice.decision.blocked && !advice.decision.clarify && advice.decision.complexity===2;
+                }
                 if(guest.clock)status('Using local_date…');
-                tools=[];
+                tools=guest.tools;
             }else if(options.semantic!==false && tools.length && last?.role==='user'){
                 const {selectVisitorTools}=await import('./visitor-tools');
                 tools=await selectVisitorTools(last.content,tools,signal,status,local);
@@ -44,7 +53,7 @@ export function createFrontagent(options: { model?: BrowserModel['id']; localPro
             signal.throwIfAborted();
             return generateWllamaWorkspaceTurn({
                 session, name: 'Frontbase Agent', system: guest?.system ?? persona?.content ?? 'You are the Frontbase Agent. Answer briefly.',
-                messages: guest?.messages??turns, loop:guest?.loop, generation:guest?.generation, context, contextLimits:{allocation:options.allocation}, url, signal, status, render, thinking: profile.id === 'qwen' && persona?.thinking === true, tools,
+                messages: guest?.messages??turns, loop:guest?.loop, generation:guest?.generation, context, contextLimits:guest?.contextLimits ?? {allocation:options.allocation}, url, signal, status, render, thinking: profile.id === 'qwen' && (guest ? adaptive : persona?.thinking === true), tools,
                 model: profile.model, projectorUrl,
             });
         },

@@ -11,12 +11,13 @@ export const instructionLabels: Record<WorkspacePromptBlock, string> = {
     views: 'Visual replies', skills: 'Skills',
 };
 
-export function WorkspacePromptOrder({profile, registry, updateLoop}: {
+export function WorkspacePromptOrder({profile, registry, updateLoop, visitor}: {
+    visitor?: boolean;
     profile: WorkspaceAgentDraft;
     registry: Pick<WorkspaceAgentProfile, 'tools'|'skills'>;
     updateLoop: (loop: LoopSettings) => void;
 }) {
-    const labels = instructionLabels;
+    const labels = visitor ? { ...instructionLabels, context:'Workspace role (private)', screen:'Workspace screen (private)' } : instructionLabels;
     const { loop } = profile;
     const [sample, setSample] = useState('');
     const [announcement, announce] = useState('');
@@ -25,7 +26,7 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
     const selected = registry.skills.filter(skill => profile.skills.includes(skill.id));
     const hasTools = workspaceGrants(loop, profile.tools, registry.tools).length > 0;
     const context = workspaceContextSuffix(profile.context, 'owner', 'settings');
-    const preview = workspaceInstructions(profile.systemPrompt, loop, sample, selected, { context, hasTools });
+    const preview = workspaceInstructions(profile.systemPrompt, loop, sample, selected, { context, hasTools, ...(visitor && {audience:'visitor' as const}) });
     const refs = profile.context;
     const retrieval = refs?.notes || refs?.pages || refs?.savedViews || refs?.components;
     const enabled = {

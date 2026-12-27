@@ -19,6 +19,7 @@ const layout:Record<Stage,[number,number]>={
 const rules={never:'No exception',first:'First message',followup:'Follow-up',image:'Image attached'};
 const exceptions=['first','followup','image'] as const;
 type Props={
+    visitor?:boolean;
     loop?:LoopSettings;update:(patch:LoopSettings)=>void;replay?:FlowReplay;
     openTools:()=>void;openSettings:()=>void;toolCount:number;
 };
@@ -50,7 +51,7 @@ function Step({id,data}:NodeProps<{summary:string;active:boolean;focused:boolean
 const nodeTypes={stage:Step};
 const selectClass='min-h-9 rounded-md border bg-background px-2 text-sm';
 
-export default function BranchEditor({loop={},update,replay,openTools,openSettings,toolCount}:Props){
+export default function BranchEditor({visitor,loop={},update,replay,openTools,openSettings,toolCount}:Props){
     const [selected,select]=useState<Stage>('choice');
     const [positions,move]=useState<Partial<Record<Stage,{x:number;y:number}>>>({});
     const [error,fail]=useState('');
@@ -159,7 +160,7 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                     </select>
                     <span>Or drag First, Next or Image to Check context. A match skips tools and uses one model pass.</span>
                 </label>:<p>Choose Smart or Tool loop with at least two passes to add a branch.</p>}
-                {preset==='smart' && tools && <label className="grid gap-1">Stage calculations
+                {!visitor && preset==='smart' && tools && <label className="grid gap-1">Stage calculations
                     <select className={selectClass} value={loop.calculation??'auto'}
                         onChange={e=>change('choice',{calculation:e.target.value as LoopSettings['calculation']})}>
                         <option value="auto">Automatic</option>
@@ -203,7 +204,7 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
             {active==='action' && <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-3">
                     <Button type="button" size="sm" variant="outline" onClick={openTools}>Available tools</Button>
-                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.writePolicy==='deny'}
+                    <label className="flex items-center gap-1.5"><input type="checkbox" disabled={visitor} checked={loop.writePolicy==='deny'}
                         onChange={e=>change('action',{writePolicy:e.target.checked?'deny':'review'})}/> Read only</label>
                 </div>
                 <label className="grid max-w-xs gap-1">Stage tool call limit
@@ -226,9 +227,10 @@ export default function BranchEditor({loop={},update,replay,openTools,openSettin
                 </label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.parallelReads===true}
                     onChange={e=>change('action',{parallelReads:e.target.checked})}/> Run independent reads together</label>
-                <p>Writes require approval. Changes are never retried. The loop stops at the call, pass or time limit.</p>
+                <p>{visitor?'Writes are disabled.':'Writes require approval. Changes are never retried.'} The loop stops at the call, pass or time limit.</p>
             </div>}
-            {active==='reply' && <div className="space-y-2">
+            {visitor && active==='reply' && <p>Public replies only. No transfer to workspace agents or fallback providers.</p>}
+            {!visitor && active==='reply' && <div className="space-y-2">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!loop.views}
                     onChange={e=>change('reply',{views:e.target.checked})}/> Allow visual replies</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.handoff==='ask'}

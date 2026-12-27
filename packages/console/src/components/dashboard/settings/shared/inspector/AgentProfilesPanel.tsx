@@ -2,11 +2,15 @@ import { AgentRevisionControls, type AgentRevisionAction, type AgentRevisionStat
 import { useAuthStore } from '@/stores/auth';
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bot, Plus, Trash2, Loader2, Database, Zap, LayoutDashboard, Puzzle, ChevronDown, ChevronRight, Globe, Check, X } from 'lucide-react';
+import { Bot, Plus, Trash2, Loader2, Database, Zap, LayoutDashboard, ChevronDown, ChevronRight, Globe, Check, X } from 'lucide-react';
 import { AgentStudioHeader, type StudioTab } from '@/components/agent/AgentStudioHeader';
 import { PromptSectionsEditor } from '@/components/agent/PromptSectionsEditor';
 import { assemblePrompt, type PromptSection } from '@/components/agent/promptSections';
-import { readPromptSections } from '@frontbase/agent/control-plane';
+import { AgentResponseSettings } from '@/components/agent/AgentResponseSettings';
+import { VisitorCapabilities } from '@/components/agent/VisitorCapabilities';
+import { WorkspaceLoopEditor } from '@/components/agent/WorkspaceLoopEditor';
+import { ContextAllocationSettings } from '@/components/agent/ContextAllocationSettings';
+import { readPromptSections, defaultVisitorPolicy, visitorPolicyError, type VisitorPolicy } from '@frontbase/agent/control-plane';
 import { McpServersManager } from '@/modules/admin/components/McpServersManager';
 import { SkillsManager } from '@/modules/admin/components/SkillsManager';
 import { Button } from '@/components/ui/button';
@@ -29,6 +33,7 @@ export interface AgentProfile {
     system_prompt: string;
     visitor_instructions?: string;
     visitor_prompt_sections?: { title: string; length: number }[];
+    visitor_policy?: VisitorPolicy;
     visitor_clock?: boolean;
     visitor_views?: boolean;
     visitor_runtime?: 'browser' | 'docker';
@@ -277,7 +282,11 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
     }, [openApiSpec]);
 
     const locked = !!readOnly || busy;
-    const canSave = !locked && !!editForm.name?.trim() && !promptError && (selectedProfileId === 'new' || !!revisions);
+    const [testing, setTesting] = useState(false);
+    const policy = editForm.visitor_policy ?? defaultVisitorPolicy();
+    const changePolicy = (visitor_policy: VisitorPolicy) => setEditForm(f=>({...f,visitor_policy}));
+    const policyError = visitorPolicyError(policy);
+    const canSave = !policyError && !locked && !!editForm.name?.trim() && !promptError && (selectedProfileId === 'new' || !!revisions);
     const canPublish = canSave && !dirty && revisions?.hasDraft && !!editForm.visitor_instructions?.trim();
     const apply = (action: AgentRevisionAction) => { resetMutationFeedback(); revisionMutation.mutate(action); };
     return (
@@ -322,11 +331,19 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
                         <AgentStudioHeader id={id} tab={tab} setTab={setTab} name={editForm.name || 'New agent'}
                             activeRevision={revisions?.activeRevision} hasDraft={revisions?.hasDraft} dirty={dirty}
                             runtime="Site visitors" history={history}
+                            testControl={!readOnly && <Button type="button" size="sm" variant="outline"
+                                disabled={!!policyError || !!promptError} aria-expanded={testing} onClick={()=>setTesting(!testing)}>Test</Button>}
                             previous={revisions?.revisions.filter(r => r.revision !== revisions.activeRevision).length ?? 0}
                             onHistory={!readOnly && revisions ? () => setHistory(h => !h) : undefined}
-                            onSave={canSave ? () => { resetMutationFeedback(); saveMutation.mutate(editForm); } : undefined}
+                            onSave={canSave ? () => { resetMutationFeedback(); saveMutation.mutate({...editForm,visitor_policy:policy}); } : undefined}
                             onPublish={canPublish ? () => apply({ action: 'publish' }) : undefined} />
                         <div className="min-w-0 space-y-4 p-3 sm:p-4">
+                            {policyError && <p role="alert" className="text-sm text-destructive">{policyError}</p>}
+                            {testing && !readOnly && !policyError && !promptError && <React.Suspense fallback="Preparing test…">
+                                <VisitorTestPanel key={JSON.stringify(editForm)} policy={policy} instructions={prompt.systemPrompt}
+                                    clock={!!editForm.visitor_clock} views={!!editForm.visitor_views} model={editForm.visitor_model??'qwen'}
+                                    docker={editForm.visitor_runtime==='docker'}/>
+                            </React.Suspense>}
                             {mutationError && <p role="alert" className="text-sm text-destructive">{mutationError.message}</p>}
                             {history && revisions && <AgentRevisionControls historyOnly state={revisions}
                                 disabled={locked} dirty={dirty} onApply={apply} />}
@@ -355,44 +372,24 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
                                     {readOnly ? <p className="whitespace-pre-wrap">{editForm.visitor_instructions}</p> :
                                         <PromptSectionsEditor key={revisions?.version ?? 'new'} sections={sections}
                                             presets={visitorPresets} maxLength={2000} prompt={prompt.systemPrompt}
-                                            error={promptError} onChange={changeSections} />}
+                                            error={promptError} onChange={changeSections}
+                                            capabilities={<VisitorCapabilities policy={policy} instructions={prompt.systemPrompt}
+                                                change={changePolicy} clock={!!editForm.visitor_clock} views={!!editForm.visitor_views}
+                                                flags={patch=>setEditForm(f=>({...f,...patch}))}/>}/>}
                                     {!editForm.visitor_instructions?.trim() && <p className="text-sm text-muted-foreground">Add public instructions before publishing.</p>}
                                 </div>
                                 <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-4 text-sm">
-                                    <h3 className="font-semibold">Visitor capabilities</h3>
-                                    <label className="block"><input type="checkbox" checked={!!editForm.visitor_clock} onChange={e=>setEditForm(f=>({...f,visitor_clock:e.target.checked}))}/> Allow device date and time tool</label>
-                                    <label className="block"><input type="checkbox" checked={!!editForm.visitor_views} onChange={e=>setEditForm(f=>({...f,visitor_views:e.target.checked}))}/> Allow tables and bar charts from visitor-supplied rows</label>
-                                    <p className="text-xs text-muted-foreground">Published profiles only. Visitors can format their own data without access to workspace records or saved views.</p>
+                                    <WorkspaceLoopEditor visitor loop={policy.loop}
+                                        toolCount={Number(!!editForm.visitor_clock)+Number(policy.calculator)+Number(!!policy.answers.length)}
+                                        updateLoop={patch=>changePolicy({...policy,loop:{...policy.loop,...patch}})}
+                                        openTools={()=>setTab('Prompt')} openSettings={()=>setTab('Settings')}/>
                                     <details className="rounded-lg border p-3">
                                         <summary className="cursor-pointer font-medium">Edge tools and skills</summary>
-                                        <p className="my-2 text-xs text-muted-foreground">Edge integrations are separate from public visitor chat.</p>
+                                        <p className="my-2 text-xs text-muted-foreground">Edge integrations are separate from public visitor chat. Linking a definition does not install an executable tool or grant visitor access.</p>
                                         {selectedProfileId === 'new' ? <p>Save a draft to connect tools and skills.</p> :
                                             !readOnly && tab === 'Loop' && <>
-                                                <div className="space-y-1.5">
-                                                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                                                        <Puzzle className="h-4 w-4" /> MCP Servers
-                                                    </h3>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        Connect external tool servers using the Model Context Protocol (MCP). The agent will be able to discover and invoke tools provided by these servers.
-                                                    </p>
-
-                                                    <div className="mt-4">
-                                                        <McpServersManager profileId={selectedProfileId} />
-                                                    </div>
-                                                </div>
-
-                                                <div className="space-y-1.5 pt-2 border-t border-border">
-                                                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                                                        <Zap className="h-4 w-4" /> Agent Skills
-                                                    </h3>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        Install pre-built skill packages that give your agent specialized abilities (e.g. web scraping, code execution, document parsing).
-                                                    </p>
-
-                                                    <div className="mt-4">
-                                                        <SkillsManager profileId={selectedProfileId} />
-                                                    </div>
-                                                </div>
+                                                <McpServersManager profileId={selectedProfileId} />
+                                                <SkillsManager profileId={selectedProfileId} />
                                             </>}
                                     </details>
                                 </div>
@@ -422,7 +419,9 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
                                         {embedSettings && <Textarea aria-label="Visitor agent embed" readOnly value={'<iframe title="FrontAgent" allow="cross-origin-isolated" style="width:100%;height:500px;border:0" src="' + location.origin +
                                             '/frontbase-admin/frontagent/visitor.html#' + embedSettings.toString().replace(/&/g,'&amp;') + '"></iframe>'}/>}
                                     </div>
-                            {/* Generation parameters — feature parity with the Workspace Agent */}
+                                    <AgentResponseSettings visitor draft={policy} setDraft={changePolicy} version={revisions?.version}/>
+                                    <ContextAllocationSettings context={policy.context} onChange={context=>changePolicy({...policy,context})}/>
+                                    <details><summary className="cursor-pointer text-sm">Edge API generation settings</summary>
                                     <div className="space-y-4 rounded-md border border-border p-4 bg-muted/10">
                                         <div className="flex items-center justify-between">
                                             <label className="text-xs font-semibold text-muted-foreground">Generation Parameters</label>
@@ -468,6 +467,7 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
                                             />
                                         </div>
                                     </div>
+                                    </details>
                                     <details className="space-y-4 rounded-lg border p-3">
                                         <summary className="cursor-pointer font-medium">Edge system prompt and channels</summary>
                                         <div className="space-y-1.5">
@@ -723,3 +723,5 @@ function AgentProfileEditor({ engineId, engineName, openApiSpec, readOnly, studi
         </div>
     );
 };
+
+const VisitorTestPanel = React.lazy(()=>import('@/components/agent/VisitorTestPanel'));
