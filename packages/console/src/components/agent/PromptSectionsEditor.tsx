@@ -55,9 +55,9 @@ function SectionRow({ section, index, selected, only, onSelect, children }: {
     </li>;
 }
 
-export function PromptSectionsEditor({ sections, prompt, error, onChange, capabilities }: {
+export function PromptSectionsEditor({ sections, prompt, error, onChange, capabilities, maxLength = WORKSPACE_PROMPT_MAX, presets = starters }: {
     sections: PromptSection[]; prompt: string; error: string; onChange: (sections: PromptSection[]) => void;
-    capabilities?: ReactNode;
+    capabilities?: ReactNode; maxLength?: number; presets?: typeof starters;
 }) {
     const [selected, setSelected] = useState<number | null>(sections[0].id);
     const [preview, setPreview] = useState(false);
@@ -183,7 +183,7 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
             <div id={choices} hidden={!choosing} className="space-y-2 rounded-lg border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">Choose a starting point. You can edit the title and instructions.</p>
                 <div className="flex flex-wrap gap-2">
-                    {starters.map(starter => <Button key={starter.title} type="button" variant="outline" size="sm"
+                    {presets.map(starter => <Button key={starter.title} type="button" variant="outline" size="sm"
                         onClick={() => insert(starter)}>{starter.title}</Button>)}
                 </div>
             </div>
@@ -205,8 +205,8 @@ export function PromptSectionsEditor({ sections, prompt, error, onChange, capabi
         </>}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>Section titles appear in the preview only. The model receives the formatted text as plain text.</span>
-            <span className={cn('tabular-nums', prompt.length > WORKSPACE_PROMPT_MAX && 'text-destructive')}>
-                {prompt.length.toLocaleString()} / {WORKSPACE_PROMPT_MAX.toLocaleString()} characters
+            <span className={cn('tabular-nums', prompt.length > maxLength && 'text-destructive')}>
+                {prompt.length.toLocaleString()} / {maxLength.toLocaleString()} characters
             </span>
         </div>
         <p role="status" className="text-xs text-muted-foreground empty:hidden break-words">{announcement}</p>

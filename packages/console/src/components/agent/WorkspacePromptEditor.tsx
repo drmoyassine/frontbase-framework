@@ -3,7 +3,8 @@ import {MemoryLoop,MemorySettings} from './MemorySettings';
 import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, History, PanelsTopLeft, Play, Settings2, Workflow, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
+import { AgentStudioHeader, type StudioTab as Tab } from './AgentStudioHeader';
 import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,8 +22,6 @@ import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type Wo
 import type { FlowReplay, LoopStep } from './workspaceTestTrace';
 
 const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ default: module.WorkspaceTestPanel })));
-const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
-type Tab = typeof tabs[number][0];
 
 function PublishedRuntime({ readiness }: { readiness?: string }) {
     const { catalog, preferred, sources } = useModelCatalog(true);
@@ -149,39 +148,18 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const publish = () => void update('POST', { action: 'publish' }, 'Published for Workspace Agent chats.');
     const closeTest = () => { setTest(false); setActiveStep(undefined); };
     return <ScreenProvider>
-        <header className="flex flex-wrap items-center justify-between gap-2 p-3 pb-1 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2">
-                <span className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-5" /></span>
-                <div className="min-w-0">
-                    <h3 className="break-words text-base font-semibold">{draft.name || 'Workspace Agent'}</h3>
-                    <p className="text-xs text-muted-foreground">
-                        {revision.activeRevision == null ? 'Unpublished' : 'Published revision ' + revision.activeRevision}
-                        {studio && <> · <PublishedRuntime readiness={readiness} /></>}
-                        {dirty ? ' · Unsaved edits' : revision.hasDraft ? ' · Saved draft' : ''}
-                    </p>
-                </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-                <Button type="button" size="sm" variant="ghost" aria-label="Revision history" aria-expanded={history}
-                    title="Revision history" onClick={() => setHistory(v => !v)}><History />{previous > 0 && previous}</Button>
-                <Button type="button" size="sm" variant="outline" disabled={busy || !!error} onClick={save}>Save draft</Button>
-                <Button type="button" size="sm" disabled={busy || dirty || !revision.hasDraft || !!error} onClick={publish}>Publish draft</Button>
-            </div>
-        </header>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-b px-3 sm:px-4">
-            <div role="group" aria-label="Editor tabs" className="flex gap-3 sm:gap-5">
-                {tabs.map(([label, Icon]) => <button key={label} type="button" aria-pressed={tab === label}
-                    aria-controls={id + label} onClick={() => setTab(label)}
-                    className={cn('inline-flex items-center gap-1.5 border-b-2 py-3 text-sm font-medium hover:text-foreground',
-                        tab === label ? 'border-primary' : 'border-transparent text-muted-foreground')}>
-                    <Icon className="hidden size-4 sm:block" />{label}
-                </button>)}
-            </div>
+        <AgentStudioHeader id={id} tab={tab} setTab={setTab} name={draft.name || 'Workspace Agent'}
+            activeRevision={revision.activeRevision} hasDraft={revision.hasDraft} dirty={dirty}
+            runtime={studio && <PublishedRuntime readiness={readiness} />}
+            history={history} previous={previous} onHistory={() => setHistory(v => !v)}
+            onSave={busy || error ? undefined : save}
+            onPublish={busy || dirty || !revision.hasDraft || error ? undefined : publish}
+            testControl={
             <Button type="button" size="sm" variant={test ? 'secondary' : 'outline'} aria-expanded={test}
                 onClick={() => test ? closeTest() : setTest(true)} className="my-1 px-2">
                 {test ? <X /> : <Play />}Test
             </Button>
-        </div>
+            } />
         {history && <div className="p-3 pb-0">
             <AgentRevisionControls state={revision} historyOnly disabled={busy} dirty={dirty}
                 onApply={action => void update('POST', action, 'Previous settings published as a new revision.')} />
