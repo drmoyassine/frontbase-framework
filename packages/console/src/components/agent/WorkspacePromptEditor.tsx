@@ -5,14 +5,14 @@ import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Play, X } from 'lucide-react';
-import { AgentStudioHeader, type StudioTab as Tab } from './AgentStudioHeader';
+import { AgentStudioHeader, PromptSources, type StudioTab as Tab } from './AgentStudioHeader';
 import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
-import { WorkspaceCapabilities } from './WorkspaceCapabilities';
+import { WorkspaceCapabilities, WorkspaceKnowledge, WorkspaceHistory, ReferencePlacement } from './WorkspaceCapabilities';
 import { ContextAllocationSettings } from './ContextAllocationSettings';
 import { workspaceLimits, workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
@@ -102,8 +102,8 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Settings.':'') || workspaceLoopError(draft.loop) ||
-        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Settings.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Memory.':'') || workspaceLoopError(draft.loop) ||
+        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Loop.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
@@ -111,8 +111,12 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
     const limits=workspaceLimits(draft.loop);
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
+    const contextProps = {
+        context: draft.context,
+        onContext: (context: NonNullable<WorkspaceAgentDraft['context']>)=>setDraft(current=>({...current,context})),
+    };
     function showTools() {
-        setTab('Prompt');
+        setTab('Capabilities');
         requestAnimationFrame(() => {
             if (!toolsRef.current) return;
             toolsRef.current.open = true;
@@ -177,17 +181,42 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                         <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
                             <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
                                 onChange={next => setDraft(current => ({ ...current, sections: next }))}
-                                capabilities={<><WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
-                                    context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
-                                    published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
-                                    onTools={tools => setDraft(current => ({ ...current, tools }))}
-                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                                capabilities={<><PromptSources navigate={setTab}
+                                        tools={draft.tools.map(name=>registry.tools.find(t=>t.name===name)?.label??name)}
+                                        skills={draft.skills.map(id=>registry.skills.find(s=>s.id===id)?.name??id)}
+                                        knowledge={[draft.context?.pages&&'Pages',draft.context?.savedViews&&'Views',draft.context?.components&&'Components'].filter(Boolean).join(' · ')}
+                                        context={draft.context?.historyTurns===undefined?'Available chat history':draft.context.historyTurns+' previous turns'}/>
+                                    <ReferencePlacement {...contextProps}/>
                                     <WorkspacePromptOrder profile={{...fields, systemPrompt}} registry={registry}
                                         updateLoop={loop => setDraft(current => ({...current, loop}))} />
                                 </>} />
                         </div>
-                        <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
-                            <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
+                        <div id={id + 'Capabilities'} hidden={tab !== 'Capabilities'} className="space-y-3">
+                            <WorkspaceCapabilities visible={tab==='Capabilities'} registry={registry} tools={draft.tools} skills={draft.skills}
+                                    {...contextProps}
+                                    published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
+                                    onTools={tools => setDraft(current => ({ ...current, tools }))}
+                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                        </div>
+                        <div id={id + 'Knowledge'} hidden={tab !== 'Knowledge'}>
+                            <WorkspaceKnowledge {...contextProps}/>
+                        </div>
+                        <div id={id + 'Memory'} hidden={tab !== 'Memory'} className="space-y-3 text-sm">
+                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision}
+                                context={draft.context} onChange={contextProps.onContext}/>
+                            <MemoryLoop context={draft.context} onChange={contextProps.onContext}/>
+                            <WorkspaceHistory {...contextProps}/>
+                        </div>
+                        <div id={id + 'Channels'} hidden={tab !== 'Channels'} className="space-y-3 text-sm">
+                            <section className="space-y-2 rounded-lg border p-4">
+                                <h4 className="font-semibold">Workspace chat</h4>
+                                <p className="text-muted-foreground">Available inside the signed-in dashboard. The chat uses your published profile and checks your permissions on every request.</p>
+                                <Button type="button" variant="outline" size="sm" onClick={()=>window.dispatchEvent(new Event('frontbase:open-workspace-chat'))}>Open workspace chat</Button>
+                                <p className="text-xs text-muted-foreground">Use Test for unpublished edits. Only visitor agents can be embedded on public pages.</p>
+                            </section>
+                        </div>
+                        <div data-studio-loop id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
+                            <ContextAllocationSettings context={draft.context} onChange={contextProps.onContext}/>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep} replay={replay}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
@@ -224,8 +253,6 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                     requestAnimationFrame(()=>document.getElementById(id+'Loop')?.querySelector<HTMLInputElement>('input[name=turnBudgetMs]')?.focus());
                                 }}>Edit loop limits</Button>
                             </section>
-                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision} context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
-                            <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
                             <AgentResponseSettings draft={draft} setDraft={next => setDraft(next)} version={revision.version} />
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>

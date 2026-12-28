@@ -33,7 +33,7 @@ export function ContextAllocationSettings({context={},onChange}:{
                 onChange={e=>update({[key]:e.target.value===''?(key==='percent'?0:undefined):e.target.valueAsNumber})}/>
         </label>;
     }
-    return <details className="rounded-lg border p-3 text-sm">
+    return <details data-context-allocation className="rounded-lg border p-3 text-sm">
         <summary className="cursor-pointer font-medium">Context allocation · {custom?'Custom':'Smart'}</summary>
         <div className="mt-3 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">

@@ -178,7 +178,13 @@ export default function BranchEditor({visitor,loop={},update,replay,openTools,op
             {active==='context' && <div className="space-y-2">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={loop.reusePrefix!==false}
                     onChange={e=>change('context',{reusePrefix:e.target.checked})}/> Reuse prompt prefix</label>
-                <Button type="button" size="sm" variant="outline" onClick={openSettings}>Context allocation</Button>
+                <Button type="button" size="sm" variant="outline" onClick={event=>{
+                    const allocation=event.currentTarget.closest('[data-studio-loop]')
+                        ?.querySelector<HTMLDetailsElement>('details[data-context-allocation]');
+                    if(!allocation) return openSettings();
+                    allocation.open=true;
+                    allocation.querySelector('summary')?.focus();
+                }}>Context allocation</Button>
             </div>}
             {active==='inference' && <div className="space-y-2">
                 <label className="grid max-w-xs gap-1">Stage model passes

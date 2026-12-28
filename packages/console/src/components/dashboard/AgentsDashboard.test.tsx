@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AgentsDashboard } from './AgentsDashboard';
@@ -57,7 +57,7 @@ it('opens a blank editor without attaching a global integration or creating a pr
     fireEvent.click(screen.getByText('Create agent'));
     expect(await screen.findByRole('button', { name: 'Save draft' })).toBeDisabled();
     expect(screen.getByLabelText('Profile Name')).toHaveValue('');
-    fireEvent.click(screen.getByText('Loop'));
+    fireEvent.click(screen.getByText('Capabilities'));
     expect(screen.getByText('Save a draft to connect tools and skills.')).toBeTruthy();
     expect(state.request.mock.calls.every(([, opt]) => !opt?.method)).toBe(true);
 });
@@ -77,20 +77,31 @@ it('saves the starter as a private draft, publishes explicitly and reopens witho
     });
     dashboard('admin', false);
     fireEvent.click(await screen.findByText('Front Agent'));
+    const tabs = within(screen.getByRole('group',{name:'Editor tabs'}));
+    expect(tabs.getAllByRole('button').map(el=>el.textContent)).toEqual(['Prompt','Capabilities','Knowledge','Memory','Loop','Channels','Settings']);
+    fireEvent.click(tabs.getByText('Settings'));
     expect(screen.getByLabelText('URL Slug')).toHaveValue('front-agent');
+    fireEvent.click(tabs.getByText('Prompt'));
     expect(screen.getByText('Publish draft')).toBeDisabled();
     expect(writes).toEqual([]);
-    fireEvent.click(screen.getByText('Tools'));
+    fireEvent.click(screen.getByRole('button',{name:'Manage capabilities'}));
+    fireEvent.click(screen.getByRole('button',{name:'Tools'}));
     fireEvent.click(screen.getByLabelText('Integer calculator'));
+    fireEvent.click(screen.getByRole('button',{name:/Public answer lookup/}));
+    expect(tabs.getByText('Knowledge')).toHaveAttribute('aria-pressed','true');
     fireEvent.click(screen.getByText('Add answer'));
     expect(screen.getByText('Save draft')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('answer name 1'),{target:{value:'Hours'}});
     fireEvent.change(screen.getByLabelText('answer content 1'),{target:{value:'Weekdays'}});
+    fireEvent.click(tabs.getByText('Memory'));
+    expect(screen.getByLabelText('answer content 1')).not.toBeVisible();
+    fireEvent.change(screen.getByLabelText('Previous exchanges'),{target:{value:'2'}});
+    fireEvent.click(tabs.getByText('Capabilities'));
     fireEvent.click(screen.getByRole('button',{name:'Skills'}));
     fireEvent.click(screen.getByText('Add skill'));
     fireEvent.change(screen.getByLabelText('skill name 1'),{target:{value:'Explain'}});
     fireEvent.change(screen.getByLabelText('skill content 1'),{target:{value:'Include one example.'}});
-    fireEvent.click(screen.getByText('Settings'));
+    fireEvent.click(tabs.getByText('Loop'));
     fireEvent.change(screen.getByLabelText(/Profile window limit/),{target:{value:'4096'}});
     fireEvent.change(screen.getByLabelText(/Allocation mode/),{target:{value:'custom'}});
     fireEvent.click(screen.getByText('Prompt'));
@@ -103,12 +114,15 @@ it('saves the starter as a private draft, publishes explicitly and reopens witho
     expect(writes).toEqual([endpoint + '?draft=1']);
     expect(profiles[0].visitor_prompt_sections[0].title).toBe('Voice');
     expect(profiles[0].permissions).toEqual({});
-    expect(profiles[0].visitor_policy).toMatchObject({context:{budget:4096,allocation:{mode:'custom'}},loop:{writePolicy:'deny',handoff:'off'},calculator:true,
+    expect(profiles[0].visitor_policy).toMatchObject({context:{historyTurns:2,budget:4096,allocation:{mode:'custom'}},loop:{writePolicy:'deny',handoff:'off'},calculator:true,
         skills:[{name:'Explain',description:'Include one example.'}],answers:[{name:'Hours',description:'Weekdays'}]});
-    fireEvent.click(screen.getByText('Settings'));
+    // The first save replaces the starter with a persisted profile and remounts the editor.
+    fireEvent.click(screen.getByRole('button',{name:'Channels'}));
+    expect(screen.getByText('Visitor embed')).toBeVisible();
     expect(screen.queryByLabelText('Visitor agent embed')).toBeNull();
     fireEvent.click(screen.getByText('Publish draft'));
     expect(((await screen.findByLabelText('Visitor agent embed')) as HTMLTextAreaElement).value).toContain('profile=p1');
+    expect(screen.getByRole('link',{name:'Open published visitor chat'}).getAttribute('href')).toContain('profile=p1');
     expect(writes[1]).toBe(endpoint + '/p1/revisions');
     fireEvent.click(screen.getByText('All agents'));
     expect(screen.getAllByText('Front Agent')).toHaveLength(1);
@@ -130,5 +144,6 @@ it('preserves legacy instructions, prevents oversized saves and separates privat
     expect(screen.getByText('Save draft')).toBeDisabled();
     fireEvent.click(screen.getByText('Settings'));
     expect(screen.getByLabelText('Edge system prompt')).toHaveValue('private');
+    fireEvent.click(screen.getByText('Channels'));
     expect((screen.getByLabelText('Visitor agent embed') as HTMLTextAreaElement).value).not.toContain('private');
 });

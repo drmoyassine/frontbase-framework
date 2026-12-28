@@ -43,55 +43,16 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
     return <>
         <details className="group rounded-lg border bg-background" onToggle={e=>setShowContext(e.currentTarget.open)}>
             <summary className={summary}><PanelsTopLeft className="size-4" />Live context
-                <span className="ml-auto text-xs font-normal text-muted-foreground">{context?.historyTurns === undefined ? 'Chat history' : context.historyTurns + ' prior turns'}</span>
+                <span className="ml-auto text-xs font-normal text-muted-foreground">{[context?.role&&'Role',context?.screen&&'Screen'].filter(Boolean).join(' · ') || 'Off'}</span>
                 <ChevronDown className="size-4 group-open:rotate-180" />
             </summary>
             <div className="space-y-2 px-3 pb-3">
-                <p className="text-xs text-muted-foreground">Memory · {context?.memory?.preset==='record'?'Current record via the app':context?.memory?.preset==='shared'?'Shared group via the app':'Personal'}. {context?.working===false?'Recent messages only.':'Working context follows the current goal.'}</p>
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.role}
                     onChange={e => onContext({ ...context, role: e.target.checked })} />Workspace role</label>
                 <label className={item}><input type="checkbox" className="mt-1" checked={!!context?.screen}
                     onChange={e => onContext({ ...context, screen: e.target.checked })} />Current screen name</label>
                 <p className="text-xs text-muted-foreground">Only the selected labels go to the model. No URLs or identifying account details are included.</p>
                 {visible && showContext && context?.screen && <ScreenCheck toolsRef={toolsRef} />}
-                <label className="grid gap-1 text-sm">Conversation history
-                    <select className="rounded-md border bg-background p-2" value={context?.historyTurns ?? ''}
-                        onChange={e => {
-                            const next = { ...context };
-                            if (e.target.value === '') delete next.historyTurns;
-                            else next.historyTurns = Number(e.target.value);
-                            onContext(next);
-                        }}>
-                        <option value="">All available turns</option>
-                        <option value="0">Only this message</option>
-                        {[1, 2, 4, 8, 16, 32].map(amount => <option key={amount} value={amount}>Last {amount} {amount === 1 ? 'turn' : 'turns'}</option>)}
-                    </select>
-                </label>
-                <p className="text-xs text-muted-foreground">This limits the history sent with each request. Your chat stays on screen.</p>
-                <p className="text-xs text-muted-foreground">Adjust token limits under Settings → Context allocation.</p>
-                <fieldset className="space-y-2 rounded-md border p-3">
-                    <legend className="px-1 text-sm font-medium">Look up on this device</legend>
-                    {([['notes','My notes'],['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
-                        <label key={key} className={item}><input type="checkbox" disabled={key==='notes' && !!context?.memory && context.memory.preset!=='personal'} checked={!!context?.[key]}
-                            onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
-                    {(context?.notes || context?.pages || context?.savedViews || context?.components) &&
-                        <div className="flex flex-wrap gap-3 py-2 text-sm">
-                            <label className="grid gap-1">Maximum matches
-                                <select className="rounded border bg-background p-2" value={context.referenceLimit ?? 8}
-                                    onChange={e=>onContext({...context,referenceLimit:Number(e.target.value)})}>
-                                    {[1,2,3,4,5,6,7,8].map(n=><option key={n}>{n}</option>)}
-                                </select>
-                            </label>
-                            <label className="grid gap-1">Place references
-                                <select className="rounded border bg-background p-2" value={context.referencePosition ?? 'after'}
-                                    onChange={e=>onContext({...context,referencePosition:e.target.value==='before'?'before':'after'})}>
-                                    <option value="before">Before the question</option>
-                                    <option value="after">After the question</option>
-                                </select>
-                            </label>
-                        </div>}
-                    <p className="text-xs text-muted-foreground">Browser agents can read relevant matches from the offline workspace. Turns with local references run without tools. These lookups stay off for hosted models.</p>
-                </fieldset>
             </div>
         </details>
         <details ref={toolsRef} className="group rounded-lg border bg-background">
@@ -162,5 +123,61 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
                 {!registry.skills.length && <p className="text-sm text-muted-foreground">No configured workspace skills.</p>}
             </div>
         </details>
+    </>;
+}
+
+type ContextProps = Pick<Props,'context'|'onContext'>;
+
+export function WorkspaceHistory({context, onContext}: ContextProps) {
+    return <div className="space-y-2 rounded-lg border p-3 text-sm">
+        <label className="grid gap-1 text-sm">Conversation history
+            <select className="rounded-md border bg-background p-2" value={context?.historyTurns ?? ''}
+                onChange={e => {
+                    const next = { ...context };
+                    if (e.target.value === '') delete next.historyTurns;
+                    else next.historyTurns = Number(e.target.value);
+                    onContext(next);
+                }}>
+                <option value="">All available turns</option>
+                <option value="0">Only this message</option>
+                {[1, 2, 4, 8, 16, 32].map(amount => <option key={amount} value={amount}>Last {amount} {amount === 1 ? 'turn' : 'turns'}</option>)}
+            </select>
+        </label>
+        <p className="text-xs text-muted-foreground">This limits the history sent with each request. Your chat stays on screen.</p>
+        <label className={item}><input type="checkbox" disabled={!!context?.memory && context.memory.preset!=='personal'}
+            checked={!!context?.notes} onChange={e=>onContext({...context,notes:e.target.checked})}/>My notes</label>
+        <p className="text-xs text-muted-foreground">Personal notes can be retrieved in browser chat. Adjust section budgets in Loop.</p>
+    </div>;
+}
+
+export function WorkspaceKnowledge({context, onContext}: ContextProps) {
+    return <fieldset className="space-y-2 rounded-lg border p-3 text-sm">
+        <legend className="px-1 font-medium">Workspace references</legend>
+        <p className="text-xs text-muted-foreground">Choose which locally saved names and component descriptions browser chat can search. Selecting a view does not expose its rows.</p>
+        {([['pages','Saved page names'],['savedViews','Saved view titles'],['components','Builder components']] as const).map(([key,label]) =>
+            <label key={key} className={item}><input type="checkbox" checked={!!context?.[key]}
+                onChange={e=>onContext({...context,[key]:e.target.checked})} />{label}</label>)}
+        <p className="text-xs text-muted-foreground">Browser agents can read relevant matches from the offline workspace. Turns with local references run without tools. These lookups stay off for hosted models.</p>
+    </fieldset>;
+}
+
+export function ReferencePlacement({context,onContext}:ContextProps) {
+    return <>
+        {(context?.notes || context?.pages || context?.savedViews || context?.components) &&
+            <div className="flex flex-wrap gap-3 py-2 text-sm">
+                <label className="grid gap-1">Maximum matches
+                    <select className="rounded border bg-background p-2" value={context.referenceLimit ?? 8}
+                        onChange={e=>onContext({...context,referenceLimit:Number(e.target.value)})}>
+                        {[1,2,3,4,5,6,7,8].map(n=><option key={n}>{n}</option>)}
+                    </select>
+                </label>
+                <label className="grid gap-1">Place references
+                    <select className="rounded border bg-background p-2" value={context.referencePosition ?? 'after'}
+                        onChange={e=>onContext({...context,referencePosition:e.target.value==='before'?'before':'after'})}>
+                        <option value="before">Before the question</option>
+                        <option value="after">After the question</option>
+                    </select>
+                </label>
+            </div>}
     </>;
 }

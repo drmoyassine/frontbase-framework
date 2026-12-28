@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { compileWorkspaceGraph, editWorkspaceStage, graphPolicyError, resolveWorkspaceBranch, workspaceGraph, workspaceLimits, type LoopSettings } from '@frontbase/agent/control-plane';
+import { ContextAllocationSettings } from './ContextAllocationSettings';
 import { WorkspaceLoopEditor } from './WorkspaceLoopEditor';
 import { flowKey, flowReplay, type TestTrace } from './workspaceTestTrace';
 
@@ -94,6 +95,21 @@ it('round trips the same draft, scrubs replay and hides it after policy changes'
     expect((await screen.findByLabelText(/Skip tools when/) as HTMLSelectElement).value).toBe('image');
     change(/Edit step/,'action');
     expect((screen.getByLabelText('Read only') as HTMLInputElement).checked).toBe(true);
+});
+
+it('opens context allocation inside the current loop without navigating to model settings',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    const openSettings=vi.fn();
+    render(<div data-studio-loop>
+        <ContextAllocationSettings onChange={vi.fn()}/>
+        <WorkspaceLoopEditor loop={{}} toolCount={1} updateLoop={vi.fn()} openTools={vi.fn()} openSettings={openSettings}/>
+    </div>);
+    fireEvent.click(screen.getByText('Visual loop'));
+    fireEvent.change(await screen.findByLabelText('Edit step',{}, {timeout:12000}),{target:{value:'context'}});
+    fireEvent.click(screen.getByRole('button',{name:'Context allocation'}));
+    expect(screen.getByText('Context allocation · Smart')).toHaveFocus();
+    expect(screen.getByLabelText('Allocation mode')).toBeVisible();
+    expect(openSettings).not.toHaveBeenCalled();
 });
 
 it('reconciles action and reply stage controls with Steps and labels missing inference usage',async()=>{
