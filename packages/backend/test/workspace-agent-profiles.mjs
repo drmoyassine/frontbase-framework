@@ -350,6 +350,20 @@ assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), 
     const lookup=publicVisitorTurn(options,[{role:'user',content:topic}],topic);
     assert.deepEqual(lookup.tools.map(t=>t.name),['public_answers']);
     assert.deepEqual(lookup.tools[0].run(),policy.answers);
+    // Do not resolve a tie by array order or by a rival's answer body.
+    for(const mode of ['smart','tools']){
+        const answers=['A','B','C','D'].map(k=>({name:'Locker '+k,description:'Key pickup point'}));
+        const select=q=>{
+            const plan=publicVisitorTurn({...options,policy:{...policy,answers,loop:{...policy.loop,mode}}},
+                [{role:'user',content:q}],q);
+            const result=plan.tools.find(t=>t.name==='public_answers')?.run();
+            return Array.isArray(result)?result:[];
+        };
+        assert.deepEqual(select('Locker D'),[answers[3]]);
+        assert.deepEqual(select('Locker'),[]);
+        assert.deepEqual(select('Locker C or D'),[]);
+        assert.deepEqual(select('Locker X'),[]);
+    }
     for(const forged of [{tools:['pages_update']},{context:{...policy.context,screen:true}},
         {loop:{...policy.loop,writePolicy:'review'}},{loop:{...policy.loop,handoff:'auto'}},
         {loop:{...policy.loop,fallbackModels:['secret']}},{loop:{...policy.loop,turnBudgetMs:90001}},

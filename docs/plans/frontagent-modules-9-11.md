@@ -1,8 +1,8 @@
 # FrontAgent implementation plan · Modules 9–11
 
-Approved direction · 27 December 2026 · Planning only · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
+Approved direction · 27 December 2026 · 9A local audit recorded · live hosted qualification pending · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
 
-**Start with 9A.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
+**Design goal.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
 
 ## Where this fits
 
@@ -25,7 +25,23 @@ The [consolidation record](../history/plans/framework-frontagent-final-consolida
 - [Hosted routes](../../packages/backend/src/api/routes/workspace-models.ts) supply linked memory to the [hosted harness](../../packages/backend/src/api/routes/workspace-harness.ts). Smart-mode paths can use lexical relevance. Verify every entry point before assuming semantic parity.
 - The [shared turn](../../packages/agent/src/workspace-turn.ts) and [guidance selector](../../packages/agent/src/control-plane/knowledge-discovery.ts) support a strict, single-revision lookup. Preserve that mode separately from combined context. Interrupted interactive runs currently support observing status and restarting. Never silently replay an uncertain action.
 
-**9A first test.** Publish one disposable agent with a tool, a skill, a linked fact and two competing guidance revisions about equipment returns. Ask a paraphrased question, an underspecified question and one with an explicit qualifier. Repeat after revoking the relevant grant. Use browser, Docker and a remote adapter under identical grants, then deliberately narrow one destination. Record eligible IDs, ranks, exclusions, token counts, actual model inputs with synthetic data, tool dispatches and final source IDs. Compare the UI path against the direct harness invocation. Isolate missing wiring from retrieval errors and generation errors before changing ranking or models.
+**9A first test.** Publish one disposable agent with a tool, a skill, a linked fact and two distinct active guidance topics about equipment returns with competing qualifiers and a separate superseded revision. Ask a paraphrased question, an underspecified question and one with an explicit qualifier. Repeat after revoking the relevant grant. Use browser, Docker and a remote adapter under identical grants, then deliberately narrow one destination. Record eligible IDs, ranks, exclusions, token counts, actual model inputs with synthetic data, tool dispatches and final source IDs. Compare the UI path against the direct harness invocation. Isolate missing wiring from retrieval errors and generation errors before changing ranking or models.
+
+### 9A work order
+
+1. Trace Workspace Agent, Front Agent, draft testing, API/MCP, scheduled, headless and delegated turns. Record which caller actually supplies each capability.
+2. Audit all seven editor tabs. Follow each control group from form to draft, publication, runtime consumption and observable effect. Separate intentional restrictions, unsupported settings, wiring errors and untested behavior.
+3. Freeze a synthetic profile and matched source bank. Include personal memory, a saved view, strict guidance, tools, skills, competing and forbidden records. Compare normal entry points with explicit harness calls. Repeat under narrower permissions, offline, without embeddings and under context pressure.
+4. Measure source selection before generation, actual prompt inclusion, dispatch, returned evidence and answer quality separately. Run serially at 4,096 tokens and six CPU threads where configurable. Track time to first text, prefill, decode, cache reuse, memory and token counts where observed. Target 95% in each category and require zero wrong sources. Show omissions separately. Retest changes on fresh cases.
+5. Hand off specific gaps to 9B–9I. Include evidence strength and reproducible commands. Keep network research, new embedding engines, production deployments and training outside 9A.
+
+### 9A findings · 29 December 2026
+
+The [seven-tab audit, runtime matrix and paired traces](../evidence/frontagent-9a.md) establish the local baseline. The two editors share navigation and retain different publication and permission boundaries. Real Chrome ran Nano with MiniLM at 4K and six threads. Docker and remote requests used scripted completions. Live qualification remains with 9I.
+
+- The visitor fix rejected competing public answers and passed 12/12 original and 140/140 additional probes. Linked records passed 60/60. Prepared local discovery put the right item first in 4/4 online and 4/4 offline queries. Cold lookup sometimes fell back to keywords.
+- Explicit guidance supplied the correct action on 12/12 baseline and 16/16 follow-up questions including paraphrases. Normal chat supplied no approved guidance in either bank. Without an injected ranker, each direct capture withheld all 12 paraphrases. Resolve the missing inputs in 9C and 9D before tuning thresholds.
+- A stricter prompt left combined requests at 0/4 after a 0/3 baseline. Asking separately worked 4/4 and 3/3 respectively. Keep the default prompt. Test distinct permission-checked steps in 9E and verify every claim of a tool result. The 95% per-category objective remains open.
 
 ## Module 9 · Unified agent intelligence
 
@@ -43,7 +59,7 @@ The **Context and Permissions Manager (CPM)** prepares each turn. Resolve princi
 | 9H | Exercise independent operation, escalation, offloading, consultation, collaboration and handoff. Keep control with the caller for delegated subtasks and explicitly transfer ownership for handoff. Bound depth, cycles, concurrency, cost and time. Test refusal, partial failure, cancellation and unauthorized forwarding. Transfer only permitted state, never credentials, model heaps or KV caches. |
 | 9I | Independently qualify the same published revisions on browser, Docker and remote paths. Require consistent policy and evidence eligibility under equivalent permissions. Report model-specific answer differences, degraded capability and open live checks separately. |
 
-**UX.** Keep Prompt, Loop and Settings. Prompt defines instructions and resources, Loop defines discovery and coordination, Settings defines model, compute, privacy and budgets. Default to simple choices with expandable controls. The test inspector should explain which sources were used or excluded, the effective grants, token allocation, backend and fallback without revealing restricted content.
+**Studio.** Keep the shared seven tabs. Prompt owns instructions and placement. Capabilities owns tool and skill grants. Knowledge owns searchable sources. Memory owns history, capture and assignments. Loop owns execution, discovery and allocation. Channels identifies entry points. Settings owns identity, generation and available runtime choices. Visitor and workspace permissions remain distinct. Default to simple choices with expandable controls. The test inspector should explain which sources were used or excluded, the effective grants, token allocation, backend and fallback without revealing restricted content.
 
 ## Module 10 · Model and compute portability
 
@@ -88,4 +104,4 @@ No training, private-data collection, additional model downloads, paid experimen
 - For each sprint record commit, configuration, reproducible commands, artifact hashes, tests, measurements, limitations and rollback. Run repository checks, builds and relevant security and mutation gates for implementation. Checkpoint separately. Keep implementation, independent qualification, publication and live deployment distinct.
 - Begin 10A design once 9A identifies the adapter boundaries. Require 9I evidence before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
 
-**Next executable task:** run the 9A paired trace before changing defaults. No runtime or release behavior changes in this planning checkpoint.
+**Next executable task · 9B.** Check current destination grants before cached labels reach ranking. Repeat the narrowed-grant probes and require zero ranked labels after initial revocation, zero released bodies after late revocation and zero unauthorized dispatches. Preserve the separate check at use time.
