@@ -5,7 +5,7 @@ import { siteBindingsSchema, validateSiteBinding } from './bindings.js';
 export * from './contract.js';
 export {liveViewBindingSchema,liveViewBindings} from './live-list.js';
 export { projectRelativeSiteLinks } from './navigation.js';
-export { templateSettingsSchema, landingRootSchema, defaultTemplateSettings, readLandingSettings, projectTemplatePresentation, landingQueryParams, templateContrastIssues, templatePalette, templateColorHsl, bookingPaletteSchema, type BookingPalette, type TemplateSettings } from './template-settings.js';
+export { siteMediaSchema, type SiteMedia, withHeroBanner, templateSettingsSchema, landingRootSchema, defaultTemplateSettings, readLandingSettings, projectTemplatePresentation, landingQueryParams, templateContrastIssues, templatePalette, templateColorHsl, bookingPaletteSchema, type BookingPalette, type TemplateSettings } from './template-settings.js';
 export { createEducationLanding } from './landing.js';
 export { siteBindingsSchema } from './bindings.js';
 export { directoryQueryBindingSchema, directoryRecordBindingSchema, directoryLayoutQueries, compileDirectoryProjection, compilePublishedDirectoryProjection, restorePublishedDirectoryProjection, directoryListCollections, projectDirectoryRecords, type DirectoryQueryBinding, type PublishedDirectoryProjectionPlan } from './bindings.js';

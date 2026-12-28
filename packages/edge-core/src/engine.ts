@@ -41,7 +41,7 @@ export interface EngineOptions {
     /** Console API sub-router, mounted at /api/console (Phase 2). */
     console?: Hono;
     /** Request/capture-bound document metadata. Empty favicon explicitly disables host lookup. */
-    document?: Pick<ShellOptions, 'frontendEditing' | 'uiEventWorkflows' | 'faviconUrl' | 'language' | 'direction' | 'alternates' | 'canonicalUrl' | 'structuredData' | 'robots' | 'openGraph' | 'localesAlternate'>;
+    document?: Pick<ShellOptions, 'frontendEditing' | 'uiEventWorkflows' | 'faviconUrl' | 'logoUrl' | 'heroBanner' | 'language' | 'direction' | 'alternates' | 'canonicalUrl' | 'structuredData' | 'robots' | 'openGraph' | 'localesAlternate'>;
     /** Resolve a published page by URL path. When set, dynamic CMS pages override
      *  the baked manifest (the manifest becomes a last-resort fallback). Injected
      *  by the host so the engine stays DB-blind. Returns null when no such page.
@@ -104,6 +104,8 @@ function buildContext(page: PageEntry, path: string, records: Record<string, unk
         cookies: {}, local: {}, session: {},
         records,
         app: { environment: opts.environment, manifestVersion: opts.manifest.version,
+            ...(opts.document?.logoUrl ? {logoUrl:opts.document.logoUrl} : {}),
+            ...(opts.document?.heroBanner ? {heroBanner:opts.document.heroBanner} : {}),
             ...(opts.document?.faviconUrl !== undefined ? { faviconUrl: opts.document.faviconUrl } : {}) },
     } as TemplateContext;
 }

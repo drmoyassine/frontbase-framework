@@ -23,6 +23,7 @@ import {reportReadFailure} from './read-failure.js';
 import {liveLayoutSitemap} from './live-layout-sitemap.js';
 import {liveAlternates,resolveLiveDocumentSeo} from './live-document-seo.js';
 import {livePageSettings} from './live-page-settings.js';
+import {siteMedia,projectBrand} from './site-media.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
 import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
@@ -276,7 +277,8 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('X-Robots-Tag',robots);
             return new Response(null,{status:200,headers});
         }
-        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage,resolved.context.collection,publication.configuration.site.name);
+        const media=siteMedia(owner);
+        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage??media.socialImage,resolved.context.collection,publication.configuration.site.name);
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
                 return new Response(null,{status:404,headers});
@@ -291,7 +293,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
-        const branding=await readProjectSettings(settings,owner);
+        const branding=projectBrand(owner,await readProjectSettings(settings,owner),resolved.document.canonicalUrl!);
         const offlineHeader=request.headers.get('X-Frontbase-Offline');
         const anonymousPage=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
             !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
@@ -317,7 +319,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             }
         }
         const snapshot=anonymousArticle && offlineHeader==='snapshot-v1';
-        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
+        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,logoUrl:branding.logoUrl,heroBanner:media.banner,faviconUrl:branding.faviconUrl??'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
         let formRecord:Record<string,unknown>|undefined;
         function readFormRecord(){

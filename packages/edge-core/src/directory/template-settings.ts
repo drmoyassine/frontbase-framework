@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { editorialCoverUrlSchema } from './editorial.js';
+import { editorialCoverUrlSchema, heroVideoUrlSchema } from './editorial.js';
 import type { PageLayoutData, PageComponent } from '../ssr/types.js';
 import { isFrozenPlainData } from '../ssr/styleHelpers.js';
 
@@ -11,7 +11,8 @@ export const templateSettingsSchema = z.object({
     colors: bookingPaletteColorsSchema,
     font: z.enum(['system', 'serif']), width: z.number().int().min(900).max(1440), spacing: z.number().int().min(24).max(88), radius: z.number().int().min(0).max(24),
     hero: z.object({ mode: z.enum(['none','image','slider']), heading: copy(240), introduction: copy(1000), height: z.number().int().min(240).max(560), mobileHeight: z.number().int().min(200).max(460),
-        slides: z.array(z.object({ src: editorialCoverUrlSchema, alt: copy(500), focalX: z.number().min(0).max(100), focalY: z.number().min(0).max(100) }).strict()).max(8),
+        layout: z.enum(['background','split']).optional(), fit: z.enum(['cover','contain']).optional(),
+        slides: z.array(z.object({ src: editorialCoverUrlSchema, videoUrl: heroVideoUrlSchema.optional(), alt: copy(500), focalX: z.number().min(0).max(100), focalY: z.number().min(0).max(100) }).strict()).max(8),
         autoplay: z.boolean(), interval: z.number().int().min(5).max(30), controls: z.boolean() }).strict(),
     sections: z.object({ guidance: z.boolean(), programs: z.boolean(), articles: z.boolean(), counselor: z.boolean() }).strict(),
     programCount: z.number().int().min(1).max(12), articleCount: z.number().int().min(1).max(12),
@@ -176,4 +177,16 @@ function projectLandingPresentation<T extends PageLayoutData>(layout: T, configu
     const previous=layout.root?.containerStyles as Record<string,unknown>|undefined;
     const styleValues=(previous?.values??previous??{}) as Record<string,unknown>;
     return {...layout,root:{...layout.root,containerStyles:{values:{...styleValues,...rootStyles}}},content:layout.content.map(walk).filter((n):n is PageComponent=>!!n)};
+}
+
+/** Optional public defaults for a single-site deployment. Explicit Builder choices win. */
+export const siteMediaSchema = z.object({
+    logoUrl: editorialCoverUrlSchema.optional(), faviconUrl: editorialCoverUrlSchema.optional(),
+    socialImage: editorialCoverUrlSchema.optional(),
+    banner: templateSettingsSchema.shape.hero.shape.slides.element.optional()
+}).strict();
+export type SiteMedia = z.infer<typeof siteMediaSchema>;
+export function withHeroBanner(hero:TemplateSettings['hero'], banner?:SiteMedia['banner']):TemplateSettings['hero'] {
+    return banner && hero.mode==='image' && !hero.slides.length && !hero.layout
+        ? {...hero, layout:'split',fit:'contain',slides:[banner]} : hero;
 }

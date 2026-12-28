@@ -302,7 +302,16 @@ const seoDraft={pageId:templates[2].pageId,layout:seoLayout};
 async function inspectSeo(prefix,extra={}) {
  return renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/program/'),{...options,previewDraft:seoDraft,...extra});
 }
+const {siteMedia,projectBrand}=await import('../dist/api/site-media.js');
+globalThis.FRONTBASE_SITE_MEDIA={logoUrl:'https://assets.example/brand.png',faviconUrl:'https://assets.example/favicon.png',socialImage:'https://assets.example/share.jpg'};
+assert.deepEqual(siteMedia('one'),{});
+assert.equal(projectBrand('_root',{logoUrl:'/other.png'},'https://live.example/').logoUrl,'https://live.example/other.png');
+assert.equal(projectBrand('_root',{},'https://live.example/').logoUrl,'https://assets.example/brand.png');
 const seoHtml=await (await inspectSeo('')).text();
+delete globalThis.FRONTBASE_SITE_MEDIA;
+assert.doesNotMatch(seoHtml,/assets\.example\/(brand|favicon|share)/);
+assert.ok(seoHtml.includes('name="twitter:image" content="'+configuration.site.origin+'/media/program.jpg"'));
+assert.ok(seoHtml.includes('name="twitter:card" content="summary_large_image"'));
 assert.doesNotMatch(seoHtml,/<link rel="alternate" hreflang="ar"/,'noindex locale is omitted');
 assert.match(seoHtml,/<title>Study Program one<\/title>/);
 assert.match(seoHtml,/property="og:title" content="Share Program one"/);

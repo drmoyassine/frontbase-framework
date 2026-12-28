@@ -1,3 +1,4 @@
+import {projectBrand} from '../site-media.js';
 import {z} from 'zod';
 import type {Hono} from 'hono';
 import type {DbRunner} from '@frontbase/edge-infra';
@@ -78,6 +79,7 @@ export function registerMenusRoutes(app:Hono<{Variables:ConsoleAuthVars}>,db:DbR
             const project=(await kvFor(c.get('tenant')).getJson('project',{})) as Record<string,unknown>,opts=options(project);
             if(value.audience.contactType&&!Object.hasOwn(opts.contactTypes,value.audience.contactType)||value.audience.permissionLevel&&!Object.hasOwn(opts.permissionLevels,value.audience.permissionLevel))return c.json({detail:'Preview audience unavailable'},422);
             const context=await buildTemplateContext(c.req.raw,{id:value.menu.id,title:'Menu design preview',slug:'menu-preview',published:false,createdAt:now(),updatedAt:now()},undefined,undefined,c.get('tenant'));
+            Object.assign(context.app,projectBrand(c.get('tenant'),project,c.req.url));
             const visible=menuAudienceMatches(value.menu.audience,value.audience);
             const siteName=(await new SiteConfigurationStore(db,c.get('tenant')).get())?.configuration.site.name??'';
             const bookingMenu=['bfx-header','bfx-footer'].includes(value.menu.id);
@@ -90,7 +92,7 @@ export function registerMenusRoutes(app:Hono<{Variables:ConsoleAuthVars}>,db:DbR
     });
     app.get('/api/project/menus/',async c=>{
         c.header('Cache-Control','no-store');if(!admin(c))return c.json({detail:'Menus unavailable'},403);if(new URL(c.req.url).searchParams.size)return c.json({detail:'Unexpected query parameters'},422);
-        try{const owner=c.get('tenant'),project=(await kvFor(owner).getJson('project',{})??{}) as Record<string,unknown>;return c.json({document:await new MenusStore(db,owner).get(),audiences:options(project),pages:(await new PagesStore(db,owner).list()).filter(p=>!p.deleted_at).map(p=>({id:p.id,name:p.name,path:p.is_homepage?'/':p.slug}))});}catch{return c.json({detail:'Menus unavailable'},503);}
+        try{const owner=c.get('tenant'),project=(await kvFor(owner).getJson('project',{})??{}) as Record<string,unknown>;return c.json({document:await new MenusStore(db,owner).get(),audiences:options(project),branding:projectBrand(owner,project,c.req.url),pages:(await new PagesStore(db,owner).list()).filter(p=>!p.deleted_at).map(p=>({id:p.id,name:p.name,path:p.is_homepage?'/':p.slug}))});}catch{return c.json({detail:'Menus unavailable'},503);}
     });
     app.put('/api/project/menus/',async c=>{
         c.header('Cache-Control','no-store');if(!admin(c))return c.json({detail:'Menus editing unavailable'},403);if(new URL(c.req.url).searchParams.size)return c.json({detail:'Unexpected query parameters'},422);

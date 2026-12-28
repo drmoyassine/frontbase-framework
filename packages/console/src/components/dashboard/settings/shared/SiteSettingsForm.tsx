@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {directoryConfigurationSchema, siteConfigurationDraftSchema, type DirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
+import {siteMediaSchema,type SiteMedia,directoryConfigurationSchema, siteConfigurationDraftSchema, type DirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {Card, CardHeader, CardTitle, CardDescription, CardContent} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -18,6 +18,7 @@ const sameIdentity=(a:Identity,b:Identity)=>a.name===b.name&&a.origin===b.origin
 /** One authoring form; retain the existing configuration and project API boundaries. */
 export function SiteSettingsForm(){
     const [identity,setIdentity]=useState<Identity>({name:'',origin:'',locale:'en'});
+    const [defaults,setDefaults]=useState<SiteMedia>({});
     const [branding,setBranding]=useState<Branding>({logoUrl:'',faviconUrl:'',description:''});
     const [saved,setSaved]=useState<{identity:Identity;branding:Branding;projectName:string}>();
     const [configuration,setConfiguration]=useState<DirectoryConfiguration>();
@@ -38,6 +39,7 @@ export function SiteSettingsForm(){
             const next={name:typeof source.name==='string'?source.name:'',origin:typeof source.origin==='string'?source.origin:'',locale:typeof source.locale==='string'?source.locale:'en'};
             const assets={logoUrl:project.logoUrl??'',faviconUrl:project.faviconUrl??'',description:project.description??''};
             if(current!==generation.current)return;
+            setDefaults(siteMediaSchema.safeParse(project.mediaDefaults).data??{});
             setIdentity(next);setBranding(assets);setSaved({identity:next,branding:assets,projectName:project.name??''});
             setConfiguration(draft?.configuration);setDiscovery(draft?.configuration.discovery);setRevision(body.revision);setBlocked(false);
         }catch{if(current===generation.current)setMessage('Could not load site settings. Reload before saving.');}
@@ -85,14 +87,18 @@ export function SiteSettingsForm(){
             </div>
             <div className="grid gap-4 sm:grid-cols-2">{(['logoUrl','faviconUrl'] as const).map(key=><div key={key} className="space-y-2 rounded border p-4">
                 <Label htmlFor={'site-'+key}>{key==='logoUrl'?'Logo':'Favicon'}</Label>
-                {branding[key]&&<img src={branding[key]} alt={key==='logoUrl'?'Logo preview':'Favicon preview'} className="h-12 max-w-32 object-contain"/>}
-                <Input id={'site-'+key} placeholder="Image URL" value={branding[key]} onChange={e=>setBranding({...branding,[key]:e.target.value})}/>
+                <p className="text-xs text-muted-foreground">{key==='logoUrl'?'Used next to the brand name in managed headers. Override it in Menus.':'Used for browser tabs and Apple touch icons.'}</p>
+                {(branding[key]||defaults[key])&&<img src={branding[key]||defaults[key]} alt={key==='logoUrl'?'Logo preview':'Favicon preview'} className="h-12 max-w-32 object-contain"/>}
+                <Input id={'site-'+key} placeholder={defaults[key]||"Image URL"} value={branding[key]} onChange={e=>setBranding({...branding,[key]:e.target.value})}/>
+                {!branding[key]&&defaults[key]&&<span className="text-xs text-muted-foreground">Using deployment default</span>}
                 <div className="flex gap-2"><Button type="button" variant="outline" onClick={()=>setPicker(key)}>Choose {key==='logoUrl'?'logo':'favicon'}</Button>{branding[key]&&<Button type="button" variant="ghost" onClick={()=>setBranding({...branding,[key]:''})}>Remove {key==='logoUrl'?'logo':'favicon'}</Button>}</div>
             </div>)}</div>
             {configuration && <details><summary className="cursor-pointer font-medium">Search and AI discovery</summary>
                 <div className="mt-3 space-y-3">
-                    <label className="block">Default social image URL<Input type="url" value={discovery?.socialImage??''} placeholder="https://example.com/share.jpg"
+                    <label className="block">Default social image URL<Input type="url" value={discovery?.socialImage??''} placeholder={defaults.socialImage||"https://example.com/share.jpg"}
                         onChange={e=>setDiscovery({...discoveryDraft,socialImage:e.target.value||undefined})}/></label>
+                    <p className="text-xs text-muted-foreground">Pages with no social image or record cover use this preview on Open Graph and X.{!discovery?.socialImage&&defaults.socialImage?' Using deployment default.':''}</p>
+                    {(discovery?.socialImage||defaults.socialImage)&&<img className="aspect-[2/1] w-full max-w-xs rounded-lg border object-contain" src={discovery?.socialImage||defaults.socialImage} alt="Social sharing preview"/>}
                     <details><summary>Crawler rules</summary>
                         {(discovery?.crawlerRules??[]).map((rule,index)=><fieldset key={index} className="grid gap-2 rounded border p-3 sm:grid-cols-3">
                             <legend>Rule {index+1}</legend>

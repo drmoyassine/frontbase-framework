@@ -23,3 +23,21 @@ describe('template settings editor',()=>{
         expect(screen.getByRole('alert').textContent).toMatch(/Check colors/);expect(screen.queryByLabelText('Featured institutions')).toBeNull();
     });
 });
+
+it('previews the banner, configures a mixed sequence and reports unsafe clips',()=>{
+    const initial=defaultTemplateSettings(),changed=vi.fn();
+    function Editor(){const [value,setValue]=useState(initial);return <TemplateSettingsEditor value={value} onChange={next=>{changed(next);setValue(next);}}/>;}
+    render(<Editor/>);
+    fireEvent.click(screen.getByText('Add by URL'));
+    fireEvent.change(screen.getByLabelText('Image 1 URL'),{target:{value:'https://media.test/cover.jpg'}});
+    expect(screen.getByAltText('Hero preview').getAttribute('src')).toBe('https://media.test/cover.jpg');
+    fireEvent.change(screen.getByLabelText('Image fit'),{target:{value:'contain'}});
+    const video=screen.getByLabelText('Video 1 URL (optional)');
+    fireEvent.change(video,{target:{value:'javascript:bad'}});
+    expect(screen.getByRole('alert').textContent).toMatch(/video URLs/);
+    fireEvent.change(video,{target:{value:'https://media.test/movie.webm'}});
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText('Add image from storage'));
+    fireEvent.click(screen.getByText('Pick public image'));
+    expect(changed.mock.lastCall?.[0].hero).toMatchObject({mode:'slider',layout:'split',fit:'contain',slides:[{videoUrl:'https://media.test/movie.webm'},{src:'https://media.test/new.png'}]});
+});
