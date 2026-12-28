@@ -4,6 +4,8 @@ Approved direction · 27 December 2026 · Planning only · Baseline [0.8.0, e0fd
 
 **Start with 9A.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
 
+**Related research** · [Frontbase Networks](frontbase-networks.md) explores nearby devices, local and federated networks, FrontAgent Swarms and native app targets. It runs separately from this plan and adds no prerequisites to 9A.
+
 ## Where this fits
 
 | Stage | Question it answers | Handoff |
