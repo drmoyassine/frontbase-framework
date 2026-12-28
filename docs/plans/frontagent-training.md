@@ -1,5 +1,7 @@
 # FrontAgent model improvement plan
 
+This research is [Module 11 of the FrontAgent roadmap](frontagent-modules-9-11.md). Use the qualified harness and runtime baselines from Modules 9 and 10 before attributing failures to model weights.
+
 **Deferred.** Ship and measure the stock profiles first. No training job, teacher calls, private data collection or automatic model upgrades are enabled by this work. Training can run separately while users continue to use pinned stock models.
 
 ## Evidence to retain after Sprint 3H

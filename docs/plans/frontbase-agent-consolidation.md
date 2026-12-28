@@ -1,5 +1,7 @@
 # Frontbase agent consolidation plan
 
+**Next program:** [Modules 9–11 implementation plan](frontagent-modules-9-11.md). For the 0.8.0 baseline see the [final consolidation record](../history/plans/framework-frontagent-final-consolidation.md). Earlier checkpoints below retain their historical scope.
+
 Reviewed 22 December 2026. [What remains](#execution-order) · [All 13 modules](#agent-capability-status) · [Foundation handoff](#foundation-handoff) · [F6.1 harness parity](#f61--unified-harness-parity) · [Release and offline work](#immediate-open-tasks) · [Host evidence](#deployment-evidence) · [Experiment register](#experiment-register)
 
 ## Current position
