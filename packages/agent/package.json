@@ -95,6 +95,10 @@
       "types": "./dist/acceleration.d.ts",
       "import": "./dist/acceleration.js"
     },
+    "./owner-connection": {
+      "types": "./dist/owner-connection.d.ts",
+      "import": "./dist/owner-connection.js"
+    },
     "./model-registry": {
       "types": "./dist/model-registry.d.ts",
       "import": "./dist/model-registry.js"

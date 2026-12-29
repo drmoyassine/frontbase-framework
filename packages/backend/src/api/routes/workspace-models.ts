@@ -48,6 +48,8 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; top_p?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    /** Explicit transport opt-in. Workers AI uses an options object instead. */
+    acceptsAbortSignal?: boolean;
     /** Only a persistent Docker host can opt into polling approved reviews. */
     reviewClock?:(tick:()=>Promise<void>)=>void;
     contextWindow?: number;
@@ -420,9 +422,9 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                         return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
                     if(source!.provider==='binding') {
                         signal.throwIfAborted();
-                        // Docker accepts a signal. Workers AI's third parameter is a
+                        // Docker and opted-in adapters accept a signal. Workers AI's third parameter is a
                         // binding options object and does not accept an AbortSignal.
-                        const body = binding!.hosted ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
+                        const body = binding!.hosted || binding!.acceptsAbortSignal ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
                         if (signal.aborted) {
                             await body.cancel().catch(()=>{});
                             signal.throwIfAborted();

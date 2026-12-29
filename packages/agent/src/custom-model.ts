@@ -83,7 +83,7 @@ export async function connectCustomModel(manifest:string,connection:HostConnecti
     const models=JSON.parse(raw+decoder.decode()).data;
     if(!Array.isArray(models)||models.filter(m=>m?.id===pin.alias).length!==1)throw Error('Model unavailable');
     await permit(signal);
-    return Object.freeze({model:pin.alias,label:pin.id,contextWindow:pin.context,vision:false,hosted:false,
+    return Object.freeze({model:pin.alias,label:pin.id,contextWindow:pin.context,vision:false,hosted:false,acceptsAbortSignal:true,
         async run(selected:string,input:ModelInput,abort=AbortSignal.timeout(45000)){
             if(selected!==pin.alias||input.stream!==true||!Number.isSafeInteger(input.max_tokens)||
                 input.max_tokens<1||input.max_tokens>=pin.context||!input.messages.length||
