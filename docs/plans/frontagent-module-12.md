@@ -2,6 +2,8 @@
 
 Approved roadmap, 29 December 2026. This extends [Modules 9–11](https://github.com/drmoyassine/frontbase-framework/blob/53447726fba17e15375cef61cfb1301a248af151/docs/plans/frontagent-modules-9-11.md). Track it independently of the consumer pin, inference training and immediate serving work. No new endpoint has been enabled by this plan.
 
+[Optional Google reporting](google-analytics.md) complements 12D. Only an authorized workspace agent may read approved aggregates. Public crawler and delegation endpoints receive no analytics credentials or visitor histories.
+
 ## Boundaries
 
 A crawler fetches a document. A configured client can request structured results or delegate a task. Never infer caller identity, consent, a user question or permission from a user-agent string. Never run inference on ordinary crawls. Apply the same Context and Permissions manager as the published agent on every call. Published content, connected views and personal memory have separate owners and access policies.

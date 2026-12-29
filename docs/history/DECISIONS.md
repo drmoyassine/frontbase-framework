@@ -1,3 +1,5 @@
+2026-12-29 · [Optional Google integration](../plans/google-analytics.md) adds provider reporting to native Visitors & Users analytics. Keep a shared event contract, consent before optional delivery, explicit source labels and separate operational measurements. Self-hosting stays independent of Google.
+
 2026-12-29 · [Module 12](../plans/frontagent-module-12.md) separates crawler documents from opt-in, permissioned external tools and delegation. No model invocation on ordinary crawls.
 
 2026-12-29 · Contextual help is a review requirement for new and changed console surfaces. Use the shared help components, beginning with Analytics. Keep essential instructions visible. [Checklist](../guides/contextual-help.md)

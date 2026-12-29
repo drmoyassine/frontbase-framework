@@ -1,10 +1,14 @@
 # Visitors & Users
 
+## Follow-up scope
+
+[GA-0 through GA-7](google-analytics.md) covers optional Google tagging, consent, reporting and verified outcomes. Native measurement and traffic rules remain independent.
+
 ## Traffic segmentation follow-up
 
 One selection covers every analytics view and survives refresh. Partition before ranking, include the denominator and disclose incomplete detection. Explain same-site referrals and show their split. Never assign unclassified form receipts to a segment. Keep rule simulation independent of display filters and preserve ShapBot at 0%. Compare provider resource outcomes and elapsed time separately over a full day.
 
-Approved scope, 29 December 2026. Reuse /users and its authenticated application boundaries. Keep team and admin security under Settings, operations and provider credentials under Infrastructure. Ship independently of npm or main. Review and consumer deployments are separate. Preserve the previous Worker for rollback.
+Approved scope, 29 December 2026. Reuse /users and its authenticated application boundaries. Team is now a seventh tab beside Users. The old Settings link redirects here. App accounts and dashboard access remain separate. Cloud has invitation links. Self-hosted invitation acceptance remains open. Keep admin security and Connected Accounts under Settings and infrastructure operations under Infrastructure. Ship independently of npm or main. Review and consumer deployments are separate. Preserve the previous Worker for rollback.
 
 | Stage | Acceptance |
 | --- | --- |

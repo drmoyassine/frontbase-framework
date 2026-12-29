@@ -1,3 +1,5 @@
+2026-12-29 · [GA-0 through GA-7](../plans/google-analytics.md) planned and awaiting implementation. Start by tracing tag settings to live pages. Require consent tests before activation. No release or deployment change.
+
 2026-12-29 · [Module 12](../plans/frontagent-module-12.md) added to the roadmap after Modules 9–11. Public serving measurements come first.
 
 2026-12-29 · Visitors & Users VU-0 through VU-7 reached framework review. The pinned build and deployment are independent. No npm or main release is implied. [Scope and evidence](../plans/visitors-users.md)
