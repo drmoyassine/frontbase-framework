@@ -7,7 +7,7 @@ import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
 import { catalogNames } from './catalogNames';
-import { canComposeRead, splitGuidance, selectedNames, composeWorkspaceRead, discoverSmartTurn, smartDiscoveryEnabled, workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
+import { embeddingMode, canComposeRead, splitGuidance, type DiscoveryMode, selectedNames, composeWorkspaceRead, discoverSmartTurn, smartDiscoveryEnabled, workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -57,11 +57,12 @@ export async function generateOnDevice(
     // Narrowing skills can also change the loop object. Capture only an
     // actual branch resolution and use the budget of the executing harness.
     let effectiveLoop=savedLink?.loop;
+    let search:DiscoveryMode|undefined=profile?.devicePages?'offline':undefined;
     const report=(route:InspectionRoute,protocol:WorkspaceInspection['protocol']='none',offered=0,deadline?:number,blocks?:WorkspaceInspection['blocks'],source?:WorkspaceInspection['source'])=>{
         if(!inspect)return;
         const saved=savedLink && {...savedLink,loop:effectiveLoop};
-        inspect(workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline,blocks,
-            {source,template:'device'}));
+        inspect({...search && {discovery:search},...workspaceInspection(saved,route,offered,savedLink?.loop!==effectiveLoop,protocol,deadline,blocks,
+            {source,template:'device'})});
     };
     const preset=savedLink?.context?.memory;
     if(preset&&preset.preset!=='personal'&&profile&&savedLink){
@@ -142,7 +143,9 @@ export async function generateOnDevice(
         const guidance=await workspaceGuidance(profile.routingTag,signal).catch(error=>{index?.clear();throw error;});
         if(!guidance)index?.clear();
         else {
-            const decision=await discoverSmartTurn({...guidance,embeddings:index},latest.content,loop,
+            search=semantic?'encoder':'disabled';
+            const decision=await discoverSmartTurn({...guidance,embeddings:index,
+                onEmbedding:r=>{search=embeddingMode(r.status);}},latest.content,loop,
                 resolved.skills,resolved.grants,signal,(text,vector)=>{
                     if(turnQuery?.text===text)turnQuery.vector=vector;
                 });
@@ -253,6 +256,7 @@ export async function generateOnDevice(
                 adviseWorkspaceTurn(query, catalog.map(({ name, description }) => ({ name, description })), signal, 'tool', status, turnQuery)
             ).catch(() => undefined);
             signal.throwIfAborted();
+            search??=advice?'semantic':'encoder';
             let offered = candidates;
             let clarify = false;
             if (advice && useCutoff) {
@@ -325,7 +329,7 @@ export async function generateOnDevice(
         const enriched = notesOnly
             ? await localReferenceTurn(messages,profile,signal,true,turnQuery,{index:'grounded',format:'extract',
                 onConflict:()=>{conflictingDurations=true;}},fragments)
-            : await localReferenceTurn(messages,profile,signal,semantic,turnQuery,undefined,fragments).catch(()=>messages);
+            : await localReferenceTurn(messages,profile,signal,semantic,turnQuery,undefined,fragments,()=>{search='storage';}).catch(()=>{search='storage';return messages;});
         signal.throwIfAborted();
         if(notesOnly && enriched===messages){
             report('missing');

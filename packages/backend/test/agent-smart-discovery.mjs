@@ -89,10 +89,15 @@ assert.deepEqual([...selectedNames([{name:'other',similarity:1},{name:'a',simila
 console.log('Smart discovery assignment, grants, visibility, query reuse, ambiguity and withdrawals passed');
 
 const {composeWorkspaceRead,planContext,fitChatContext}=await import('../../agent/dist/control-plane/index.js');
-const {canComposeRead,WORKSPACE_DEFAULT_PROMPT}=await import('../../agent/dist/control-plane/index.js');
+const {readInspection,workspaceInspection,embeddingMode,canComposeRead,WORKSPACE_DEFAULT_PROMPT}=await import('../../agent/dist/control-plane/index.js');
 assert(canComposeRead(WORKSPACE_DEFAULT_PROMPT,draft.loop));
 assert(!canComposeRead('Require a custom reply',draft.loop));
 assert(!canComposeRead(WORKSPACE_DEFAULT_PROMPT,{...draft.loop,toolGuidance:'First confirm the scope'}));
+for(const status of ['ready','invalid','unavailable']){
+    const snapshot={...workspaceInspection(null,'references',0,false,'none'),discovery:embeddingMode(status)};
+    assert.equal(readInspection(JSON.stringify(snapshot)).discovery,status==='ready'?'semantic':status==='invalid'?'invalid':'encoder');
+    assert.equal(readInspection(JSON.stringify({...snapshot,discovery:'private marker'})),undefined);
+}
 const pageTool={...tools[0],write:false};
 const paired=(query,entries=[pageTool])=>discoverSmartTurn(binding,query,draft.loop,skills,entries,signal);
 const question='What is the first action for north depot? Also list my pages.';

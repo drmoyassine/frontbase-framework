@@ -1,5 +1,5 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { canComposeRead, splitGuidance, composeWorkspaceRead, discoverSmartTurn, discoverHostedEntries, smartDiscoveryEnabled, inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { type DiscoveryMode, embeddingMode, canComposeRead, splitGuidance, composeWorkspaceRead, discoverSmartTurn, discoverHostedEntries, smartDiscoveryEnabled, inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -111,6 +111,7 @@ export async function runHostedWorkspaceHarness(options: {
     // profile without its required evidence. Preview and handoff are separate turns.
     let binding=options.knowledge ?? options.memory;
     let discovery:Awaited<ReturnType<typeof discoverSmartTurn>>;
+    let search:DiscoveryMode|undefined;
     let selectedEntries:Awaited<ReturnType<typeof discoverHostedEntries>>;
     const preset=settings.profile?.context?.memory;
     if(preset&&preset.preset!=='personal'&&!options.linked&&!options.handoff&&!options.preview&&!binding)
@@ -159,12 +160,16 @@ export async function runHostedWorkspaceHarness(options: {
                 const granted=await options.discovery(settings.routingTag,signal);
                 if(granted){
                     if(granted.destination!==options.inferenceDestination)throw Error('Destination changed');
-                    discovery=await discoverSmartTurn(granted,scope.query,scope.loop,scope.skills,scope.grants,signal);
+                    search=granted.rank?'semantic':'encoder';
+                    discovery=await discoverSmartTurn({...granted,onEmbedding:r=>{
+                        search=embeddingMode(r.status);
+                        granted.onEmbedding?.(r);
+                    }},scope.query,scope.loop,scope.skills,scope.grants,signal);
                     if(discovery?.clarification)
-                        return routedResponse({kind:'ask',reason:'guidance',text:discovery.clarification});
+                        return annotate(routedResponse({kind:'ask',reason:'guidance',text:discovery.clarification}));
                     if(discovery?.combined){
                         if(!canComposeRead(settings.profile.systemPrompt,scope.loop))
-                            return routedResponse({kind:'ask',reason:'guidance',text:splitGuidance});
+                            return annotate(routedResponse({kind:'ask',reason:'guidance',text:splitGuidance}));
                         if(!options.toolCalling || !options.identity?.owner)
                             return routedResponse({kind:'deny',reason:'pages_list',text:'The page read is unavailable.'});
                         const text=await composeWorkspaceRead(discovery.memory,discovery.combined,async abort=>{
@@ -177,7 +182,7 @@ export async function runHostedWorkspaceHarness(options: {
                             return value;
                         },signal);
                         signal.throwIfAborted();
-                        return routedResponse({kind:'read',reason:'pages_list',text});
+                        return annotate(routedResponse({kind:'read',reason:'pages_list',text}));
                     }
                     if(discovery?.memory)binding=discovery.memory;
                     else selectedEntries=await discoverHostedEntries(discovery,scope.query,scope.grants,scope.skills,scope.loop);
@@ -226,11 +231,18 @@ export async function runHostedWorkspaceHarness(options: {
                 return value;
             },
         })) : [];
+    function annotate(response:Response){
+        if(search && response.ok && !options.handoff && options.canInspect)
+            response.headers.set('x-frontbase-discovery',search);
+        return response;
+    }
     function inspected(response:Response,route:InspectionRoute,generated:boolean,blocks?:WorkspacePromptBlock[],source?:InstructionSource) {
+        annotate(response);
         if(!options.canInspect||request.headers.get(inspectionHeader)!=='1'||!response.ok||options.handoff)return response;
         const snapshot=workspaceInspection(active,route,tools.length,active?.loop!==settings.profile?.loop,
             generated?'native':'none',generated?harnessTurnBudget(active?.loop):active?.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,blocks,
             {source,template:options.inferenceDestination==='docker'?'hosted':'provider'});
+        if(search)snapshot.discovery=search;
         if(generated && options.fixedReplyLimit)snapshot.output=options.fixedReplyLimit;
         response.headers.set(inspectionHeader,JSON.stringify(snapshot));
         return response;
