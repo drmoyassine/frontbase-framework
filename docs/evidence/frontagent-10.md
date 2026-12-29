@@ -36,6 +36,14 @@ Mini added an unsolicited second step to a correct action. In the expanded 26–
 
 Use the selected destination for Context and Permissions **before** constructing the request. A placement decision authorizes no tools or source reads. The host supplies trusted resource inventory, authorization and cost control. The adapters are opt-in APIs. The dashboard has no vendor provisioning, policy editor or automatic GPU switch. A production integration still needs host-specific connection and attestation callbacks, scoped grants, durable pin storage and independently verified hardware. A lost stream never triggers an implicit retry.
 
+## Local verification through 4aaa214e
+
+The serial workspace type check passed. All six new package subpaths compiled and resolved by name. The agent acceptance suite, authenticated owner fixture, workspace models and F6.1 replay passed. All 131 memory-access mutations were rejected. The portability suite passed 14/14 with test media enabled, editor and inventory tests 9/9, quality guard tests 9/9 and memory guards 7/7. The dependency audit passed. Compose matched four CPU profiles, validated the GPU overlay and refused four incompatible or incomplete setups.
+
+The first serial workspace build reached the community Vite transform and was interrupted when free RAM dropped below the 2 GiB reserve (1,720 MiB observed). A guarded retry saw at most 3,287 MiB available, below its 4,500 MiB start threshold. The live model jobs had already finished. Both temporary VPS stacks were removed. No hardware inference claim follows from the adapter tests.
+
+**Next gate.** Run `pnpm --workspace-concurrency=1 -r build` with sufficient memory and no provider overrides. Review the generated `examples/cf-full/api/cms.mjs` against HEAD and commit the neutral rebuild if needed. Run `node scripts/ci/vercel-snapshot.mjs` and `pnpm quality:packages` against that build. The committed snapshot is still from Module 9. Module 10 has no GitHub CI result. Do not promote, publish or merge on the subset above.
+
 ## Reproduce
 
 From a built checkout, with no network calls or paid resources required for conformance:
