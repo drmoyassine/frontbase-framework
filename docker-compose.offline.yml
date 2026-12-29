@@ -13,6 +13,8 @@ services:
         bind:
           create_host_path: false
   frontagent:
+    environment:
+      FRONTAGENT_OFFLINE: "1"
     volumes:
       - type: bind
         source: ${FRONTBASE_MODEL_MEDIA:?Set FRONTBASE_MODEL_MEDIA to the prepared directory}
