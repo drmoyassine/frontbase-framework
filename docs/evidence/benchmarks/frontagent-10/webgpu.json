@@ -1,0 +1,14 @@
+{
+  "version": "159.0.8154.113",
+  "result": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "isFallbackAdapter": false,
+    "readyMs": 3320.4000000059605,
+    "roundtrip1MiB": 13.200000017881393,
+    "maxStorageBufferBindingSize": 2147483644,
+    "maxBufferSize": 2147483648,
+    "verified": true
+  },
+  "freeMiB": 2684
+}
