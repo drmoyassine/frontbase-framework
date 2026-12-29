@@ -62,6 +62,8 @@ The browser's first ordinary request on the fresh bank took 6,564 ms to first te
 
 ### Connected Docker follow-up · PR #97
 
+The [post-fix rerun](benchmarks/frontagent-10/connected-9i.json) on `6c753443` confirmed the conflict refusal, both identity checks, 40/40 exact answers, 20/20 clarifications, 10/10 mixed reads, 10/10 live revocations and a single dispatch on cancellation. Zero wrong sources. [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged at `c57ddbba`. The earlier receipt below is the pre-fix run.
+
 A disposable VPS application built from `9080a92b` ran the real sign-in, in-memory SQLite stores, published Smart revision 2, native MiniLM, hosted harness and Compose transport in one streaming request per case. The application and the separate llama.cpp container shared loopback. The stock Qwen image and weights matched the replay. The job requested six threads for generation and batch at 4,096 tokens on four vCPUs (3.5 CPU limit on generation). Only aggregate results were exposed to an authenticated report reader. The test used no credentials or state from the installed app.
 
 - [Receipt](benchmarks/frontagent-9ei/connected.json) · 40/40 exact answers, 20/20 clarifications, 10/10 mixed reads, 10/10 revocations, two identity denials, zero wrong sources. The 41st dispatch was a separate cancelled turn. No second dispatch was observed in the cancellation check. This covers interrupted streaming. See 9G for separate crash recovery tests.

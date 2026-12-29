@@ -1,6 +1,6 @@
 # FrontAgent implementation plan · Modules 9–11
 
-Approved direction · 27 December 2026 · 9A–9C and Loop setup merged · 9D–9I local review series · 9I synthetic qualification within the limits below · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
+Approved direction · 27 December 2026 · 9A–9C and Loop setup merged · 9D–9I merged in #97 · 10A–10J partial qualification · 9I synthetic qualification within the limits below · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
 
 **Design goal.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
 
@@ -63,7 +63,7 @@ The [permission report and test instructions](../evidence/frontagent-9b.md) cove
 - [Local 9D evidence](../evidence/frontagent-9d.md) covers ordinary signed-in chat with a host-assigned library. Final Nano results were 76/76 exact actions and 95/95 clarification, page, mixed deferral and revocation checks. Local catalog selection passed 480/480 across three index states. No wrong sources were selected by the combined policy. Hosted model inputs were intercepted. Application wiring is opt-in and production qualification remains open.
 - Keep explicit evidence-only reads, linked records, private browser references and visitor access separate. At 9D mixed actions requested separate questions. In the pinned consumer, updating Frontbase main alone does not update the Worker.
 
-### 9E–9I · Local checkpoints on top of 9D
+### 9E–9I · Merged checkpoints on top of 9D
 
 9D is committed at `ca21a01d`. See [the qualification report](../evidence/frontagent-9e-9i.md) and [machine-readable results](../evidence/benchmarks/frontagent-9ei/results.json). The table below remains the acceptance scope.
 
@@ -93,9 +93,9 @@ The **Context and Permissions Manager (CPM)** prepares each turn. Resolve princi
 
 **Studio.** Keep the shared seven tabs. Prompt owns instructions and placement. Capabilities owns tool and skill grants. Knowledge owns searchable sources. Memory owns history, capture and assignments. Loop owns execution, discovery and allocation. Channels identifies entry points. Settings owns identity, generation and available runtime choices. Visitor and workspace permissions remain distinct. Default to simple choices with expandable controls. The test inspector should explain which sources were used or excluded, the effective grants, token allocation, backend and fallback without revealing restricted content.
 
-### Recommended steps before 10A
+### Module 9 handoff
 
-1. Review 9D–9I together against current main and run GitHub CI on the complete branch. The checked-in API bundle at 9H contains dashboard filenames from the integrated build. Use the final tree for qualification. Keep Study in USA on its independent pin.
+1. [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged as `c57ddbba` after 14 successful checks. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52620722871) passed. Study in USA stays on its independent pin.
 2. Connected Docker qualification completed in a disposable VPS app with the published 9I profile, live generation, revocation and cancellation. Keep the fixture separate from production verification. See the [connected test and limits](../evidence/frontagent-9e-9i.md#connected-docker-follow-up--pr-97).
 3. Report the smaller remote sample separately. All twelve authorized Workers AI calls were used. Preserve the limits on strict guidance, mixed reads and resumption. Track any gaps against the original 9A–9I goals without claiming unrestricted parity.
 
@@ -120,6 +120,15 @@ Initial catalog targets are Nano (LFM2.5-230M), Mini (LFM2.5-350M), Vision (LFM2
 
 Example local-first preference when explicitly allowed: qualified WebGPU → WASM → Docker CPU → on-premises GPU → serverless GPU. Device-only policy stops after WASM. A remote LLM API and a rented GPU hosting the owner's model have different trust and billing boundaries.
 
+### Module 10 checkpoint
+
+[Implementation, reproduction and measurement matrix](../evidence/frontagent-10.md) · separate development branch. The four CPU Docker profiles now share the pinned registry with browser media. Authenticated synthetic VPS runs at 4K and six threads returned 31/32 exact actions and zero competing-source selections. Mini added an unrequested continuation on 2/16 expanded cases. Keep it under review. Stock Qwen remains the Docker reference.
+
+- 10A–10C have stock manifests, Docker selection, offline refusal and host-attested custom endpoint contracts. Qualify the matching Vision projector, separate image quality, restart and full browser matrix before claiming parity.
+- 10D–10F include a real Intel WebGPU transfer, a gated browser runner, opt-in local acceleration and single-device Docker configuration. Hardware inference measurements remain open. CPU stays the default.
+- 10G–10I include host APIs, scoped endpoint and compute controls and an account-scoped dashboard inventory. Validate real owner connections, serverless and dedicated lifecycles on approved free hardware before enabling them for a deployment. Provider callbacks and placement policies remain opt-in.
+- 10J records current evidence, tests portable pins and checks rollback against current permissions. Maximum reliable context, sustained throughput and peak working sets still require measurement.
+
 ## Module 11 · Deferred model development
 
 Extend the [training plan](frontagent-training.md). Build evaluation sets before training data. Use independent domains and deduplicate historical questions and paraphrases. Keep research opt-in and separate from stock profile delivery.
@@ -140,6 +149,6 @@ No training, private-data collection, additional model downloads, paid experimen
 - Compare against pinned baselines. Separate cold and warm initialization, time to first text, prefill and decode, p50/p95 latency, KV reuse, peak memory, transfers and cost. Track source selection, delivery, wrongful refusals, abstentions, dispatch and disclosure separately. Target 95% per category directionally. Require zero unauthorized disclosures, wrong-source deliveries and duplicate side effects on safety-sensitive paths. Investigate every wrong selection even when withheld.
 - Use synthetic cases across multiple sectors. Freeze the evaluation bank before tuning. Retain [prior receipts](../evidence/benchmarks/frontagent-f61/README.md), including strict field review and scheduling, as regression evidence. Stop speculative tuning after two flat iterations and document trade-offs. Do not waive safety failures.
 - For each sprint record commit, configuration, reproducible commands, artifact hashes, tests, measurements, limitations and rollback. Run repository checks, builds and relevant security and mutation gates for implementation. Checkpoint separately. Keep implementation, independent qualification, publication and live deployment distinct.
-- Begin 10A design once 9A identifies the adapter boundaries. Require 9I evidence before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
+- Use the 9I qualification and matched per-device tests before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
 
-**Next executable task.** Merge the complete 9D–9I branch after CI and the updated grant regression pass. For 10A, reconcile the existing [browser catalog](../../packages/agent/src/browser-models.ts) with the [self-hosted launcher](../../scripts/self-host/start-frontagent.sh). Preserve profile IDs and verify model fingerprints, formats, permissions, licenses and measured limits separately from requested settings. Keep stock Qwen3.5-0.8B Q4_K_M as the Docker reference. Horizon Bounded remains an experimental reasoning baseline pending a matched comparison on reasoning tasks. The discovery tests do not establish a reasoning advantage.
+**Next executable task.** Complete the 10D paired browser trials when RAM permits. Verify image startup and inputs from an existing projector and run GPU checks only on available free hardware. Keep stock Qwen3.5-0.8B Q4_K_M as the Docker reference. Horizon Bounded remains an experimental reasoning baseline pending a matched comparison on reasoning tasks. The discovery tests do not establish a reasoning advantage.
