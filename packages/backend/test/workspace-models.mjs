@@ -246,10 +246,13 @@ assert.equal(created.status, 201, await created.clone().text());
 const guest = await created.json();
 const guestPath = '/api/frontagent/visitor/' + guest.id;
 const guestDraft = await edit(visitorPath + '/' + guest.id + '/revisions', 'PUT', {
-    version: guest.revisionState.version, profile: { visitor_instructions: 'New visitor persona' },
+    version: guest.revisionState.version, profile: { visitor_instructions: 'New visitor persona',
+        visitor_prompt_sections: [{ title: 'Public guidance', length: 19 }] },
 });
 assert.equal(guestDraft.status, 200, await guestDraft.clone().text());
 const guestState = (await guestDraft.json()).revisionState;
+assert.deepEqual(guestState.draft.visitor_prompt_sections, [{ title: 'Public guidance', length: 19 }]);
+assert.equal(guestState.draft.system_prompt, 'Private persona');
 const guestBefore = await call(guestPath);
 assert.equal((await guestBefore.json()).instructions, 'Original visitor persona');
 const guestPublish = await edit(visitorPath + '/' + guest.id + '/revisions', 'POST', { version: guestState.version, action: 'publish' });

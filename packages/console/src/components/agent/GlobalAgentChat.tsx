@@ -15,8 +15,13 @@ export const GlobalAgentChat: React.FC<{ deviceScope?: string }> = ({ deviceScop
             setIsOpen(false);
             setTest(previous => ({ key: (previous?.key ?? 0) + 1, profile, scope: deviceScope }));
         };
+        const openChat = () => { setTest(undefined); setIsOpen(true); };
+        window.addEventListener('frontbase:open-workspace-chat', openChat);
         window.addEventListener(openWorkspaceAgentTest, openTest);
-        return () => window.removeEventListener(openWorkspaceAgentTest, openTest);
+        return () => {
+            window.removeEventListener('frontbase:open-workspace-chat', openChat);
+            window.removeEventListener(openWorkspaceAgentTest, openTest);
+        };
     }, [deviceScope]);
 
     const scopedTest = test?.scope === deviceScope ? test : undefined;

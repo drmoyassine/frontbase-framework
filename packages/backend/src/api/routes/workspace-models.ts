@@ -46,7 +46,7 @@ export async function verifiedTokenizer(response: Response, pin: {bytes:number;s
 
 type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
-export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
+export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; top_p?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
     /** Only a persistent Docker host can opt into polling approved reviews. */
     reviewClock?:(tick:()=>Promise<void>)=>void;
@@ -332,6 +332,12 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
     });
     app.post(list+'/chat',bodyLimit({maxSize:1800000}),async c=>{
         const data:unknown=await c.req.json().catch(()=>null);
+        if(data && typeof data==='object' && 'visitorPreview' in data){
+            if (!profileKey(c.get('principal')) || c.get('tenant') !== '_root' || !binding?.hosted || !binding.model)
+                return c.json({detail:'Hosted preview unavailable.'},403);
+            const { previewVisitor } = await import('./visitor-harness.js');
+            return previewVisitor(binding,binding.model,data.visitorPreview,c.req.raw.signal);
+        }
         if(data && typeof data==='object' && 'hybrid' in data){
             const principal=c.get('principal'), tenant=c.get('tenant'), owner=profileKey(principal);
             if(!owner)return c.json({detail:'A workspace owner is required.'},403);

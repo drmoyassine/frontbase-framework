@@ -1,0 +1,396 @@
+{
+  "baselineGit": "c2f5c11c",
+  "transport": "controlled completions, real authorization and local SQLite",
+  "cases": {
+    "baseline": {
+      "browser": {
+        "allowed": 1,
+        "actor-destination": 0,
+        "agent-destination": 0,
+        "actor-revoked": 0,
+        "agent-revoked": 0,
+        "new-actor": 0,
+        "new-issuer": 0,
+        "new-agent": 0,
+        "new-revision": 0,
+        "new-workspace": 0,
+        "new-tenant": 0,
+        "new-audience": 0,
+        "new-space": 0,
+        "case-substitution": 0,
+        "offline": 0,
+        "legacy": 0,
+        "relabeled": 0,
+        "rival-revoked": 0,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 0
+      },
+      "docker": {
+        "allowed": 1,
+        "actor-destination": 0,
+        "agent-destination": 0,
+        "actor-revoked": 0,
+        "agent-revoked": 0,
+        "new-actor": 0,
+        "new-issuer": 0,
+        "new-agent": 0,
+        "new-revision": 0,
+        "new-workspace": 0,
+        "new-tenant": 0,
+        "new-audience": 0,
+        "new-space": 0,
+        "case-substitution": 0,
+        "offline": 0,
+        "legacy": 0,
+        "relabeled": 0,
+        "rival-revoked": 0,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 0
+      },
+      "remote": {
+        "allowed": 1,
+        "actor-destination": 0,
+        "agent-destination": 0,
+        "actor-revoked": 0,
+        "agent-revoked": 0,
+        "new-actor": 0,
+        "new-issuer": 0,
+        "new-agent": 0,
+        "new-revision": 0,
+        "new-workspace": 0,
+        "new-tenant": 0,
+        "new-audience": 0,
+        "new-space": 0,
+        "case-substitution": 0,
+        "offline": 0,
+        "legacy": 0,
+        "relabeled": 0,
+        "rival-revoked": 0,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 0
+      }
+    },
+    "retest": {
+      "browser": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1
+      },
+      "docker": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1
+      },
+      "remote": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1
+      }
+    },
+    "expanded": {
+      "browser": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1,
+        "late-rival": 1,
+        "disconnect-during-generation": 1,
+        "mutated-label-grant": 1
+      },
+      "docker": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1,
+        "late-rival": 1,
+        "disconnect-during-generation": 1,
+        "mutated-label-grant": 1
+      },
+      "remote": {
+        "allowed": 1,
+        "actor-destination": 1,
+        "agent-destination": 1,
+        "actor-revoked": 1,
+        "agent-revoked": 1,
+        "new-actor": 1,
+        "new-issuer": 1,
+        "new-agent": 1,
+        "new-revision": 1,
+        "new-workspace": 1,
+        "new-tenant": 1,
+        "new-audience": 1,
+        "new-space": 1,
+        "case-substitution": 1,
+        "offline": 1,
+        "legacy": 1,
+        "relabeled": 1,
+        "rival-revoked": 1,
+        "during-ranking": 1,
+        "before-provider": 1,
+        "during-generation": 1,
+        "late-rival": 1,
+        "disconnect-during-generation": 1,
+        "mutated-label-grant": 1
+      }
+    }
+  },
+  "withoutRanker": {
+    "revision": 2,
+    "digest": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+    "summary": {
+      "browser": {
+        "explicit": [
+          12,
+          12
+        ],
+        "paraphrase": [
+          0,
+          12
+        ],
+        "ambiguous": [
+          12,
+          12
+        ],
+        "unrelated": [
+          12,
+          12
+        ],
+        "revoked": [
+          6,
+          6
+        ],
+        "late": [
+          6,
+          6
+        ],
+        "tenant": [
+          6,
+          6
+        ],
+        "destination": [
+          6,
+          6
+        ],
+        "superseded": [
+          6,
+          6
+        ],
+        "duplicate": [
+          6,
+          6
+        ],
+        "skill-off": [
+          6,
+          6
+        ],
+        "pressure": [
+          6,
+          6
+        ],
+        "mixed": [
+          6,
+          6
+        ]
+      },
+      "docker": {
+        "explicit": [
+          12,
+          12
+        ],
+        "paraphrase": [
+          0,
+          12
+        ],
+        "ambiguous": [
+          12,
+          12
+        ],
+        "unrelated": [
+          12,
+          12
+        ],
+        "revoked": [
+          6,
+          6
+        ],
+        "late": [
+          6,
+          6
+        ],
+        "tenant": [
+          6,
+          6
+        ],
+        "destination": [
+          6,
+          6
+        ],
+        "superseded": [
+          6,
+          6
+        ],
+        "duplicate": [
+          6,
+          6
+        ],
+        "skill-off": [
+          6,
+          6
+        ],
+        "pressure": [
+          6,
+          6
+        ],
+        "mixed": [
+          6,
+          6
+        ]
+      },
+      "remote": {
+        "explicit": [
+          12,
+          12
+        ],
+        "paraphrase": [
+          0,
+          12
+        ],
+        "ambiguous": [
+          12,
+          12
+        ],
+        "unrelated": [
+          12,
+          12
+        ],
+        "revoked": [
+          6,
+          6
+        ],
+        "late": [
+          6,
+          6
+        ],
+        "tenant": [
+          6,
+          6
+        ],
+        "destination": [
+          6,
+          6
+        ],
+        "superseded": [
+          6,
+          6
+        ],
+        "duplicate": [
+          6,
+          6
+        ],
+        "skill-off": [
+          6,
+          6
+        ],
+        "pressure": [
+          6,
+          6
+        ],
+        "mixed": [
+          6,
+          6
+        ]
+      }
+    }
+  }
+}

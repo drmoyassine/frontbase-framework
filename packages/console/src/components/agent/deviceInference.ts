@@ -100,13 +100,13 @@ export async function generateOnDevice(
         const loop=resolveWorkspaceBranch(saved.loop,messages);
         effectiveLoop=loop;
         const granted=profile.skills.filter(s=>saved.skills.includes(s.id) && source.skills.includes(s.id));
-        const rank=source.rank ?? (semantic && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'
-            ? (await import('./miniLM')).rankKnowledge : undefined);
+        const embeddings=source.embeddings ?? (!source.rank && semantic && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'
+            ? (await import('./miniLM')).knowledgeEmbeddings : undefined);
         const {system,included}=workspaceTurnConfig({...profile,liveSuffix:undefined,profile:{...saved,loop,tools:[],skills:[]}},[],latest.content);
         if(inspect)report('references','native',0,harnessTurnBudget(loop),included);
         return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
             name:saved.name,system,tools:[],loop,generation:saved.generation,contextLimits:saved.context,
-            knowledge:{...source,skills:granted.map(s=>s.id),rank}});
+            knowledge:{...source,skills:granted.map(s=>s.id),embeddings}});
     }
     const notesOnly=source==='notes-only';
     if(notesOnly){

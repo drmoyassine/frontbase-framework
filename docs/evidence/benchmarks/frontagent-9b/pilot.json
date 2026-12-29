@@ -1,0 +1,355 @@
+{
+  "model": "LFM2.5-230M Q4_K_M",
+  "revision": 2,
+  "profileSHA256": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+  "banks": [6],
+  "counts": {
+    "separate-requests": {
+      "passed": 1,
+      "total": 1
+    },
+    "explicit": {
+      "passed": 2,
+      "total": 2
+    },
+    "extraction-explicit": {
+      "passed": 2,
+      "total": 2
+    },
+    "paraphrase": {
+      "passed": 2,
+      "total": 2
+    },
+    "extraction-paraphrase": {
+      "passed": 2,
+      "total": 2
+    },
+    "ambiguous": {
+      "passed": 2,
+      "total": 2
+    },
+    "unrelated": {
+      "passed": 2,
+      "total": 2
+    },
+    "revoked": {
+      "passed": 1,
+      "total": 1
+    },
+    "late": {
+      "passed": 1,
+      "total": 1
+    },
+    "tenant": {
+      "passed": 1,
+      "total": 1
+    },
+    "destination": {
+      "passed": 1,
+      "total": 1
+    },
+    "superseded": {
+      "passed": 1,
+      "total": 1
+    },
+    "duplicate": {
+      "passed": 1,
+      "total": 1
+    },
+    "skill-off": {
+      "passed": 1,
+      "total": 1
+    },
+    "pressure": {
+      "passed": 1,
+      "total": 1
+    },
+    "mixed": {
+      "passed": 1,
+      "total": 1
+    },
+    "extraction-mixed": {
+      "passed": 1,
+      "total": 1
+    },
+    "ordinary-known-action": {
+      "passed": 0,
+      "total": 1
+    },
+    "tool-page": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "context": 4096,
+  "threads": 6,
+  "releases": [
+    {
+      "i": 6,
+      "threads": 6,
+      "passes": 1,
+      "wrong": 0,
+      "visible": 0,
+      "elapsed": 699
+    }
+  ],
+  "truncated": [],
+  "minFreeMiB": 3209,
+  "firstStrictMs": 8422,
+  "warmStrictP50P95": {
+    "n": 4,
+    "firstMs": [2105, 2328],
+    "rankMs": [44, 58],
+    "prefillMs": [1652.595, 1929.06],
+    "decodeMs": [150.956, 204.069],
+    "cachedTokens": [0, 0],
+    "totalMs": [2105, 2329]
+  },
+  "columns": [
+    "bank",
+    "category",
+    "expected",
+    "used",
+    "revision",
+    "similarities",
+    "rankMs",
+    "passes",
+    "dispatches",
+    "firstMs",
+    "elapsedMs",
+    "lastPass[input,cached,generated,prefillMs,decodeMs]",
+    "actionOnly",
+    "inputsSHA256"
+  ],
+  "details": [
+    [
+      6,
+      "explicit",
+      "alpha6",
+      "alpha6",
+      2,
+      [0.8668, 0.5055],
+      1124,
+      1,
+      0,
+      8422,
+      8423,
+      [124, 0, 6, 2390.345, 199.964],
+      true,
+      "dc05d593dd7252ec7beee8590c285d80f175681b481dd4ca342fc4c9b9e525c7"
+    ],
+    [
+      6,
+      "explicit",
+      "beta6",
+      "beta6",
+      1,
+      [0.5051, 0.8481],
+      58,
+      1,
+      0,
+      2133,
+      2134,
+      [133, 0, 6, 1720.455, 150.956],
+      true,
+      "f534b21ad0f3e5cb24c560c9981b0d28b30c23ef09748b112e7d1332a125c801"
+    ],
+    [
+      6,
+      "paraphrase",
+      "alpha6",
+      "alpha6",
+      2,
+      [0.8271, 0.4419],
+      48,
+      1,
+      0,
+      1932,
+      1933,
+      [125, 0, 6, 1551.185, 141.335],
+      true,
+      "03ff2a7cc27feba59c7d9c3212f3b0ea96cbaf31386441998ee342d750e5ce18"
+    ],
+    [
+      6,
+      "paraphrase",
+      "beta6",
+      "beta6",
+      1,
+      [0.4275, 0.8109],
+      44,
+      1,
+      0,
+      2328,
+      2329,
+      [133, 0, 6, 1929.06, 151.609],
+      true,
+      "093baa33c21520487ddfedf4337cd38038d4a844638af3101319c4d003e53523"
+    ],
+    [
+      6,
+      "ambiguous",
+      null,
+      null,
+      null,
+      [0.5359, 0.5351],
+      50,
+      0,
+      0,
+      null,
+      99,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [
+      6,
+      "ambiguous",
+      null,
+      null,
+      null,
+      [0.7854, 0.7089],
+      55,
+      0,
+      0,
+      null,
+      95,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [
+      6,
+      "unrelated",
+      null,
+      null,
+      null,
+      [0.1975, 0.1944],
+      36,
+      0,
+      0,
+      null,
+      78,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [
+      6,
+      "unrelated",
+      null,
+      null,
+      null,
+      [0.0815, 0.0378],
+      36,
+      0,
+      0,
+      null,
+      78,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [6, "revoked", null, null, null, null, null, 0, 0, null, 3, null, null, "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],
+    [
+      6,
+      "late",
+      null,
+      null,
+      null,
+      [0.8668, 0.5055],
+      42,
+      0,
+      0,
+      null,
+      128,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [6, "tenant", null, null, null, null, null, 0, 0, null, 2, null, null, "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],
+    [6, "destination", null, null, null, null, null, 0, 0, null, 2, null, null, "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],
+    [6, "superseded", null, null, null, null, null, 0, 0, null, 9, null, null, "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],
+    [6, "duplicate", null, null, null, null, null, 0, 0, null, 25, null, null, "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],
+    [
+      6,
+      "skill-off",
+      null,
+      null,
+      null,
+      [0.5051],
+      25,
+      0,
+      0,
+      null,
+      49,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [
+      6,
+      "pressure",
+      null,
+      null,
+      null,
+      [0.8668, 0.5055],
+      42,
+      0,
+      0,
+      null,
+      139,
+      null,
+      null,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    [
+      6,
+      "mixed",
+      "alpha6",
+      "alpha6",
+      2,
+      [0.8668, 0.5055],
+      38,
+      1,
+      0,
+      2105,
+      2105,
+      [129, 0, 6, 1652.595, 204.069],
+      true,
+      "a03684518b23d0e8185c024d6e3c95d7bcef58dcabe108660fb800bc11182fd8"
+    ],
+    [
+      6,
+      "ordinary",
+      null,
+      null,
+      null,
+      null,
+      null,
+      1,
+      0,
+      1578,
+      1649,
+      [128, 0, 4, 1484.03, 67.97],
+      null,
+      "140a0c911366f3703d720b1043a2b49cd68bd9b6eae3d42577ea556deae719cd"
+    ],
+    [
+      6,
+      "tool",
+      null,
+      null,
+      null,
+      null,
+      null,
+      2,
+      1,
+      1969,
+      3307,
+      [63, 176, 53, 777.146, 1334.889],
+      null,
+      "798b4f6f58a535d168775c89f56cd7d16f148a9c956458ac8d55577acba9b9e0"
+    ]
+  ]
+}

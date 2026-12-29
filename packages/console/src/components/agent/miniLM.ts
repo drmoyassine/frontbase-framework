@@ -1,4 +1,5 @@
-import { miniLMAssets, noteSourceDigest } from '@frontbase/agent/browser-models';
+import { createEmbeddingIndex, type EmbeddingAdapter } from '@frontbase/agent/control-plane';
+import { miniLMAssets, miniLMRevision, noteSourceDigest } from '@frontbase/agent/browser-models';
 import type { WorkspaceAdvice } from './miniLMRanking';
 import { onDeviceScopeRevoked } from './deviceScope';
 import { loadMiniLMAsset, loadVisitorMiniLMAsset } from './miniLMAssets';
@@ -32,6 +33,13 @@ let active: AbortController | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 export function disposeMiniLM() {
+    knowledgeEmbeddings.clear();
+    stopWorker();
+}
+
+// A failed download or timeout is an unavailable encoder. Keep it distinct
+// from a revoked scope, which invalidates the entire in-flight turn.
+function stopWorker(){
     clearTimeout(idle);
     worker?.terminate();
     worker = undefined;
@@ -84,7 +92,7 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
     clearTimeout(idle);
     const operation = active = new AbortController();
     const visitor = category === 'visitor';
-    let deadline = setTimeout(disposeMiniLM, category === 'tool' && worker ? 4_000 : 30_000);
+    let deadline = setTimeout(stopWorker, category === 'tool' && worker ? 4_000 : 30_000);
     signal.addEventListener('abort', disposeMiniLM, {once: true});
     try {
         // Only catalog entries persist. A query vector is used for this request alone.
@@ -124,7 +132,7 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
                     job.assets = { encoder, tokenizer, wasmPaths: { mjs, wasm } };
                     transfer.push(encoder, tokenizer);
                     worker = new Worker(workerUrl, { type: 'module' });
-                    deadline = setTimeout(disposeMiniLM, 30_000);
+                    deadline = setTimeout(stopWorker, 30_000);
                 }
                 worker.onerror = worker.onmessageerror = () => reject(new Error('MiniLM worker unavailable'));
                 worker.onmessage = ({ data }) => {
@@ -146,7 +154,8 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
             turn.vector=advice.queryVector;
         return advice;
     } catch {
-        disposeMiniLM();
+        stopWorker();
+        idle = setTimeout(disposeMiniLM, 60_000);
         return;
     } finally {
         active = undefined;
@@ -158,6 +167,20 @@ export async function adviseWorkspaceTurn(query: string, tools: ToolCandidate[],
         }
     }
 }
+
+// Reuse the existing worker and its idle/abort controls. The private-index
+// path returns the ordered batch without persisting text or vectors to PGlite.
+export const browserMiniLM:EmbeddingAdapter={
+    revision:miniLMRevision+':wasm',dimensions:384,
+    async encode(texts,signal){
+        if(!texts.length)return [];
+        const [query,...labels]=texts;
+        const choices=labels.map((description,i)=>({name:String(i),description,contentOnly:true}));
+        const result=await adviseWorkspaceTurn(query,choices,signal,'private-index');
+        if(result?.persisted)return [result.persisted.query,...result.persisted.entries];
+    },
+};
+export const knowledgeEmbeddings=createEmbeddingIndex(browserMiniLM);
 
 /** Use the private, ephemeral path. Never persist audience-specific search text. */
 export const rankKnowledge:import('@frontbase/agent/control-plane').KnowledgeRanker=async(query,labels,signal)=>{

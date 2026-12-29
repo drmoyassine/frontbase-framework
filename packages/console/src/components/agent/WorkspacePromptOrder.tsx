@@ -11,12 +11,13 @@ export const instructionLabels: Record<WorkspacePromptBlock, string> = {
     views: 'Visual replies', skills: 'Skills',
 };
 
-export function WorkspacePromptOrder({profile, registry, updateLoop}: {
+export function WorkspacePromptOrder({profile, registry, updateLoop, visitor}: {
+    visitor?: boolean;
     profile: WorkspaceAgentDraft;
     registry: Pick<WorkspaceAgentProfile, 'tools'|'skills'>;
     updateLoop: (loop: LoopSettings) => void;
 }) {
-    const labels = instructionLabels;
+    const labels = visitor ? { ...instructionLabels, context:'Workspace role (private)', screen:'Workspace screen (private)' } : instructionLabels;
     const { loop } = profile;
     const [sample, setSample] = useState('');
     const [announcement, announce] = useState('');
@@ -25,9 +26,9 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
     const selected = registry.skills.filter(skill => profile.skills.includes(skill.id));
     const hasTools = workspaceGrants(loop, profile.tools, registry.tools).length > 0;
     const context = workspaceContextSuffix(profile.context, 'owner', 'settings');
-    const preview = workspaceInstructions(profile.systemPrompt, loop, sample, selected, { context, hasTools });
+    const preview = workspaceInstructions(profile.systemPrompt, loop, sample, selected, { context, hasTools, ...(visitor && {audience:'visitor' as const}) });
     const refs = profile.context;
-    const retrieval = refs?.notes || refs?.pages || refs?.savedViews || refs?.components;
+    const retrieval = !visitor && (refs?.notes || refs?.pages || refs?.savedViews || refs?.components);
     const enabled = {
         instructions: true, tools: hasTools && !!loop?.toolGuidance?.trim(), context: !!refs?.role,
         screen: !!refs?.screen, response: !!loop?.responseGuidance?.trim(),
@@ -78,6 +79,12 @@ export function WorkspacePromptOrder({profile, registry, updateLoop}: {
                 <span className="sr-only" role="status">{announcement}</span>
                 <Button type="button" size="sm" variant="ghost" onClick={reset}
                     disabled={!loop?.promptOrder && !loop?.skillPosition}><RotateCcw />Restore default order</Button>
+                <label className="grid gap-1">Include skills
+                    <select className="rounded border bg-background p-2" value={loop?.skillMode ?? 'always'}
+                        onChange={e=>updateLoop({...loop,skillMode:e.target.value as LoopSettings['skillMode']})}>
+                        <option value="always">Always</option><option value="relevant">When relevant</option><option value="off">Off</option>
+                    </select>
+                </label>
                 <label className="grid gap-1">Tool instructions
                     <textarea className="rounded-md border bg-background p-2" rows={3} maxLength={1200}
                         placeholder="Optional guidance when tools are available" value={loop?.toolGuidance ?? ''}

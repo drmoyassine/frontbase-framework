@@ -1,16 +1,18 @@
+import { AgentResponseSettings } from './AgentResponseSettings';
 import {ScreenProvider} from './ScreenCheckControl';
 import {MemoryLoop,MemorySettings} from './MemorySettings';
 import {validMemoryPreset} from '@frontbase/agent/control-plane';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, History, PanelsTopLeft, Play, Settings2, Workflow, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
+import { AgentStudioHeader, PromptSources, type StudioTab as Tab } from './AgentStudioHeader';
 import { AgentRevisionControls, type AgentRevisionState } from './AgentRevisionControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { WorkspacePromptOrder } from './WorkspacePromptOrder';
 import { PromptSectionsEditor } from './PromptSectionsEditor';
-import { WorkspaceCapabilities } from './WorkspaceCapabilities';
+import { WorkspaceCapabilities, WorkspaceKnowledge, WorkspaceHistory, ReferencePlacement } from './WorkspaceCapabilities';
 import { ContextAllocationSettings } from './ContextAllocationSettings';
 import { workspaceLimits, workspaceGrants, generationError, defaultGeneration, validContextAllocation } from '@frontbase/agent/control-plane';
 import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
@@ -21,8 +23,6 @@ import { profileApi, useWorkspaceAgentProfile, type WorkspaceAgentDraft, type Wo
 import type { FlowReplay, LoopStep } from './workspaceTestTrace';
 
 const TestPanel = lazy(() => import('./WorkspaceTestPanel').then(module => ({ default: module.WorkspaceTestPanel })));
-const tabs = [['Prompt', PanelsTopLeft], ['Loop', Workflow], ['Settings', Settings2]] as const;
-type Tab = typeof tabs[number][0];
 
 function PublishedRuntime({ readiness }: { readiness?: string }) {
     const { catalog, preferred, sources } = useModelCatalog(true);
@@ -102,8 +102,8 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Settings.':'') || workspaceLoopError(draft.loop) ||
-        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Settings.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
+    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Memory.':'') || workspaceLoopError(draft.loop) ||
+        (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Loop.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
     const published = { ...publicFields, profile: runtimeProfile(revision.active) };
@@ -111,8 +111,12 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const candidate = { ...publicFields, profile: { ...fields, systemPrompt, tools: workspaceGrants(revision.active?.loop, grants, registry.tools).filter(t => fields.tools.includes(t.name)).map(t => t.name) } };
     const limits=workspaceLimits(draft.loop);
     const previous = revision.revisions.filter(item => item.revision !== revision.activeRevision).length;
+    const contextProps = {
+        context: draft.context,
+        onContext: (context: NonNullable<WorkspaceAgentDraft['context']>)=>setDraft(current=>({...current,context})),
+    };
     function showTools() {
-        setTab('Prompt');
+        setTab('Capabilities');
         requestAnimationFrame(() => {
             if (!toolsRef.current) return;
             toolsRef.current.open = true;
@@ -149,39 +153,18 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const publish = () => void update('POST', { action: 'publish' }, 'Published for Workspace Agent chats.');
     const closeTest = () => { setTest(false); setActiveStep(undefined); };
     return <ScreenProvider>
-        <header className="flex flex-wrap items-center justify-between gap-2 p-3 pb-1 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2">
-                <span className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-5" /></span>
-                <div className="min-w-0">
-                    <h3 className="break-words text-base font-semibold">{draft.name || 'Workspace Agent'}</h3>
-                    <p className="text-xs text-muted-foreground">
-                        {revision.activeRevision == null ? 'Unpublished' : 'Published revision ' + revision.activeRevision}
-                        {studio && <> · <PublishedRuntime readiness={readiness} /></>}
-                        {dirty ? ' · Unsaved edits' : revision.hasDraft ? ' · Saved draft' : ''}
-                    </p>
-                </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-                <Button type="button" size="sm" variant="ghost" aria-label="Revision history" aria-expanded={history}
-                    title="Revision history" onClick={() => setHistory(v => !v)}><History />{previous > 0 && previous}</Button>
-                <Button type="button" size="sm" variant="outline" disabled={busy || !!error} onClick={save}>Save draft</Button>
-                <Button type="button" size="sm" disabled={busy || dirty || !revision.hasDraft || !!error} onClick={publish}>Publish draft</Button>
-            </div>
-        </header>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-b px-3 sm:px-4">
-            <div role="group" aria-label="Editor tabs" className="flex gap-3 sm:gap-5">
-                {tabs.map(([label, Icon]) => <button key={label} type="button" aria-pressed={tab === label}
-                    aria-controls={id + label} onClick={() => setTab(label)}
-                    className={cn('inline-flex items-center gap-1.5 border-b-2 py-3 text-sm font-medium hover:text-foreground',
-                        tab === label ? 'border-primary' : 'border-transparent text-muted-foreground')}>
-                    <Icon className="hidden size-4 sm:block" />{label}
-                </button>)}
-            </div>
+        <AgentStudioHeader id={id} tab={tab} setTab={setTab} name={draft.name || 'Workspace Agent'}
+            activeRevision={revision.activeRevision} hasDraft={revision.hasDraft} dirty={dirty}
+            runtime={studio && <PublishedRuntime readiness={readiness} />}
+            history={history} previous={previous} onHistory={() => setHistory(v => !v)}
+            onSave={busy || error ? undefined : save}
+            onPublish={busy || dirty || !revision.hasDraft || error ? undefined : publish}
+            testControl={
             <Button type="button" size="sm" variant={test ? 'secondary' : 'outline'} aria-expanded={test}
                 onClick={() => test ? closeTest() : setTest(true)} className="my-1 px-2">
                 {test ? <X /> : <Play />}Test
             </Button>
-        </div>
+            } />
         {history && <div className="p-3 pb-0">
             <AgentRevisionControls state={revision} historyOnly disabled={busy} dirty={dirty}
                 onApply={action => void update('POST', action, 'Previous settings published as a new revision.')} />
@@ -198,17 +181,42 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                         <div id={id + 'Prompt'} hidden={tab !== 'Prompt'}>
                             <PromptSectionsEditor key={revision.version} sections={sections} prompt={systemPrompt} error={promptError}
                                 onChange={next => setDraft(current => ({ ...current, sections: next }))}
-                                capabilities={<><WorkspaceCapabilities visible={tab==='Prompt'} registry={registry} tools={draft.tools} skills={draft.skills}
-                                    context={draft.context} onContext={context => setDraft(current => ({ ...current, context }))}
-                                    published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
-                                    onTools={tools => setDraft(current => ({ ...current, tools }))}
-                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                                capabilities={<><PromptSources navigate={setTab}
+                                        tools={draft.tools.map(name=>registry.tools.find(t=>t.name===name)?.label??name)}
+                                        skills={draft.skills.map(id=>registry.skills.find(s=>s.id===id)?.name??id)}
+                                        knowledge={[draft.context?.pages&&'Pages',draft.context?.savedViews&&'Views',draft.context?.components&&'Components'].filter(Boolean).join(' · ')}
+                                        context={draft.context?.historyTurns===undefined?'Available chat history':draft.context.historyTurns+' previous turns'}/>
+                                    <ReferencePlacement {...contextProps}/>
                                     <WorkspacePromptOrder profile={{...fields, systemPrompt}} registry={registry}
                                         updateLoop={loop => setDraft(current => ({...current, loop}))} />
                                 </>} />
                         </div>
-                        <div id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
-                            <MemoryLoop context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
+                        <div id={id + 'Capabilities'} hidden={tab !== 'Capabilities'} className="space-y-3">
+                            <WorkspaceCapabilities visible={tab==='Capabilities'} registry={registry} tools={draft.tools} skills={draft.skills}
+                                    {...contextProps}
+                                    published={grants} toolsRef={toolsRef} openLoop={() => setTab('Loop')}
+                                    onTools={tools => setDraft(current => ({ ...current, tools }))}
+                                    onSkills={skills => setDraft(current => ({ ...current, skills }))} />
+                        </div>
+                        <div id={id + 'Knowledge'} hidden={tab !== 'Knowledge'}>
+                            <WorkspaceKnowledge {...contextProps}/>
+                        </div>
+                        <div id={id + 'Memory'} hidden={tab !== 'Memory'} className="space-y-3 text-sm">
+                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision}
+                                context={draft.context} onChange={contextProps.onContext}/>
+                            <MemoryLoop context={draft.context} onChange={contextProps.onContext}/>
+                            <WorkspaceHistory {...contextProps}/>
+                        </div>
+                        <div id={id + 'Channels'} hidden={tab !== 'Channels'} className="space-y-3 text-sm">
+                            <section className="space-y-2 rounded-lg border p-4">
+                                <h4 className="font-semibold">Workspace chat</h4>
+                                <p className="text-muted-foreground">Available inside the signed-in dashboard. The chat uses your published profile and checks your permissions on every request.</p>
+                                <Button type="button" variant="outline" size="sm" onClick={()=>window.dispatchEvent(new Event('frontbase:open-workspace-chat'))}>Open workspace chat</Button>
+                                <p className="text-xs text-muted-foreground">Use Test for unpublished edits. Only visitor agents can be embedded on public pages.</p>
+                            </section>
+                        </div>
+                        <div data-studio-loop id={id + 'Loop'} hidden={tab !== 'Loop'} className="space-y-3">
+                            <ContextAllocationSettings context={draft.context} onChange={contextProps.onContext}/>
                             <WorkspaceLoopEditor loop={draft.loop} toolCount={draft.tools.length} activeStep={activeStep} replay={replay}
                                 updateLoop={patch => setDraft(current => ({ ...current, loop: { ...current.loop, ...patch } }))}
                                 openTools={showTools} openSettings={() => setTab('Settings')} />
@@ -245,65 +253,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                     requestAnimationFrame(()=>document.getElementById(id+'Loop')?.querySelector<HTMLInputElement>('input[name=turnBudgetMs]')?.focus());
                                 }}>Edit loop limits</Button>
                             </section>
-                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision} context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
-                            <ContextAllocationSettings context={draft.context} onChange={context=>setDraft(current=>({...current,context}))}/>
-                            <details className="rounded-lg border p-3 text-sm">
-                                <summary className="cursor-pointer font-medium">Response settings</summary>
-                                <label className="my-3 flex items-center gap-2">
-                                    <input type="checkbox" checked={!!draft.loop?.views}
-                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,views:e.target.checked}})} />Allow cards, metrics, tables and bar charts in replies
-                                </label>
-                                <p className="my-2 text-xs text-muted-foreground">Leave blank for model defaults. These settings travel with the published revision. Provider limits still apply.</p>
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-                                    {([['maxOutputTokens','Reply limit (tokens)',1,1024,1], ['temperature','Temperature',0,2,0.01],
-                                       ['topP','Top P',0.01,1,0.01]] as const).map(([key,label,min,max,step]) =>
-                                        <label key={key} className="grid gap-1">{label}
-                                            <Input type="number" name={key} min={min} max={max} step={step} placeholder="Model default"
-                                                value={draft.generation?.[key] ?? ''} onChange={e=>{
-                                                    const value=e.target.value ? e.target.valueAsNumber : null;
-                                                    setDraft(current=>({...current,generation:{...defaultGeneration,...current.generation,[key]:value}}));
-                                                }} />
-                                        </label>)}
-                                </div>
-                                <label className="mt-3 grid gap-1">Stop phrases
-                                    <textarea rows={2} className="rounded-md border bg-background p-2"
-                                        placeholder="One phrase per line, up to four" defaultValue={draft.loop?.stopSequences?.join('\n') ?? ''}
-                                        key={revision.version}
-                                        onChange={event=>{
-                                            const next = {...draft.loop};
-                                            const stops = event.target.value.split('\n').filter(line=>line.trim());
-                                            if (stops.length) next.stopSequences=stops;
-                                            else delete next.stopSequences;
-                                            setDraft({...draft,loop:next});
-                                        }}/>
-                                </label>
-                                <p className="mt-1 text-xs text-muted-foreground">Stop generation before a matching phrase. Use only with models that support custom stops.</p>
-                            </details>
-                            <details className="rounded-lg border p-3 text-sm">
-                                <summary className="cursor-pointer font-medium">Browser performance</summary>
-                                <p className="my-2 text-xs text-muted-foreground">These settings apply only to wllama. Available cores and browser isolation can reduce the thread count. Sampling filters need a temperature above zero.</p>
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-                                    {([['browserThreads','CPU threads',1,12,1,6],['browserTopK','Top K',1,200,1,null],
-                                       ['browserMinP','Min P',0,1,0.01,null],
-                                       ['browserRepetitionPenalty','Repetition penalty',1,2,0.01,null],
-                                       ['browserRetentionMinutes','Keep session (minutes)',0,15,1,15]] as const).map(([key,label,min,max,step,hint])=>
-                                        <label key={key} className="grid gap-1">{label}
-                                            <Input type="number" name={key} min={min} max={max} step={step}
-                                                placeholder={hint ? String(hint) : 'Runtime default'} value={draft.loop?.[key] ?? ''}
-                                                onChange={e=>{
-                                                    const next={...draft.loop};
-                                                    if(e.target.value)next[key]=e.target.valueAsNumber;else delete next[key];
-                                                    setDraft({...draft,loop:next});
-                                                }}/>
-                                        </label>)}
-                                </div>
-                                <label className="mt-3 flex items-center gap-2">
-                                    <input type="checkbox" checked={draft.loop?.reusePrefix!==false}
-                                        onChange={e=>setDraft({...draft,loop:{...draft.loop,reusePrefix:e.target.checked}})}/>
-                                    Reuse matching prompt tokens
-                                </label>
-                                <p className="mt-1 text-xs text-muted-foreground">After switching to a hosted model, keep this chat’s session in RAM for up to 15 minutes. Set 0 to release it immediately. Downloaded weights stay on this device.</p>
-                            </details>
+                            <AgentResponseSettings draft={draft} setDraft={next => setDraft(next)} version={revision.version} />
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
                                 <Button type="button" size="sm" variant="outline" disabled={dirty}

@@ -35,6 +35,20 @@ export const miniLMAssets = Object.freeze({
     }),
 });
 
+/** The runtime and tokenization policy form part of a vector's identity. */
+export const miniLMRevision = 'minilm-l6:untruncated128:mean-l2-v1:' +
+    miniLMAssets.encoder.sha256 + ':' + miniLMAssets.tokenizer.sha256;
+
+/** One unpadded sequence. L2 normalization cancels the mean-pooling divisor. */
+export function pooledEmbedding(hidden:Float32Array,tokens:number) {
+    if (!tokens || hidden.length!==tokens*384) throw Error('Unexpected MiniLM shape');
+    const sum=new Float32Array(384);
+    for(let i=0;i<hidden.length;i++)sum[i%384]+=hidden[i];
+    const norm=Math.hypot(...sum);
+    if(!norm || !Number.isFinite(norm))throw Error('Invalid MiniLM embedding');
+    return sum.map(x=>x/norm);
+}
+
 export const nanoModel = Object.freeze({
     id: 'nano',
     model: 'LFM2.5-230M Q4_K_M',

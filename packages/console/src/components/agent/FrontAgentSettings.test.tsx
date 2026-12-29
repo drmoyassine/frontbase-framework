@@ -303,6 +303,17 @@ it('opens the editor for admins, carries limits across tabs and publishes only t
     expect((screen.getByLabelText('System prompt source') as HTMLTextAreaElement).value).toContain('greetings');
     expect(screen.queryByRole('button', { name: /greeting/i })).toBeNull();
     fireEvent.change(screen.getByLabelText('System prompt source'), { target: { value: 'Use tools only when needed.' } });
+    fireEvent.click(tab('Knowledge'));
+    fireEvent.click(screen.getByLabelText('Saved view titles'));
+    fireEvent.click(tab('Memory'));
+    expect(screen.getByLabelText('Saved view titles')).not.toBeVisible();
+    fireEvent.click(screen.getByLabelText('My notes'));
+    fireEvent.change(screen.getByLabelText('Conversation history'),{target:{value:'4'}});
+    fireEvent.click(tab('Capabilities'));
+    expect(screen.getByText('Manage MCP integrations').closest('[hidden]')).toBeNull();
+    fireEvent.click(tab('Channels'));
+    expect(screen.getByText('Open workspace chat')).toBeVisible();
+    expect(screen.queryByLabelText('Visitor agent embed')).toBeNull();
     fireEvent.click(tab('Loop'));
     expect(screen.getByText('Return result to model')).toBeVisible();
     const calls = screen.getByLabelText('Tool calls per turn');
@@ -317,6 +328,7 @@ it('opens the editor for admins, carries limits across tabs and publishes only t
     fireEvent.click(save);
     await screen.findByText('Draft saved.');
     const body = JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'PUT')![1].body);
+    expect(body.profile.context).toMatchObject({notes:true,savedViews:true,historyTurns:4});
     expect(body.profile.name).toBe('My editor');
     expect(body.profile.loop.maxToolSteps).toBe(3);
     expect(body.profile.systemPrompt).toMatch(/Use tools only when needed\.$/);

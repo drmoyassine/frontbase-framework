@@ -1,5 +1,5 @@
 import {
-    memoryResolver, resolveMemoryAccess, validMemoryPreset, type MemoryPreset, type MemoryHost, type ResolveMemory, type MemoryDestination,
+    contextPermissions, memoryResolver, resolveMemoryAccess, validMemoryPreset, type MemoryPreset, type MemoryHost, type ResolveMemory, type MemoryDestination,
     type MemoryPermit, type MemoryExchange, type MemoryEntry,
 } from '@frontbase/agent/control-plane';
 import type { WorkspaceMemory } from '@frontbase/agent/workspace-turn';
@@ -155,18 +155,18 @@ export async function connectWorkspaceMemory(db:DbRunner,secret:string,
             return resolved?.scope.tenant===tenant&&resolved.actor.id===user&&resolved.scope.preset!=='personal'?resolved:null;
         };
         const initial=await resolve();
-        const access=resolveMemoryAccess(initial,destination);
-        if(!access||!initial)return null;
+        const permissions=initial && contextPermissions(initial,destination);
+        if(!initial||!permissions?.allows(initial))return null;
         const {scope,agent,actor}=initial;
         const recipient={scope,agent,actor};
         const live:ResolveMemory=async()=>{
             const now=await resolve();
-            return resolveMemoryAccess(now,destination)?.binding===access.binding?now:null;
+            return permissions.allows(now)?now:null;
         };
         return {
             memory:{destination,recipient,source:{
                 async read(who,where,signal){
-                    if(where!==destination)return null;
+                    if(!permissions.matches(who,where)||signal.aborted)return null;
                     const session=await memory.open(live);
                     if(!session)return null;
                     try{return await session.reference(key).read(who,where,signal);}

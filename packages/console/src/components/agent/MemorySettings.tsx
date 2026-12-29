@@ -128,7 +128,7 @@ export function MemorySettings({context={},onChange,published}:Props & {publishe
                     <option value="shared">Members of a group</option>
                 </select>
             </label>
-            {m.preset==='personal'?<p>Personal notes stay with their author. Choose My notes in Prompt to use them in browser replies.</p>:<>
+            {m.preset==='personal'?<p>Personal notes stay with their author. Choose My notes below to use them in browser replies.</p>:<>
                 <Connections key={m.preset} value={m} pick={memory=>onChange({...context,memory,notes:false})}>
                     {edit('space','Memory space',m.space)}
                     {m.preset==='shared'?edit('audience','Group ID',m.audience):<>
@@ -161,13 +161,11 @@ export function MemoryLoop({context={},onChange}:Props){
         </p>;
     }
     return <details className="rounded-lg border p-3 text-sm">
-        <summary className="cursor-pointer font-medium">Manage memory</summary>
+        <summary className="cursor-pointer font-medium">Working memory</summary>
         <div className="mt-3 grid gap-3">
             <label className="flex items-center gap-2"><input type="checkbox" checked={context.working!==false}
                 onChange={e=>onChange({...context,working:e.target.checked})}/>Keep track of the current goal and corrections</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={context.compact!==false}
-                onChange={e=>onChange({...context,compact:e.target.checked})}/>Shorten context at 60% of the window</label>
-            <p className="text-xs text-muted-foreground">The agent uses only the history allowed in Prompt. Input always stops at 75%. Adjust section budgets in Settings.</p>
+            <p className="text-xs text-muted-foreground">Choose how much history to include below. Configure compaction and token limits in Loop.</p>
         </div>
     </details>;
 }

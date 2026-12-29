@@ -400,6 +400,10 @@ function validateVisitorProfile(input: unknown): ValidationResult<FrontbaseVisit
   if (input.visitor_instructions !== undefined && typeof input.visitor_instructions !== "string") {
     issues.push({ path: "visitor_instructions", message: "must be a string" });
   }
+  if (input.visitor_policy !== undefined) {
+    const message = visitorPolicyError(input.visitor_policy);
+    if (message) issues.push({ path: 'visitor_policy', message });
+  }
   if (input.visitor_views !== undefined && typeof input.visitor_views !== "boolean") {
     issues.push({ path: "visitor_views", message: "must be a boolean" });
   }
@@ -645,4 +649,64 @@ export function legacySettingsFromFrontbase(blob: unknown): LegacySettingsResult
     if (key !== "general" && key !== "system") unsupported.push(key);
   }
   return { generation, unsupported };
+}
+
+// A public revision is a capability allowlist, never a serialized workspace profile.
+// Keep the existing visitor contract unchanged for revisions without a policy.
+export type PublicEntry = { name: string; description: string };
+export type VisitorPolicy = {
+  version: 1;
+  loop: LoopSettings;
+  context: Pick<WorkspaceContext, "historyTurns" | "notes" | "allocation" | "budget" | "compact">;
+  generation: WorkspaceGeneration;
+  skills: PublicEntry[];
+  answers: PublicEntry[];
+  calculator: boolean;
+};
+
+export function defaultVisitorPolicy(): VisitorPolicy {
+  return {
+    version: 1, loop: { mode: 'smart', writePolicy: 'deny', handoff: 'off', maxToolSteps: 2, turnBudgetMs: 90000 },
+    context: { historyTurns: 4, notes: true },
+    generation: { temperature: 0, topP: null, maxOutputTokens: 384 },
+    skills: [], answers: [], calculator: false,
+  };
+}
+
+function publicEntries(input: unknown) {
+  return Array.isArray(input) && input.length <= 12 && input.every(e =>
+    isJsonObject(e) && Object.keys(e).every(k => k === 'name' || k === 'description') &&
+    typeof e.name === 'string' && e.name.trim() && e.name.length <= 80 &&
+    typeof e.description === 'string' && e.description.trim() && e.description.length <= 600) &&
+    new Set(input.map(e => e.name.trim().toLowerCase())).size === input.length;
+}
+
+export function visitorPolicyError(input: unknown): string {
+  if (!isJsonObject(input) || input.version !== 1 || typeof input.calculator !== 'boolean' ||
+      Object.keys(input).some(k => !['version','calculator','loop','context','generation','skills','answers'].includes(k)))
+    return 'Invalid visitor settings.';
+  if (!publicEntries(input.skills) || !publicEntries(input.answers))
+    return 'Give each public skill and answer a unique name and description. Use up to 12 of each.';
+  if (!isJsonObject(input.context) || Object.keys(input.context).some(k => !['historyTurns','notes','allocation','budget','compact'].includes(k)) ||
+      typeof input.context.historyTurns !== 'number' || input.context.historyTurns > 14)
+    return 'Keep between 0 and 14 previous exchanges.';
+  const loop = input.loop;
+  if (!isJsonObject(loop) || loop.writePolicy !== 'deny' || loop.handoff !== 'off' ||
+      Object.keys(loop).some(k => !['mode','writePolicy','handoff','toolCalling','directWhen','maxModelPasses',
+        'maxToolSteps','turnBudgetMs','toolGuidance','responseGuidance','promptOrder','skillMode','skillPosition',
+        'parallelReads','readRetries','readFailure','browserRepetitionPenalty','stopSequences','browserThreads',
+        'browserTopK','browserMinP','reusePrefix','thinking'].includes(k)))
+    return 'Only public read tools can run. Workspace actions and provider transfers are disabled.';
+  if (typeof loop.turnBudgetMs === 'number' && loop.turnBudgetMs > 90000) return 'Visitor turns are limited to 90 seconds.';
+  if (!isJsonObject(input.generation)) return 'Invalid generation settings.';
+  const parsed = parseFrontbaseWorkspaceDraft({
+    name: 'Visitor', systemPrompt: 'Public instructions', tools: [], skills: [],
+    loop, context: input.context, generation: input.generation,
+  });
+  if (!parsed.ok) return parsed.issues[0]?.message ?? 'Invalid visitor settings.';
+  if (JSON.stringify(input).length > 6000) return 'Keep public settings and skills within 6,000 characters.';
+  return '';
+}
+export function isVisitorPolicy(input: unknown): input is VisitorPolicy {
+  return visitorPolicyError(input) === '';
 }

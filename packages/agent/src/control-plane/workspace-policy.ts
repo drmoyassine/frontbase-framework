@@ -150,7 +150,7 @@ export function workspacePromptOrder(loop?: LoopSettings): WorkspacePromptBlock[
 /** Only trusted instruction blocks can move. Message roles and tool schemas stay with the model adapter. */
 export function workspaceInstructionPlan(
   prompt: string, loop: LoopSettings | undefined, query: string, skills: Skill[],
-  turn: { context?: string; hasTools?: boolean } = {},
+  turn: { context?: string; hasTools?: boolean; audience?: 'visitor' } = {},
 ) {
   const selected = loop?.skillMode === "off" ? [] : loop?.skillMode === "relevant"
     ? requestedWorkspaceSkill(query, skills) ?? relevantEntries(query, skills) : skills;
@@ -164,7 +164,7 @@ export function workspaceInstructionPlan(
     response: loop?.responseGuidance?.trim() ?? "",
     tools: turn.hasTools && workspaceLimits(loop).calls ? loop?.toolGuidance?.trim() ?? "" : "",
     views: loop?.views ? 'For a visual result, reply with exactly one line of OpenUI Lang: root = Card("Title","Summary"), root = Metric("Label","Value"), root = Table("Title","Item|Count;Pens|5") or root = BarChart("Title","Pens|5;Books|3"). Use JSON strings and only supplied or verified data. Up to ten rows. Tables need 2-4 headers. Bars need unique labels and nonnegative numbers. Otherwise reply normally.' : "",
-    skills: selected.length ? "Workspace skill instructions:\n" + selected.map(skill =>
+    skills: selected.length ? (turn.audience === "visitor" ? "Visitor" : "Workspace") + " skill instructions:\n" + selected.map(skill =>
       skill.name + ": " + skill.description).join("\n").slice(0, 6000) : "",
   };
   const included = workspacePromptOrder(loop).filter(key => blocks[key]);

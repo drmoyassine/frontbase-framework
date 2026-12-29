@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
 import {migrateUp} from '../dist/db/migrations.js';
 import {createApiApp} from '../dist/api/app.js';
+import {PagesOrganizationStore} from '../dist/api/pages-organization.js';
 import {PagesStore} from '../dist/api/pages-store.js';
 const {TemplateInstallStore}=await import(process.env.FRONTBASE_INSTALL_MODULE??'../dist/api/template-install-store.js');
 import {emptyDirectoryConfiguration,directoryLayoutQueries} from '@frontbase/edge-core/directory/configuration';
@@ -25,6 +26,12 @@ role='viewer';assert.equal((await call('install',{...input,reviewHash:review.rev
 assert.equal((await call('review',{...input,owner:'beta'})).status,422);assert.equal((await call('review',input,{})).status,415);assert.equal((await call('review',{...input,configuration:{...input.configuration,datasourceId:'foreign'}})).status,409);
 const operationId=crypto.randomUUID();response=await call('install',{...input,reviewHash:review.reviewHash,operationId});assert.equal(response.status,200,await response.clone().text());assert.equal((await response.json()).installation.status,'installed');
 let pages=await seed.list();assert.equal(pages.length,6);assert.equal(pages.filter(p=>p.is_homepage).length,1);assert(pages.every(p=>p.is_published===0));assert((await db.query('SELECT last_write_operation FROM compat_pages WHERE tenant_slug=?',['alpha'])).every(p=>p.last_write_operation===operationId));
+const organization=await new PagesOrganizationStore(db,'alpha').get();
+assert.equal(organization.revision,1);
+assert.deepEqual(organization.folders.map(f=>[f.name,f.parentId]),[['Booking for X Pages',null]]);
+assert.deepEqual(organization.placements.map(p=>p.entryId).sort(),pages.map(p=>p.id).sort());
+assert(organization.placements.every(p=>p.folderId===organization.folders[0].id));
+assert.equal((await new PagesOrganizationStore(db,'beta').get()).folders.length,0);
 for(const page of pages){const layout=JSON.parse(page.layout_data);assert(layout.content.length);assert.equal(await validateDirectoryLayout(layout,'alpha',db),null);directoryLayoutQueries(layout);assert(!JSON.stringify(layout).includes('PRIVATE_'));}
 assert.equal((await new MenusStore(db,'alpha').get()).menus.length,2,'normal Header/Footer menu drafts');
 const explore=JSON.parse(pages.find(p=>p.name==='Explore').layout_data);
@@ -133,6 +140,34 @@ const racedPages=new PagesStore(db,'raced');await racedPages.ensureHomepage(now)
 const racedDb={...db,atomicWrite:async statements=>{await db.exec('UPDATE compat_pages SET name=? WHERE tenant_slug=? AND id=?',['Intervening author','raced',racedHome.id]);return db.atomicWrite(statements);}};
 const raced=new TemplateInstallStore(racedDb,'raced'),rr=await raced.review(input);await assert.rejects(()=>raced.install(input,rr.reviewHash,crypto.randomUUID(),now));assert.equal((await racedPages.list()).length,1);assert.equal((await racedPages.get(racedHome.id)).name,'Intervening author','atomic guard preserves intervening edits');
 assert.equal((await new TemplateInstallStore(db,'other-tenant').status()),null);await assert.rejects(()=>new TemplateInstallStore({query:db.query,exec:db.exec},'unsupported').review(input));
+// Empty sites may already have folders, including a folder with the desired name.
+const rootFolder={id:'existing',name:'Booking for X Pages',parentId:null,order:0};
+const otherFolder={id:'other',name:'Other',parentId:null,order:1};
+async function setupFolders(owner){
+ const store=new PagesOrganizationStore(db,owner);
+ await store.save({expectedRevision:0,folders:[rootFolder,otherFolder],placements:[]},new Set(),now);
+ return store;
+}
+const existingOrg=await setupFolders('existing-folders');
+const installer=new TemplateInstallStore(db,'existing-folders');
+const plan=await installer.review(input);
+const op=crypto.randomUUID();
+await installer.install(input,plan.reviewHash,op,now);
+await installer.install(input,plan.reviewHash,op,now);
+const saved=await existingOrg.get();
+assert.equal(saved.revision,2);
+assert.deepEqual(saved.folders,[rootFolder,otherFolder]);
+assert.equal(saved.placements.length,6);
+assert(saved.placements.every(p=>p.folderId===rootFolder.id));
+const changing=await setupFolders('concurrent-folder-edit');
+const guardStore=new TemplateInstallStore({...db,atomicWrite:async statements=>{
+ await changing.save({expectedRevision:1,folders:[otherFolder],placements:[]},new Set(),now);
+ return db.atomicWrite(statements);
+}},'concurrent-folder-edit');
+const beforeEdit=await guardStore.review(input);
+await assert.rejects(()=>guardStore.install(input,beforeEdit.reviewHash,crypto.randomUUID(),now));
+assert.deepEqual((await changing.get()).folders,[otherFolder]);
+assert.equal((await new PagesStore(db,'concurrent-folder-edit').list()).length,0);
 // New and legacy route writers cannot claim an installed normalized route.
 await assert.rejects(()=>seed.create({name:'collision',slug:'/EXPLORE/'},crypto.randomUUID(),now));
 console.log('PASS Booking for X: read-only review, role/tenant/body boundaries, six editable draft entries, no record copies, pristine-only welcome replacement, exact repeat, edited/deleted/history conflicts, stale review, full rollback, lost response, uncertain fence, concurrent install and route reservation');

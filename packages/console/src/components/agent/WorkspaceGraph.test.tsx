@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { compileWorkspaceGraph, editWorkspaceStage, graphPolicyError, resolveWorkspaceBranch, workspaceGraph, workspaceLimits, type LoopSettings } from '@frontbase/agent/control-plane';
+import { ContextAllocationSettings } from './ContextAllocationSettings';
 import { WorkspaceLoopEditor } from './WorkspaceLoopEditor';
 import { flowKey, flowReplay, type TestTrace } from './workspaceTestTrace';
 
@@ -96,6 +97,21 @@ it('round trips the same draft, scrubs replay and hides it after policy changes'
     expect((screen.getByLabelText('Read only') as HTMLInputElement).checked).toBe(true);
 });
 
+it('opens context allocation inside the current loop without navigating to model settings',async()=>{
+    vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
+    const openSettings=vi.fn();
+    render(<div data-studio-loop>
+        <ContextAllocationSettings onChange={vi.fn()}/>
+        <WorkspaceLoopEditor loop={{}} toolCount={1} updateLoop={vi.fn()} openTools={vi.fn()} openSettings={openSettings}/>
+    </div>);
+    fireEvent.click(screen.getByText('Visual loop'));
+    fireEvent.change(await screen.findByLabelText('Edit step',{}, {timeout:12000}),{target:{value:'context'}});
+    fireEvent.click(screen.getByRole('button',{name:'Context allocation'}));
+    expect(screen.getByText('Context allocation · Smart')).toHaveFocus();
+    expect(screen.getByLabelText('Allocation mode')).toBeVisible();
+    expect(openSettings).not.toHaveBeenCalled();
+});
+
 it('reconciles action and reply stage controls with Steps and labels missing inference usage',async()=>{
     vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
     const replay=flowReplay(trace,flowKey({}));
@@ -178,7 +194,7 @@ it('round-trips all 7 canonical stages and invalidates flowKey on every policy e
     expect((screen.getByLabelText(/If a read is still unavailable/) as HTMLSelectElement).value).toBe('explain');
 });
 
-it('hides the tool exception in both editors when the draft has no tools',async()=>{
+it('keeps setup in sync across both editors when the draft has no tools',async()=>{
     vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
     function Harness(){
         const [loop,set]=useState<LoopSettings>({mode:'smart'});
@@ -190,9 +206,9 @@ it('hides the tool exception in both editors when the draft has no tools',async(
     await screen.findByLabelText('Edit step',{},{timeout:4000});
     fireEvent.change(screen.getByLabelText(/Edit step/),{target:{value:'choice'}});
     expect(screen.getByLabelText('Route mode')).toBeTruthy();
-    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Skip tools when/),{target:{value:'image'}});
     fireEvent.click(screen.getByText('Steps'));
-    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+    expect((screen.getByLabelText(/Skip tools when/) as HTMLSelectElement).value).toBe('image');
 });
 
 it('selects a node on Enter and hands focus to its controls',async()=>{

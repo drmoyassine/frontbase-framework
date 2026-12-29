@@ -1,3 +1,4 @@
+import {defaultVisitorPolicy, publicVisitorTurn, visitorPolicyError} from '@frontbase/agent/control-plane';
 import assert from 'node:assert/strict';
 import { sqliteRunner } from '@frontbase/edge-infra';
 import { createApiApp } from '../dist/api/app.js';
@@ -6,7 +7,7 @@ import { migrateUp } from '../dist/db/migrations.js';
 const db = sqliteRunner(':memory:');
 await migrateUp(db);
 const calls = [];
-let onDiscovery;
+let onDiscovery, nextHostedReply;
 let toolCalls=0;
 const stream = 'data: {"choices":[{"index":0,"delta":{"content":"hello"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 let clock = Date.now();
@@ -20,6 +21,7 @@ const app = await createApiApp({
     },
     workspaceAI: { model: 'qwen3.5-0.8b', hosted: true, async run(_, input) {
         calls.push(input);
+        if (nextHostedReply) { const value=nextHostedReply; nextHostedReply=null; return new Response(value).body; }
         return new Response(stream).body;
     } },
     externalFetch: async (url, init) => {
@@ -326,6 +328,74 @@ const next = (await advanced.json()).revisionState;
 assert.deepEqual(await (await call(publicPath, 'GET', undefined, null)).json(), {
     name: 'Visitor', instructions: 'NEW PUBLIC', runtime: 'docker', clock: false, views:true,
 });
+{
+    const policy=defaultVisitorPolicy();
+    policy.calculator=true;
+    policy.context={...policy.context,compact:true,budget:4096,allocation:{mode:'custom',sections:{}}};
+    policy.loop.toolCalling='native';
+    policy.answers=[{name:'Opening hours',description:'Weekdays at 10'}];
+    policy.skills=[{name:'Style',description:'Use short sentences.'}];
+    assert.equal(visitorPolicyError(policy),'');
+    const question='Calculate 17 plus 8';
+    const messages=[{role:'user',content:question}];
+    const options={instructions:'Public test',clock:false,policy};
+    const direct=publicVisitorTurn({...options,policy:{...policy,loop:{...policy.loop,mode:'direct'}}},messages,question);
+    assert.equal(direct.tools.length,0);
+    assert.deepEqual(direct.contextLimits,{compact:true,budget:4096,allocation:{mode:'custom',sections:{}}});
+    const plan=publicVisitorTurn(options,messages,question);
+    assert.deepEqual(plan.tools.map(t=>t.name),['calculator']);
+    assert.match(plan.tools[0].run(),/25/);
+    assert.match(plan.system,/Use short sentences/);
+    const topic='Opening hours';
+    const lookup=publicVisitorTurn(options,[{role:'user',content:topic}],topic);
+    assert.deepEqual(lookup.tools.map(t=>t.name),['public_answers']);
+    assert.deepEqual(lookup.tools[0].run(),policy.answers);
+    // Do not resolve a tie by array order or by a rival's answer body.
+    for(const mode of ['smart','tools']){
+        const answers=['A','B','C','D'].map(k=>({name:'Locker '+k,description:'Key pickup point'}));
+        const select=q=>{
+            const plan=publicVisitorTurn({...options,policy:{...policy,answers,loop:{...policy.loop,mode}}},
+                [{role:'user',content:q}],q);
+            const result=plan.tools.find(t=>t.name==='public_answers')?.run();
+            return Array.isArray(result)?result:[];
+        };
+        assert.deepEqual(select('Locker D'),[answers[3]]);
+        assert.deepEqual(select('Locker'),[]);
+        assert.deepEqual(select('Locker C or D'),[]);
+        assert.deepEqual(select('Locker X'),[]);
+    }
+    for(const forged of [{tools:['pages_update']},{context:{...policy.context,screen:true}},
+        {loop:{...policy.loop,writePolicy:'review'}},{loop:{...policy.loop,handoff:'auto'}},
+        {loop:{...policy.loop,fallbackModels:['secret']}},{loop:{...policy.loop,turnBudgetMs:90001}},
+        {skills:[{...policy.skills[0],url:'private'}]},{answers:[...policy.answers,...policy.answers]}]){
+        const bad={...policy,...forged};
+        assert.ok(visitorPolicyError(bad));
+        assert.equal((await call(profiles+'?draft=1','POST',{...publicDraft,visitor_policy:bad})).status,400);
+    }
+    const body={visitorPreview:{...options,messages}};
+    for(const [user,tenant] of [['member','_root'],[null,'_root'],['owner','other']]){
+        assert.ok([401,403].includes((await call(api+'/chat','POST',body,user,tenant)).status));
+    }
+    const preview=await call(api+'/chat','POST',body);
+    assert.match(await preview.text(),/hello/);
+    const saved=await call(profiles,'POST',{...publicDraft,slug:'test-safe',visitor_runtime:'docker',visitor_policy:policy});
+    assert.equal(saved.status,201,await saved.clone().text());
+    const endpoint='/api/frontagent/visitor/'+(await saved.json()).profile.id;
+    const published=await (await call(endpoint,'GET',undefined,null)).json();
+    assert.deepEqual(published.policy,policy);
+    assert.ok(!JSON.stringify(published).includes('PRIVATE'));
+    const before=calls.length;
+    nextHostedReply='data: '+JSON.stringify({choices:[{index:0,delta:{tool_calls:[
+        {index:0,id:'calc1',type:'function',function:{name:'calculator',arguments:'{}'}}]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n';
+    const answer=await call(endpoint,'POST',{messages},null);
+    const output=await answer.text();
+    assert.equal(calls.length,before+2,output);
+    assert.deepEqual(calls[before].tools.map(t=>t.function.name),['calculator']);
+    assert.match(JSON.stringify(calls.at(-1).messages),/25/);
+    assert.match(output,/hello/);
+    assert.doesNotMatch(output,/PRIVATE|calculator|calc1|pages_update|tools\/call/);
+    assert.equal((await call(endpoint,'POST',{messages,policy},null)).status,400);
+}
 const reviewerPath = api+'/reviewers';
 assert.equal((await call(reviewerPath,'GET',undefined,'legacy-owner')).status,403);
 const reviewers = await (await call(reviewerPath,'GET',undefined,'peer')).json();

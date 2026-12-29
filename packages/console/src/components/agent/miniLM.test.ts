@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adviseWorkspaceTurn, rankWorkspaceTools, disposeMiniLM } from './miniLM';
+import { adviseWorkspaceTurn, rankWorkspaceTools, disposeMiniLM, knowledgeEmbeddings } from './miniLM';
 import { revokeDeviceScope } from './deviceScope';
 import { loadMiniLMAsset } from './miniLMAssets';
 import { createToolRanker, pooledEmbedding } from './miniLMRanking';
@@ -63,6 +63,19 @@ describe('optional on-device tool ranking', () => {
         expect(await adviseWorkspaceTurn(turn.text,tools,controller.signal,'tool',undefined,turn)).toBeUndefined();
         expect(indexVectors).toHaveBeenCalledOnce();
         expect(turn).not.toHaveProperty('vector');
+    });
+
+    it('reports missing assets separately from scope revocation',async()=>{
+        const signal=new AbortController().signal;
+        const recipient={scope:{tenant:'team',workspace:'test',space:'guide',preset:'shared',audience:'staff'},
+            agent:{id:'agent',revision:'1'},actor:{kind:'user',issuer:'local',id:'owner'}} as const;
+        const rank=knowledgeEmbeddings.turn(recipient,'browser',signal);
+        const labels=[{topic:'routing',revision:1,stamp:'a',appliesWhen:'loan car'}];
+        vi.mocked(loadMiniLMAsset).mockRejectedValueOnce(new Error('offline'));
+        expect(await rank('vehicle',labels)).toEqual({status:'unavailable',hits:0,requested:2});
+        expect(store).not.toHaveBeenCalled();
+        revokeDeviceScope();
+        await expect(rank('vehicle',labels)).rejects.toThrow();
     });
 
     it('uses ephemeral worker batches even when returning RAM-only note vectors',async()=>{

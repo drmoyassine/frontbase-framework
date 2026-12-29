@@ -86,7 +86,7 @@ describe('Workspace Agent browser profile dispatch', () => {
         const onUse=vi.fn();
         const knowledge:import('@frontbase/agent/control-plane').KnowledgeDiscovery={
             destination:'browser',recipient,skills:['rent'],onUse,catalog:async()=>[{
-                stamp:'fixture',matches:()=>true,qualifiers:[],topic:'reviewed-private',revision:9,kind:'skill',
+                stamp:'fixture',matches:()=>true,authorize:async()=>true,qualifiers:[],topic:'reviewed-private',revision:9,kind:'skill',
                 skillId:'rent',appliesWhen:'Student rent',
                 source:{read:async()=>({kind:'fact',text:'Action: Check deposit\nWhen: Student rent'})},
             }]};

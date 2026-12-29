@@ -88,7 +88,8 @@ async function start() {
     const dockerProfile = profile.runtime === 'docker' ? profileId || config.get('docker') : null;
     const browser = browserModels.find(entry => entry.id === profile.browserModel) ?? qwenModel;
     const localProfileId = profile.localMedia ? profileId ?? undefined : undefined;
-    const newAgent = () => dockerProfile ? undefined : createFrontagent({ model: browser.id, localProfileId, tools: profile.clock ? [clockTool] : [] });
+    const allowNotes = !dockerProfile && profile.policy?.context.notes !== false;
+    const newAgent = () => dockerProfile ? undefined : createFrontagent({ policy: profile.policy, model: browser.id, localProfileId, tools: profile.clock ? [clockTool] : [] });
     let agent = newAgent();
     const history: DeviceTurn[] = [{ role: 'system', content: (profile.instructions || 'Help the visitor. Answer briefly.').slice(0, 2000) }];
     if (dockerProfile) {
@@ -159,7 +160,7 @@ async function start() {
     let noteVersion = 0;
     async function refreshNote() {
         const db = storage;
-        if (!db || invalidated || dockerProfile || !save.checked) return '';
+        if (!db || invalidated || !allowNotes || !save.checked) return '';
         const version = ++noteVersion;
         const stored = await db.get<unknown>('memory', 'visitor-note');
         if (version !== noteVersion || invalidated || storage !== db || !save.checked) return '';
@@ -172,7 +173,7 @@ async function start() {
         void refreshNote().catch(() => { /* Never use a failed lookup for inference. */ });
     });
     const enableDevice = async (db: OfflineStore, restore: boolean) => {
-        const stored = dockerProfile ? undefined : await db.get<unknown>('memory', 'visitor-note');
+        const stored = !allowNotes ? undefined : await db.get<unknown>('memory', 'visitor-note');
         if (invalidated || storage !== db) return;
         memory.value = note = typeof stored === 'string' ? stored.slice(0,500) : '';
         if (restore) {
@@ -185,7 +186,7 @@ async function start() {
             }
         }
         disconnect.hidden = false;
-        document.getElementById('visitor-note')!.hidden = !!dockerProfile;
+        document.getElementById('visitor-note')!.hidden = !allowNotes;
         // A reopened store can contain a profile even if the download was
         // interrupted. Only explicit preparation verifies the model files.
         install.textContent = dockerProfile ? 'Refresh offline files' : 'Prepare this device';
