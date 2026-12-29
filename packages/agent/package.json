@@ -91,6 +91,10 @@
       "types": "./dist/custom-model.d.ts",
       "import": "./dist/custom-model.js"
     },
+    "./acceleration": {
+      "types": "./dist/acceleration.d.ts",
+      "import": "./dist/acceleration.js"
+    },
     "./model-registry": {
       "types": "./dist/model-registry.d.ts",
       "import": "./dist/model-registry.js"
