@@ -87,6 +87,10 @@
       "types": "./dist/browser-turn.d.ts",
       "import": "./dist/browser-turn.js"
     },
+    "./custom-model": {
+      "types": "./dist/custom-model.d.ts",
+      "import": "./dist/custom-model.js"
+    },
     "./model-registry": {
       "types": "./dist/model-registry.d.ts",
       "import": "./dist/model-registry.js"
