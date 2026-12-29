@@ -231,11 +231,12 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
     return {...base,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
 }
 
+import {teamGrants} from './team-policy.js';
 export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string){
     const root='/api/visitors';
     app.use(root+'/*',async(c,next)=>{
         const user=c.get('principal')?.user as {role?:string}|undefined;
-        if(!c.get('tenant')||!user||!['admin','master_admin','owner','tenant_admin'].includes(user.role??''))return c.json({detail:'Forbidden'},403);
+        if(!c.get('tenant')||!user||!((c.req.path===root+'/summary' && c.req.method==='GET' && teamGrants(user.role).includes('a'))||['admin','master_admin','owner','tenant_admin'].includes(user.role??'')))return c.json({detail:'Forbidden'},403);
         c.header('Cache-Control','private, no-store');
         if(c.req.method!=='GET'&&(c.req.header('sec-fetch-site')==='cross-site'||!c.req.header('content-type')?.startsWith('application/json')))return c.json({detail:'Invalid request'},403);
         return next();

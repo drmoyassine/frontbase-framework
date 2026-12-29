@@ -81,6 +81,8 @@ import type { CloudIdentityProvider } from './supabase-cloud-auth.js';
 import { registerBillingRoutes, registerBillingWebhookRoute, type StripeBillingConfig } from './routes/billing.js';
 import { authRateLimitMiddleware } from './rate-limit-store.js';
 import { registerEdgeEnginesRoutes } from './routes/edge-engines.js';
+import { publicActivation, registerLocalTeam } from './routes/local-team.js';
+import { limitedTeam, teamAllows } from './team-policy.js';
 import { registerTeamInvites } from './routes/team-invites.js';
 import { registerTenantsRoutes } from './routes/tenants.js';
 import { registerAdminPlansRoutes } from './routes/admin-plans.js';
@@ -545,6 +547,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         app.use('/api/auth/*', authRateLimitMiddleware(runner, { now: () => Date.parse(now()) }));
     }
 
+    const localTeam = !deps.cloudMode && deps.sessionSecret && deps.userStoreFor;
+    if(localTeam) publicActivation(app,runner,now);
     // 3. UNAUTHENTICATED auth ops only (login/logout/signup/forgot/reset/invite/
     //    accept/check-slug) — a user can't present a session to log in. The
     //    AUTHENTICATED auth ops (me + security console) are registered AFTER the
@@ -608,6 +612,13 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         if (path === '/api/plans/public') return next();
         return defaultDenyAuth(resolvePrincipal as (req: Request) => Promise<any>)(c, next);
     });
+    app.use('/api/*',async(c,next)=>{
+        const user=c.get('principal')?.user as {role?:string;id?:string;sub?:string}|undefined;
+        if(limitedTeam(user?.role) && (deps.cloudMode || !(user?.id??user?.sub)?.startsWith('tm-') ||
+            !teamAllows(user?.role,c.req.method,new URL(c.req.url).pathname)))
+            return c.json({detail:'This action is outside your team access.'},403);
+        return next();
+    });
     // Provider credentials, infrastructure lifecycle, security administration,
     // and RLS policy management are privileged tenant-admin surfaces. Default
     // authentication alone is not sufficient: ordinary members must not be able
@@ -649,6 +660,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     app.use('*', contractRequestValidation());
     if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
         registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
+    if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits());
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);

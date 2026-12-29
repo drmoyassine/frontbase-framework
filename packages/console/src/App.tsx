@@ -44,6 +44,8 @@ import { Marketplace } from '@/components/dashboard/Marketplace';
 import { EdgeInfrastructurePanel } from "@/components/dashboard/EdgeInfrastructurePanel";
 
 // Auth Pages
+import ActivateTeam from './pages/auth/ActivateTeam';
+import {MemberWorkspace} from '@/components/dashboard/MemberWorkspace';
 import LoginPage from "./pages/auth/LoginPage";
 import SignupPage from "./pages/auth/SignupPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
@@ -118,7 +120,8 @@ const persister = createSyncStoragePersister({
 const AdminApp = () => {
   const { fetchConnections } = useDashboardStore();
   const { loadPagesFromDatabase, loadVariablesFromDatabase, loadProjectFromDatabase } = useBuilderStore(useShallow(s => ({ loadPagesFromDatabase: s.loadPagesFromDatabase, loadVariablesFromDatabase: s.loadVariablesFromDatabase, loadProjectFromDatabase: s.loadProjectFromDatabase })));
-  const { isAuthenticated, user, tenant } = useAuth();
+  const { isAuthenticated, user, tenant, logout } = useAuth();
+  const limited = !isCloud() && isAuthenticated && user?.role?.startsWith('team_');
   useEffect(() => {
     if (isCloud()) return;
     return subscribeCookieSignouts(() => {
@@ -146,14 +149,14 @@ const AdminApp = () => {
     void authenticatorRequest().then(status=>{if(active){setMailAvailable(Boolean(status.mailAvailable));setEnrollment(status.required ? 'required' : 'ready');}})
       .catch(()=>{if(active)setEnrollment('error');});
     return ()=>{active=false;};
-  },[isAuthenticated]);
+  },[isAuthenticated,deviceScope]);
 
     // authCheck is handled automatically by useAuth(autoCheck = true) on mount
 
   // Initialize app data only when authenticated
   useEffect(() => {
-    if (isAuthenticated && enrollment !== 'ready') return;
-    const sessionAction=sessionDataGate.current.decide(isAuthenticated,recovery.status);
+    if (isAuthenticated && !limited && enrollment !== 'ready') return;
+    const sessionAction=sessionDataGate.current.decide(isAuthenticated && !limited,recovery.status);
     if(sessionAction==='hold')return;
     if (sessionAction==='clear') {
       useDashboardStore.getState().reset();
@@ -181,7 +184,34 @@ const AdminApp = () => {
     }, 0);
 
     return () => clearTimeout(timeoutId);
-  }, [isAuthenticated, enrollment, recovery.status, fetchConnections, loadProjectFromDatabase, loadPagesFromDatabase, loadVariablesFromDatabase]);
+  }, [isAuthenticated, limited, enrollment, recovery.status, fetchConnections, loadProjectFromDatabase, loadPagesFromDatabase, loadVariablesFromDatabase]);
+
+  const accountSetup = (
+    <main className="flex min-h-screen items-center justify-center p-4">
+      {enrollment === 'required' ? <AuthenticatorSetup required mailAvailable={mailAvailable} accountEmail={user?.email} /> :
+          enrollment === 'error' ? <p role="alert">Could not check account setup. Reload to try again.</p> :
+          <p role="status">Checking account setup…</p>}
+    </main>
+  );
+
+  // Limited members never mount the administrator shell, persistent query cache,
+  // offline sync or assistant. Check grants again for each new identity and role.
+  if (limited) return (
+    <ErrorBoundary>
+      <TooltipProvider>
+        <BrowserRouter basename={BASE_PATH}>
+          <Routes>
+            <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<ProtectedRoute>
+              {enrollment === 'ready'
+                ? <MemberWorkspace key={deviceScope + user.role} email={user.email} onLogout={logout}/>
+                : accountSetup}
+            </ProtectedRoute>} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </ErrorBoundary>
+  );
 
   return (
     <ErrorBoundary>
@@ -220,11 +250,7 @@ const AdminApp = () => {
               {/* Protected Routes - Require Authentication */}
               <Route element={<ProtectedRoute />}>
                 <Route element={enrollment === 'ready' ? <Outlet /> :
-                  <main className="flex min-h-screen items-center justify-center p-4">
-                    {enrollment === 'required' ? <AuthenticatorSetup required mailAvailable={mailAvailable} accountEmail={user?.email} /> :
-                        enrollment === 'error' ? <p role="alert">Could not check account setup. Reload to try again.</p> :
-                        <p role="status">Checking account setup…</p>}
-                  </main>}>
+                  accountSetup}>
                 {/* Unified App Shell */}
                 <Route element={<UnifiedShell />}>
                   <Route path="/dashboard" element={<Overview />} />
@@ -273,6 +299,8 @@ const AdminApp = () => {
 
 const App=()=>window.location.pathname.startsWith(`${BASE_PATH}/embed/auth/`)
   ? <BrowserRouter basename={BASE_PATH}><Routes><Route path="/embed/auth/:formId" element={<EmbedAuthPage/>}/></Routes></BrowserRouter>
+  : !isCloud() && window.location.pathname.replace(/\/$/,'') === BASE_PATH + '/activate-team'
+  ? <BrowserRouter basename={BASE_PATH}><Routes><Route path="/activate-team" element={<ActivateTeam/>}/></Routes></BrowserRouter>
   : isCloud() ? <AdminApp/> : <OfflineAccess><AdminApp/></OfflineAccess>;
 export default App;
 

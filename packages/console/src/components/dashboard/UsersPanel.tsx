@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { PrivacySettingsForm } from './settings/shared/PrivacySettingsForm';
 import { useIsMutating } from '@tanstack/react-query';
 import { isCloud } from '@/lib/edition';
+import { LocalTeam } from './LocalTeam';
 import { TenantTeamPanel } from './settings/shared/TenantTeamPanel';
 import { ControlHint } from '@/components/ui/context-help';
 import { Traffic } from './Traffic';
@@ -71,10 +72,7 @@ export function UsersPanel() {
             <h3 className="text-lg font-semibold">Dashboard access</h3>
             <p className="text-sm text-muted-foreground">Team members help manage this workspace. App users sign in separately on your published site.</p>
           </div>
-          {isCloud() ? <TenantTeamPanel /> : <div className="rounded-xl border bg-card p-5">
-            <h4 className="font-medium">Team invitations unavailable</h4>
-            <p className="mt-1 text-sm text-muted-foreground">This installation cannot yet accept invitation links. No invitation email will be sent.</p>
-          </div>}
+          {isCloud() ? <TenantTeamPanel /> : <LocalTeam />}
         </TabsContent>
         <TabsContent value="authentication" className="space-y-4">
           <Button onClick={()=>setConfigureOpen(true)}><ShieldCheck className="mr-2 size-4"/>Configure Auth</Button>

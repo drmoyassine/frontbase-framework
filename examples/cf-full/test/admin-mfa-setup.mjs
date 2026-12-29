@@ -59,9 +59,9 @@ try {
         assert.equal((await call('/api/account/authenticator/mail/',{},session)).status,503);
         const options = await call('/api/account/authenticator/options/',{password},session);
         const {secret,ticket} = await options.json();
-        function otp(step) {
+        function otp(step, key=secret) {
             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-            const bits = [...secret].map(symbol=>alphabet.indexOf(symbol).toString(2).padStart(5,'0')).join('');
+            const bits = [...key].map(symbol=>alphabet.indexOf(symbol).toString(2).padStart(5,'0')).join('');
             const counter = Buffer.alloc(8);
             counter.writeBigUInt64BE(BigInt(step));
             const mac = createHmac('sha1',Buffer.from(bits.match(/.{8}/g).map(value=>parseInt(value,2)))).update(counter).digest();
@@ -75,6 +75,45 @@ try {
         assert.equal(signedIn.status,200);
         const privatePages = await call('/api/pages/',undefined,signedIn.headers.get('Set-Cookie').split(';')[0]);
         assert.equal(privatePages.status,200);
+        const owner=signedIn.headers.get('Set-Cookie').split(';')[0];
+        const member='colleague@example.invalid';
+        const credentials={email:member,password:crypto.randomUUID()+'A1!'};
+        const invite=await call('/api/team/invite',{email:member,role:'team_contributor',method:'link'},owner);
+        assert.equal(invite.status,201);
+        const {code}=await invite.json();
+        const activate=()=>call('/api/team/activate',{...credentials,code});
+        assert.equal((await activate()).status,201);
+        assert.equal((await activate()).status,400);
+        const login=await call('/api/auth/login',credentials);
+        assert.equal(login.status,200);
+        const before=login.headers.get('Set-Cookie').split(';')[0];
+        assert.equal((await call('/api/team/access',undefined,before)).status,401);
+        const factor=await call('/api/account/authenticator/options/',{password:credentials.password},before);
+        assert.equal(factor.status,200);
+        const enrollment=await factor.json();
+        const memberStep=Math.floor(Date.now()/30000);
+        const confirm=await call('/api/account/authenticator/confirm/',{
+            code:otp(memberStep,enrollment.secret),saved:true,ticket:enrollment.ticket},before);
+        assert.equal(confirm.status,200);
+        assert.equal((await call('/api/auth/login',credentials)).status,403);
+        const after=await call('/api/auth/login',{...credentials,authenticator_code:otp(memberStep+1,enrollment.secret)});
+        assert.equal(after.status,200);
+        const teamCookie=after.headers.get('Set-Cookie').split(';')[0];
+        assert.deepEqual(await (await call('/api/team/access',undefined,teamCookie)).json(),{grants:'rw'});
+        const draft=await call('/api/team/pages',{name:'Draft',slug:'draft-check'},teamCookie);
+        assert.equal(draft.status,201);
+        const {id}=await draft.json();
+        const editor=await call('/builder/edit/'+id,undefined,teamCookie);
+        assert.equal(editor.status,200);
+        for (const path of ['/api/visitors/report','/api/admin/tenants/','/api/team','/api/project/live-layout/','/api/pages/'])
+            assert.ok([401,403].includes((await call(path,undefined,teamCookie)).status),path);
+        const listing=await (await call('/api/team',undefined,owner)).json();
+        const entry=listing.members.find(u=>u.email===member);
+        assert.equal((await call('/api/team/member',{id:entry.id,role:null},owner)).status,200);
+        assert.equal((await call('/api/team/access',undefined,teamCookie)).status,401);
+        assert.equal((await call('/api/auth/login',credentials)).status,401);
+        assert.equal(messages.length,0);
+        console.log('Built Worker disposable team activation, MFA, Builder, route denials, removal and zero mail passed');
         console.log('Built Worker fresh install: no-email enrollment gate and password plus authenticator unlock passed');
     }
 } finally { database.close(); }

@@ -1,3 +1,5 @@
+2026-12-29 · [Team access](../plans/team-onboarding.md) uses private activation links or separately shared codes for local installations. Owners manage membership. Enforce grants at request time, retain the existing Cloud contract and keep published app accounts separate.
+
 2026-12-29 · [Optional Google integration](../plans/google-analytics.md) adds provider reporting to native Visitors & Users analytics. Keep a shared event contract, consent before optional delivery, explicit source labels and separate operational measurements. Self-hosting stays independent of Google.
 
 2026-12-29 · [Module 12](../plans/frontagent-module-12.md) separates crawler documents from opt-in, permissioned external tools and delegation. No model invocation on ordinary crawls.

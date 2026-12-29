@@ -8,7 +8,7 @@
 
 One selection covers every analytics view and survives refresh. Partition before ranking, include the denominator and disclose incomplete detection. Explain same-site referrals and show their split. Never assign unclassified form receipts to a segment. Keep rule simulation independent of display filters and preserve ShapBot at 0%. Compare provider resource outcomes and elapsed time separately over a full day.
 
-Approved scope, 29 December 2026. Reuse /users and its authenticated application boundaries. Team is now a seventh tab beside Users. The old Settings link redirects here. App accounts and dashboard access remain separate. Cloud has invitation links. Self-hosted invitation acceptance remains open. Keep admin security and Connected Accounts under Settings and infrastructure operations under Infrastructure. Ship independently of npm or main. Review and consumer deployments are separate. Preserve the previous Worker for rollback.
+Approved scope, 29 December 2026. Reuse /users and its authenticated application boundaries. Team is now a seventh tab beside Users. The old Settings link redirects here. App accounts and dashboard access remain separate. Cloud has invitation links. See [self-hosted activation and roles](team-onboarding.md) for TM-0 through TM-3. Keep admin security and Connected Accounts under Settings and infrastructure operations under Infrastructure. Ship independently of npm or main. Review and consumer deployments are separate. Preserve the previous Worker for rollback.
 
 | Stage | Acceptance |
 | --- | --- |

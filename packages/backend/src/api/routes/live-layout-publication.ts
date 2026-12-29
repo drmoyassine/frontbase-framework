@@ -1,3 +1,4 @@
+import {teamGrants} from '../team-policy.js';
 import {stableStringify} from '@frontbase/compiler/manifest';
 import {z} from 'zod';
 import type {Hono} from 'hono';
@@ -26,7 +27,7 @@ const publish=z.object({hash,expected:z.object({hash,generation:z.number().int()
 export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,now:()=>string,host:LiveLayoutHost){
     app.use('/api/project/live-layout/*',async(c,next)=>{
         c.header('Cache-Control','no-store');
-        if(!consoleDataAdministrator(c.get('principal')))return c.json({detail:'Administrator access required'},403);
+        if(!consoleDataAdministrator(c.get('principal'))&&!teamGrants((c.get('principal').user as {role?:string})?.role).includes('p'))return c.json({detail:'Administrator access required'},403);
         await next();
     });
     app.get('/api/project/live-layout/',async c=>{
@@ -191,7 +192,7 @@ export function registerLiveLayoutPublicationRoutes(app:Hono<{Variables:ConsoleA
 export function registerSnapshotRetirement(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner){
     const roots=['/api/project/site-configuration/publication/','/api/project/translation-batches/homepage/'];
     for(const root of roots)app.use(root+'*',async(c,next)=>{
-        if(!consoleDataAdministrator(c.get('principal')))return next();
+        if(!consoleDataAdministrator(c.get('principal'))&&!teamGrants((c.get('principal').user as {role?:string})?.role).includes('p'))return next();
         const action=new URL(c.req.url).pathname.slice(root.length);
         if(['state/','history/','versions/'].includes(action)&&c.req.method==='GET')return next();
         if(root.includes('site-configuration')&&action==='read/'&&c.req.method==='POST')return next();

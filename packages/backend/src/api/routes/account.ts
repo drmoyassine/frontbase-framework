@@ -12,7 +12,7 @@ export interface AccountMail {
     verifyRecoveryAddress?(email: string, code: string): Promise<void>;
 }
 
-const adminRoles = new Set(['master_admin', 'owner', 'tenant_admin', 'admin']);
+import {isLocalAdmin} from './admin-mfa.js';
 const password = z.string().min(1).max(256);
 const changePassword = z.object({ currentPassword: password, newPassword: z.string().min(12).max(256) }).strict();
 const changeEmail = z.object({ currentPassword: password, newEmail: z.string().trim().email().max(254).transform(value => value.toLowerCase()) }).strict();
@@ -40,7 +40,7 @@ export function registerAccountRoutes(app: Hono<{ Variables: ConsoleAuthVars }>,
     app.use('/api/account/*', async (c,next) => {
         c.header('Cache-Control','no-store');
         const user = c.get('principal').user as { role?: string };
-        if (!user.role || !adminRoles.has(user.role)) return c.json({detail:'Administrator access required.'},403);
+        if (!user.role || !isLocalAdmin(user.role)) return c.json({detail:'Administrator access required.'},403);
         if (c.req.method !== 'GET' && (c.req.header('origin') !== new URL(c.req.url).origin
             || c.req.header('content-type')?.split(';')[0] !== 'application/json' || c.req.header('sec-fetch-site') === 'cross-site')) {
             return c.json({detail:'Submit this change from your account page.'},403);
@@ -52,7 +52,7 @@ export function registerAccountRoutes(app: Hono<{ Variables: ConsoleAuthVars }>,
         const user = principal as { id?: string; sub?: string };
         const id = user.id ?? user.sub;
         const row = id ? await users(tenant).findByIdForVerify(id) : null;
-        return row && adminRoles.has(row.role) ? row : null;
+        return row && isLocalAdmin(row.role) ? row : null;
     };
     app.get('/api/account/', async c => {
         const user = await account(c.get('principal').user,c.get('tenant'));

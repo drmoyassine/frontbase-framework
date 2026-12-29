@@ -13,3 +13,20 @@ Approved 29 December 2026. Keep published app identities and dashboard collabora
 | TM-6 | Broader independent adapter, recovery, audit and isolation qualification. Security checks for each preceding stage remain mandatory. |
 
 Roll out through the review branch and isolated consumer pin. Test serially. Record baseline and rollback. Use disposable accounts only. No real team invitations or external mail. Keep ShapBot at zero. Release and activation remain independent of main and npm.
+
+## Implementation and local evidence
+
+TM-0 found Cloud-only signup and acceptance in the API. The retired legacy console and master tenant provisioning routes are unsuitable for the internal self-hosted workspace. The existing Cloud invitation and project model remains separate. The earlier settings endpoint is outside this UI and does not deliver mail.
+
+In Visitors & Users → Team the workspace owner chooses Add member, the recipient email, a role and either a private link or a manual activation code. The second method displays a separate activation address and code. Deliver details privately to the intended person. Both expire after 24 hours. Anyone with the details and email can redeem them. Possession does not verify control of a mailbox. Revoke and replace if exposed. The recipient sets their password, signs in normally and completes required account setup. Use an authenticator when outbound mail is restricted. No stored temporary password, automatic email, Cloud tenant creation or change to installed owners.
+
+The owner can revoke a pending invitation or change and remove accounts created here. Administrator is a trusted role with broad dashboard access. Keep it for operators. Viewer sees a page directory. Contributor adds private drafts and uses the Builder. Editor also reviews and publishes existing live layouts. The limited UI requires an administrator to add a new page to a publication. Analyst sees an aggregate summary. Custom combines directory, draft, publication and aggregate grants with their dependencies. Limited roles do not receive workspace agent, account directory, private visit histories, infrastructure or offline workspace synchronization. Revocation invalidates online access. It cannot recall information already viewed or exported.
+
+The self-hosted API reuses users, session generations, MFA and tenant settings. A high-entropy activation secret leaves the server only on creation. The link carries it in a fragment, cleared on opening. Activation submits the secret in the request body and conditionally inserts the member against the same unexpired reservation. Deactivation and role changes invalidate old sessions. Keep the role guard installed across upgrades. Before rolling back to an older version without the guard, suspend access and remove managed members and outstanding invitations with owner approval or use a rollback build retaining these controls.
+
+Local evidence on the isolated source pin, 29 December 2026
+
+- Serial workspace check and build, targeted LocalTeam and MemberWorkspace tests (10), and backend local-team.mjs (137 responses plus assertions). Tests include concurrent redemption, isolated roles, editor publication on a synthetic site, expiration, revocation and session invalidation.
+- Built Worker admin-mfa-setup.mjs, local-team-d1.mjs and local-team-browser.mjs use disposable storage and accounts. Exercise MFA, private draft access, viewer activation at mobile width, aggregate permissions and removal. No external delivery. Test the signed-in consumer separately.
+- Existing Cloud team, administrator, authorization, tenant isolation, visitor traffic and response conformance checks passed. Existing contract coverage was 252/334 with one blocked fixture. Four fixture mutations were rejected. The new team operations have separate tests.
+- Production-specific content, hosted provider integrations and real employee access are outside these tests. No release claim for other adapters.

@@ -368,6 +368,7 @@ export {renderLiveLayoutPublication} from './api/live-layout-serving.js';
 export { inquiryTickets, purgeExpiredInquiries } from './api/inquiries.js';
 export {datasourceAccountConfigFor} from './api/providers/merge-account.js';
 
+export {teamAllows} from './api/team-policy.js';
 export {createAdminMfa,isLocalAdmin} from './api/routes/admin-mfa.js';
 export type { WorkspaceAI, WorkspaceAIInput } from './api/routes/workspace-models.js';
 
