@@ -1,0 +1,186 @@
+import React, {useState} from 'react';
+import {Activity, ArrowDown, ArrowUp, Bot, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {getApiBase} from '@/lib/edition';
+
+type Rule={name:string; bot:string; prefix:string; action:string; percent:number; retry:number; expires:string|null};
+type Goal={name:string; path:string};
+type Policy={days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
+type Version={revision:number;actor:string;at:string;policy:Policy};
+type Visit={id:string;account:string;page:string;device:string;channel:string;locale:string;at:string};
+type Report={
+  state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
+  requests:number;views:number;crawlers:number;errors:number;limited:number;partial:boolean;truncated:boolean;
+  counts:Record<string,[string,number][]>;visits:Visit[];funnel:(Goal&{reached:number;completed:number})[];
+  candidates:{bot:string;page:string;count:number}[];
+};
+const box='rounded-xl border bg-card p-4 space-y-4 min-w-0';
+const hint='text-sm text-muted-foreground';
+const input='mt-1 block h-9 w-full rounded-md border bg-background px-2 text-sm';
+const labels=['ShapBot','Bingbot','Googlebot','GPTBot','ClaudeBot','Other crawler','All crawlers'];
+const num=(n:number)=>n.toLocaleString();
+
+async function api(path:string,method='GET',body?:unknown){
+  const res=await fetch(getApiBase()+'/api/visitors/'+path,{method,cache:'no-store',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data)throw Error(res.status===403?'Administrator access required.':typeof data?.detail==='string'?data.detail:'Traffic data unavailable.');
+  return data;
+}
+
+function Breakdown({title,rows=[]}:{title:string;rows?:[string,number][]}){
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return <section className={box}><h3 className="font-semibold">{title}</h3>
+    {!rows.length&&<p className={hint}>No matching requests in this period.</p>}
+    <div className="space-y-3 max-h-80 overflow-y-auto">{rows.map(([name,count])=><div key={name}>
+      <div className="flex justify-between gap-3 pb-1 text-sm"><span className="truncate" title={name}>{name}</span>
+        <strong className="tabular-nums">{num(count)}</strong></div>
+      <div className="rounded bg-muted"><div className="rounded h-1.5 bg-primary" style={{width:100*count/max+'%'}} /></div>
+    </div>)}</div></section>;
+}
+
+function Visits({data,reload}:{data:Report;reload:()=>void}){
+  const [search,filter]=useState(''),[segment,select]=useState('All'),[open,expand]=useState('');
+  const [error,setError]=useState('');
+  const grouped=new Map<string,Visit[]>();
+  for(const v of data.visits){const group=grouped.get(v.id)??[];group.push(v);grouped.set(v.id,group)}
+  const shown=[...grouped].filter(([id,events])=>{
+    const match=segment==='All'||(segment==='Returning'?sessions(events)>1:segment==='Linked'?events.some(e=>e.account):events.some(e=>e.device===segment));
+    return match&&[id,...events.flatMap(v=>[v.page,v.account,v.channel,v.locale])].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+  });
+  return <section className={box}><h3 className="font-semibold">Visitor activity</h3>
+    <p className={hint}>{data.enabled&&data.state.policy.visits?'Only consented visits are logged.':'Visit logging is off. Enable cookies and visit history in Privacy & Tracking to collect future visits.'} Identifiers represent a browser or a verified account. Sessions end after 30 minutes of inactivity.</p>
+    <div className="flex flex-wrap items-center gap-3"><input aria-label="Search visits" placeholder="Search visitor, account, page or source" className={input+' flex-1 min-w-48'} value={search} onChange={e=>filter(e.target.value)}/>
+      <select aria-label="Audience segment" className={input+' w-auto'} value={segment} onChange={e=>select(e.target.value)}>
+        {['All','Linked','Returning','Mobile','Tablet','Desktop / other'].map(s=><option key={s}>{s}</option>)}</select></div>
+    <p role="status">{num(shown.length)} browsers · {num(shown.reduce((n,[,events])=>n+sessions(events),0))} sessions</p>
+    {error&&<p role="alert">{error}</p>}
+    {shown.map(([id,events])=><div key={id} className="border-t pt-3 space-y-3">
+      <button className="flex flex-wrap justify-between gap-2 w-full text-sm" aria-expanded={id===open} onClick={()=>expand(open===id?'':id)}>
+        <strong>Visitor {id.slice(0,10)}</strong><span>{events[0].device}</span><span>{num(events.length)} views</span><span>{new Date(events[0].at).toLocaleString()}</span></button>
+      {id===open&&<><div className="max-h-72 overflow-auto">{events.map((v,i)=><div className="text-sm py-1 break-all" key={i}>
+        {new Date(v.at).toLocaleString()} · {v.page} · {v.channel} · {v.locale} {v.account&&'· Account '+v.account}</div>)}</div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>{
+          const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(events,null,2)],{type:'application/json'}));
+          a.download='visits-'+id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        }}><Download className="size-4 mr-2"/>Export visible events</Button>
+        <Button variant="outline" onClick={async()=>{
+          if(!window.confirm('Permanently erase all retained visits for this browser across all dates? Anonymous counts remain.'))return;
+          try{await api('visits/'+id,'DELETE');reload()}catch(e){setError(String(e))}
+        }}>Erase history</Button></div></>}
+    </div>)}</section>;
+}
+function sessions(events:Visit[]){
+  return events.filter((v,i)=>!i||Date.parse(events[i-1].at)-Date.parse(v.at)>=1800000).length;
+}
+
+const groups:Record<string,[string,string][]>={
+  Overview:[['date','Daily requests'],['page','Pages and templates'],['status','HTTP responses'],['latency','Render time']],
+  Audience:[['device','Device class'],['locale','Page language'],['country','Country · host supplied']],
+  Acquisition:[['channel','Referrer category']],
+  Behavior:[['page','Pages and templates'],['slow','Renders of one second or longer']],
+  Crawlers:[['bot','User-agent claims'],['failures','Errors by agent and status']],
+  Conversions:[]
+};
+
+export function Traffic({tab}:{tab:string}){
+  const [data,set]=useState<Report>(),[draft,change]=useState<Policy>(),[days,range]=useState(7),[version,refresh]=useState(0);
+  const [view,choose]=useState('Overview'),[message,say]=useState(''),[error,fail]=useState(''),[busy,saving]=useState(false);
+  const reload=()=>refresh(n=>n+1);
+  React.useEffect(()=>{
+    let current=true;
+    set(undefined);change(undefined);fail('');
+    api('report?days='+days).then((d:Report)=>{if(current){set(d);change(d.state.policy)}}).catch(e=>{if(current)fail(String(e))});
+    return ()=>{current=false};
+  },[days,version]);
+  if(!data||!draft)return <div className={box}>{error?<><div role="alert">{error}</div><Button onClick={reload}>Retry</Button></>:'Loading traffic…'}</div>;
+  const p=draft;
+  const dirty=JSON.stringify(data.state.policy)!==JSON.stringify(p);
+  const update=(patch:Partial<Policy>)=>{change({...p,...patch});say('');fail('')};
+  const setRule=(i:number,patch:Partial<Rule>)=>update({rules:p.rules.map((r,k)=>k===i?{...r,...patch}:r)});
+  const save=async()=>{
+    if(!dirty||busy)return;
+    if(p.days<data.state.policy.days&&!confirm('Shortening retention permanently erases older traffic data. Continue?'))return;
+    if(JSON.stringify(p.rules)!==JSON.stringify(data.state.policy.rules)&&p.rules.some(r=>r.action==='block'||r.action==='throttle'&&r.percent>0)
+      &&!confirm('Apply the listed rules to public crawler requests now?'))return;
+    saving(true);
+    try{await api('policy','PUT',{revision:data.state.revision,policy:p});say('Changes saved');reload()}
+    catch(e){fail(String(e))}finally{saving(false)}
+  };
+  const controls=<div className="flex flex-wrap items-center gap-3">
+    <Button disabled={!dirty||busy} onClick={save}>{busy?'Saving…':'Save changes'}</Button>
+    {dirty&&<Button variant="outline" onClick={()=>change(data.state.policy)}>Discard</Button>}
+    {error&&<span role="alert">{error}</span>}<span role="status">{message}</span></div>;
+  if(tab==='privacy')return <section className={box}>
+    <h3 className="font-semibold">First-party analytics</h3>
+    <p className={hint}>Anonymous layout counts run without cookies. Visit history also needs cookie tracking enabled and saved above. Visitors must opt in on HTTPS. Global Privacy Control and Do Not Track prevent individual logging.</p>
+    <label className="block">Retention in days (1–30)<input className={input+' max-w-28'} type="number" value={p.days} min={1} max={30} onChange={e=>update({days:+e.target.value})}/></label>
+    <label className="block"><input type="checkbox" checked={p.visits} disabled={!data.enabled&&!p.visits} onChange={e=>update({visits:e.target.checked,link:p.link&&e.target.checked})}/> Offer opt-in visit history</label>
+    <label className="block"><input type="checkbox" disabled={!p.visits} checked={p.link} onChange={e=>update({link:e.target.checked})}/> Link verified sign-ins using a masked account identifier</label>
+    {controls}</section>;
+  const period=<div className="flex items-center flex-wrap gap-3"><span className={hint}>{data.from} – {data.through} UTC · {data.state.policy.days} days retained</span>
+    <select className={input+' w-auto ml-auto'} disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
+      <option value={1}>Today</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>
+    <Button variant="outline" disabled={dirty} onClick={reload}><RefreshCw className="mr-2 size-4"/>Refresh</Button>
+    {(data.partial||data.truncated)&&<p className="w-full text-amber-600">Partial report. Showing up to 5,000 count groups and 1,000 recent consented views. Choose a shorter range.</p>}</div>;
+  if(tab==='visitors')return <>{period}<Visits data={data} reload={reload}/></>;
+  if(tab==='access-rule')return <div className={box}><h3 className="font-semibold">Crawler traffic rules</h3>
+    <p className={hint}>First match wins. Only anonymous public HTML reads without cookies, credentials, form submissions or query parameters qualify. Crawlers can spoof their names. Rules run inside the host after rendering and still consume CPU. Provider challenges are unavailable.</p>
+    {!data.bots&&<p role="alert">Bot detection is off. Crawler rules will have no effect.</p>}
+    {period}
+    {p.rules.map((r,i)=>{
+      const eligible=data.candidates.reduce((n,c)=>p.rules.findIndex(rule=>
+        (!rule.expires||Date.parse(rule.expires)>Date.now())&&(rule.bot===c.bot||rule.bot==='All crawlers')&&c.page.startsWith(rule.prefix))===i?n+c.count:n,0);
+      const blocked=Math.round(eligible*(r.action==='block'?1:r.action==='throttle'?r.percent/100:0));
+      return <fieldset key={i} className="border rounded-lg p-3 space-y-3">
+        <legend className="px-2 font-medium">{i+1} · {r.name}</legend>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+          <label>Name<input className={input} maxLength={60} value={r.name} onChange={e=>setRule(i,{name:e.target.value})}/></label>
+          <label>Agent<select className={input} value={r.bot} onChange={e=>setRule(i,{bot:e.target.value})}>{labels.map(l=><option key={l}>{l}</option>)}</select></label>
+          <label>Page or template prefix<input className={input} placeholder="/" value={r.prefix} onChange={e=>setRule(i,{prefix:e.target.value})}/></label>
+          <label>Action<select className={input} value={r.action} onChange={e=>setRule(i,{action:e.target.value})}>
+            <option value="monitor">Monitor</option><option value="allow">Allow</option><option value="throttle">Throttle</option><option value="block">Block</option></select></label>
+          {r.action==='throttle'&&<><label>Throttle % (0–99)<input className={input} type="number" value={r.percent} onChange={e=>setRule(i,{percent:+e.target.value})}/></label>
+            <label>Retry after (seconds)<input className={input} type="number" value={r.retry} onChange={e=>setRule(i,{retry:+e.target.value})}/></label></>}
+          <label>Expires (UTC, optional)<input className={input} type="datetime-local" value={r.expires?.slice(0,16)??''} onChange={e=>setRule(i,{expires:e.target.value?e.target.value+':00.000Z':null})}/></label>
+        </div>
+        <div className="flex items-center flex-wrap gap-2"><p className={hint+' mr-auto'}>{r.expires&&Date.parse(r.expires)<=Date.now()?'Expired':num(eligible)+' matching requests · about '+num(blocked)+' affected'}</p>
+        {[-1,1].map(dir=><Button size="icon" variant="outline" key={dir} aria-label={dir<0?'Move rule up':'Move rule down'} disabled={!p.rules[i+dir]} onClick={()=>{
+          const rules=[...p.rules];rules.splice(i,1);rules.splice(i+dir,0,r);update({rules});
+        }}>{dir<0?<ArrowUp size={16}/>:<ArrowDown size={16}/>}</Button>)}
+        <Button variant="outline" size="icon" aria-label="Remove rule" onClick={()=>update({rules:p.rules.filter((_,k)=>k!==i)})}><Trash2 size={16}/></Button></div>
+      </fieldset>;
+    })}
+    <Button variant="outline" disabled={p.rules.length>=12} onClick={()=>update({rules:[...p.rules,{name:'New rule',bot:'Other crawler',prefix:'/',action:'monitor',percent:0,retry:120,expires:null}]})}><Plus size={16}/> Add rule</Button>
+    {controls}
+    <details><summary>Rule history · Revision {data.state.revision}</summary>
+      {[data.state,...data.state.history].map(v=><div className="py-2 text-sm space-y-2 border-t" key={v.revision}>
+        <p className="break-all">{v.revision?'Revision '+v.revision+' · '+v.at+' · '+v.actor:'Factory defaults'}</p>
+        <p>{v.policy.rules.map(r=>r.name+' · '+r.action+(r.action==='throttle'?' '+r.percent+'%':'')).join(', ')||'No rules'}</p>
+        <Button variant="outline" size="sm" onClick={()=>update({rules:v.policy.rules})}>Restore rules for review</Button>
+      </div>)}</details></div>;
+  return <>
+    {period}
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([
+      ['Requests',data.requests,Globe2],['Page responses',data.views,Eye],['Crawler requests',data.crawlers,Bot],['Server errors',data.errors,Activity]
+    ] as const).map(([title,value,Icon])=><div key={title} className="rounded-xl border bg-card p-4">
+      <div className="flex justify-between gap-2 text-sm text-muted-foreground">{title}<Icon className="size-4 shrink-0"/></div>
+      <p className="mt-2 text-2xl font-semibold tabular-nums">{num(value)}</p></div>)}</div>
+    <p className={hint}>Published layout requests, including crawlers. Page responses count HTTP 200. Dynamic records share template labels. Render time measures elapsed time. Provider CPU and static asset requests are separate.</p>
+    <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><Button key={s} variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button>)}</div>
+    {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(data.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
+    {view==='Audience'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
+    <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?data.counts.date?.slice().sort():data.counts[key]}/>)}</div>
+    {view==='Conversions'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
+    {view==='Conversions'&&<section className={box}><h3 className="font-semibold">Page funnel</h3>
+      <p className={hint}>Use the page or template labels shown in Behavior, including trailing slashes. A completion counts a consented browser reaching these steps in order within the period. Page visits alone cannot verify sales or form delivery.</p>
+      {data.funnel.map((g,i)=><p key={i}>{i+1}. {g.name} · {g.reached} views · {g.completed} completed this step</p>)}
+      {p.goals.map((g,i)=><div key={i} className="flex flex-wrap items-end gap-2">
+        <label className="flex-1">Step {i+1}<input className={input} value={g.name} onChange={e=>update({goals:p.goals.map((v,k)=>i===k?{...v,name:e.target.value}:v)})}/></label>
+        <label className="flex-1">Page<input className={input} placeholder="/thank-you/" value={g.path} onChange={e=>update({goals:p.goals.map((v,k)=>i===k?{...v,path:e.target.value}:v)})}/></label>
+        <Button variant="outline" aria-label="Remove step" onClick={()=>update({goals:p.goals.filter((_,k)=>k!==i)})}><Trash2 size={16}/></Button>
+      </div>)}
+      <Button variant="outline" disabled={p.goals.length>=8} onClick={()=>update({goals:[...p.goals,{name:'New step',path:'/'}]})}>Add step</Button>
+      {controls}</section>}
+  </>;
+}

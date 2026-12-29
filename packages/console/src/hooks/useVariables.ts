@@ -95,7 +95,7 @@ export function getDefaultVariables(): VariablesResponse {
             { path: 'visitor.timezone', type: 'string', source: 'visitor', description: 'Timezone offset' },
             { path: 'visitor.device', type: 'string', source: 'visitor', description: 'Device type (mobile/tablet/desktop)' },
 
-            // Visitor (Configurable - Controlled by Settings > Privacy & Tracking)
+            // Visitor (Configurable - Controlled by Visitors & Users > Privacy & Tracking)
             { path: 'visitor.ip', type: 'string', source: 'visitor', description: 'IP address' },
             { path: 'visitor.browser', type: 'string', source: 'visitor', description: 'Browser name' },
             { path: 'visitor.os', type: 'string', source: 'visitor', description: 'Operating system' },

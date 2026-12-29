@@ -19,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Users } from 'lucide-react';
 import { LanguagesSettings } from './settings/shared/LanguagesSettings';
-import { PrivacySettingsForm } from './settings/shared/PrivacySettingsForm';
+
 import { SiteSettingsForm } from './settings/shared/SiteSettingsForm';
 import { BookingSiteAppearance } from './settings/shared/BookingSiteAppearance';
 import { AdminInviteForm } from './settings/shared/AdminInviteForm';
@@ -32,8 +32,8 @@ import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security']
-  : ['general', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
+  ? ['general', 'workspace', 'plan', 'team', 'edge-keys', 'frontbase-id', 'accounts', 'security']
+  : ['general', 'team', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
@@ -49,6 +49,7 @@ export const SettingsPanel: React.FC = () => {
   };
 
   if (rawTab === 'translations') { const next = new URLSearchParams(searchParams); next.set('tab','general'); next.set('section','translations'); return <Navigate replace to={'/settings?'+next.toString()} />; }
+  if (rawTab === 'privacy') return <Navigate replace to={'/users?'+searchParams.toString()} />;
   if (rawTab === 'template') return <Navigate replace to="/data-studio/saved-views" />;
   if (rawTab === 'keys' || rawTab === 'frontagent') {
     const next = new URLSearchParams(searchParams);
@@ -73,7 +74,6 @@ export const SettingsPanel: React.FC = () => {
           {CLOUD && !master && <TabsTrigger value="workspace">Workspace & Projects</TabsTrigger>}
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
           <TabsTrigger value="team">Team</TabsTrigger>
-          <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
           <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
@@ -116,11 +116,6 @@ export const SettingsPanel: React.FC = () => {
               </CardContent>
             </Card>
           )}
-        </TabsContent>
-
-        {/* Privacy & Tracking Tab */}
-        <TabsContent value="privacy" className="space-y-6 mt-6">
-          <PrivacySettingsForm withCard />
         </TabsContent>
 
         <TabsContent value="edge-keys" className="space-y-6 mt-6">
