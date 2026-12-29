@@ -401,14 +401,15 @@ export type ReviewStatus = {
 };
 export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
   {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
-   resume?:true;
+   resume?:true; transfer?:true;
    targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[];
    /** One eligible field label per reviewer. Each reviewer is asked for its
     * field, and every reply must match that field exactly or none is stored. */
    fields?:string[]};
 
 export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
-  if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;
+  if(!loop || !targets.length || targets.length>4 || targets.some(t=>t.source==='browser-cpu-wasm') ||
+    new Set(targets.map(t=>JSON.stringify([t.source,t.model]))).size!==targets.length)return false;
   if(mode==='handoff')return targets.length===1 && workspaceHandoffAllowed(loop,targets[0]!.source,targets[0]!.model);
   const chain=loop.recoveryModels;
   return mode==='recovery' && !!chain && chain.length===targets.length &&

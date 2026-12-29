@@ -9,7 +9,7 @@ import type { LoopSettings,WorkspaceReviewer,WorkspaceDestination,WorkspaceRun,W
 
 import {ScheduleForm,ScheduleStatus,ReviewFieldCheck,useReviewSchedule,type ScheduleOffer} from './WorkspaceReviewSchedule';
 
-type Props = {offer?:ScheduleOffer;allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[],fields?:string[])=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
+type Props = {offer?:ScheduleOffer;allowPair:boolean; ready:boolean; background?:(target:WorkspaceDestination,text:string,reviewers?:WorkspaceReviewer[],fields?:string[],transfer?:true)=>void; fallbackModels?:LoopSettings['fallbackModels']; text:string; sources:WorkspaceSource[]; scope:string };
 const runFieldNote='Each reviewer sees all the text and its own question below, in the background run only. An exact copy of the assigned line is accepted without its label, with the spacing it was written. Any other mismatch, including case, discards every reply.';
 
 /** No automatic handoff on a failed turn. Expose the exact payload before opening the stream. */
@@ -36,6 +36,7 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,a
     const other=allowPair?reviewers.find(r=>r.id===secondId && r.id!==reviewerId):undefined;
     const reviewer=selected?.hosted ? reviewers.find(r=>r.id===reviewerId) : undefined;
     const [checked,verify]=useState(false);
+    const [transfer,setTransfer]=useState(false);
     const [selection,choose]=useState<Record<string,string>>({});
     // One assigned field label per reviewer, or none. Labels come only from the
     // user's own `Label: value` lines; the server compares each reply with them.
@@ -112,10 +113,14 @@ export function WorkspaceHandoff({text,sources,scope,fallbackModels,background,a
             {!secondId && !checked && <Button type="button" size="sm" disabled={!message.trim()||!selected||!target||!!reviewerId&&!reviewer} onClick={()=>void send()}>Send text</Button>}
             {background && <>
                 <p>{storageNote}</p>
+                {!reviewer && <label className="flex gap-2 items-start">
+                    <input type="checkbox" checked={transfer} onChange={event=>setTransfer(event.target.checked)}/>
+                    Let the destination take over this reply. Otherwise I keep control and request one result.
+                </label>}
                 <Button type="button" size="sm" variant="outline" disabled={!canStart||!message.trim()||!selected||!target||!!reviewerId&&!reviewer||!!secondId&&!other||(checked&&!check)}
                     onClick={()=>selected && background({source:selected.id,model:target},message,reviewer?
-                        (other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision})):undefined,check?labels:undefined)}>
-                    {other?'Compare in background':reviewer?'Ask reviewer in background':'Run in background'}
+                        (other?[reviewer,other]:[reviewer]).map(({id,revision})=>({id,revision})):undefined,check?labels:undefined,!reviewer && transfer?true:undefined)}>
+                    {other?'Compare in background':reviewer?'Ask reviewer in background':transfer?'Hand off reply':'Run in background'}
                 </Button>
             </>}
             {offer && canStart && reviewer && selected?.schedules && target && (!secondId||other) &&
@@ -186,9 +191,9 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         const timer=setTimeout(()=>void request({hybrid:'status'}),1800);
         return ()=>clearTimeout(timer);
     },[snapshot,pending,error,running]);
-    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[],fields?:string[]){
+    function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[],fields?:string[],transfer?:true){
         if(!tag || !ready || !text.trim() || !snapshot)return;
-        const body={hybrid:'start' as const,mode,targets,text,tag,reviewers,fields,after:snapshot.after,id:crypto.randomUUID()};
+        const body={hybrid:'start' as const,mode,targets,text,tag,reviewers,fields,after:snapshot.after,id:crypto.randomUUID(),...(transfer && {transfer})};
         approved.current=body;
         void request(body);
     }
@@ -238,7 +243,7 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         {message && loop.handoff==='ask' && <WorkspaceHandoff key={message.id} scope={scope} sources={sources}
             offer={enabled&&stored?{control,maxOutput:Math.min(1024,maxOutputTokens??1024)}:undefined}
             allowPair={workspaceReviewLimit(loop,maxOutputTokens)>1} text={message.text} fallbackModels={loop.fallbackModels} ready={ready}
-            background={stored?(target,text,reviewers,fields)=>start('handoff',[target],text,reviewers,fields):undefined}/>}
+            background={stored?(target,text,reviewers,fields,transfer)=>start('handoff',[target],text,reviewers,fields,transfer):undefined}/>}
     </div>;
 }
 const storageNote='The latest background reply is saved on this server until cleared or replaced. Reopen chat to check it.';

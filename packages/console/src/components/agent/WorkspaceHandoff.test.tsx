@@ -14,6 +14,7 @@ const targets=[{source:'account:1',model:'alpha'},{source:'binding:local-edge',m
 const props={scope:'first',tag:'a'.repeat(64),loop:{recoveryModels:targets},sources:[],temporary:false,
     message:{id:'m1',text:'Keep private',failed:true}};
 afterEach(()=>{cleanup();send.mockReset();vi.restoreAllMocks()});
+
 it('resumes only after a second click with the exact same approved message and ID',async()=>{
     const sent:WorkspaceRunCommand[]=[];
     send.mockImplementation(async(_path,options)=>{
@@ -38,6 +39,19 @@ it('resumes only after a second click with the exact same approved message and I
     if(sent[1].hybrid==='start')expect(sent[2]).toEqual({...sent[1],after:sent[1].id,resume:true});
 });
 
+it('requires an explicit choice for transferring a reply',async()=>{
+    vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json([]));
+    send.mockResolvedValue({after:null,run:null});
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,name:'Docker'}];
+    render(<WorkspaceTransfers {...props} sources={sources} loop={{handoff:'ask'}}/>);
+    fireEvent.click(screen.getByText('Ask a hosted model'));
+    fireEvent.change(screen.getByLabelText('Hosted destination'),{target:{value:'binding:local-edge'}});
+    await waitFor(()=>expect(screen.getByText('Run in background')).toBeEnabled());
+    fireEvent.click(screen.getByLabelText(/Let the destination/));
+    fireEvent.click(screen.getByText('Hand off reply'));
+    await waitFor(()=>expect(send).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(send.mock.calls[1][1].body)).toMatchObject({transfer:true,targets:[targets[1]]});
+});
 
 it('only sends the reviewed replacement on explicit fallback, then retrieves the same result on remount',async()=>{
     const calls:WorkspaceRunCommand[]=[];

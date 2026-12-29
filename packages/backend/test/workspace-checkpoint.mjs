@@ -1,7 +1,7 @@
 // Exercise the dispatch boundary without provider traffic or wall-clock sleeps.
 import assert from 'node:assert/strict';
 import {workspaceRun} from '../dist/api/routes/workspace-run.js';
-import {advanceCheckpoint} from '../../agent/dist/control-plane/index.js';
+import {advanceCheckpoint,workspaceTransferAllowed} from '../../agent/dist/control-plane/index.js';
 
 const docker={source:'binding:local-edge',model:'qwen3.5-0.8b'};
 const other={source:'binding:local-edge',model:'unavailable'};
@@ -34,7 +34,7 @@ function fixture(){
     return {run,status,finish,ctx,start,again,calls,db,grant,expire:()=>clock+=31000};
 }
 // A restarted client must present the same goal and approval, with no side effect claimed.
-for(const mutation of ['text','target','grant','revision','expired','cancel','valid']){
+for(const mutation of ['text','target','ownership','grant','revision','expired','cancel','valid']){
     const f=fixture(),send=f.ctx.dispatch;
     f.ctx.dispatch=async()=>{throw Error('lost before claim');};
     assert.equal((await f.run(f.start)).status,200);
@@ -43,6 +43,7 @@ for(const mutation of ['text','target','grant','revision','expired','cancel','va
     assert(!raw.includes('Rose') && !raw.includes('Blue'));
     f.ctx.dispatch=send;
     if(mutation==='text')f.again.text+='!';
+    if(mutation==='ownership')f.again.transfer=true;
     if(mutation==='target')f.again.targets=[other];
     if(mutation==='grant')f.grant.tag='b'.repeat(64);
     if(mutation==='revision')f.grant.revision++;
@@ -79,9 +80,9 @@ for(const mode of ['crash','cancel','revoke','expired','success']){
         await a.beforeSend();
         f.calls.push(msg);
         const run=await f.status();
-        assert.equal(run.checkpoint.control,'caller');
+        assert.equal(run.checkpoint.control,'destination');
         assert.deepEqual(run.checkpoint.pending,[1]);
-        assert.throws(()=>advanceCheckpoint({...run.checkpoint,control:'destination'},1,'answered'));
+        assert.throws(()=>advanceCheckpoint({...run.checkpoint,control:'caller'},1,'answered'));
         assert.throws(()=>advanceCheckpoint(run.checkpoint,1,'claimed'));
         assert.throws(()=>advanceCheckpoint(run.checkpoint,2,'claimed'));
         assert.equal(run.checkpoint.receipts[0].status,'claimed');
@@ -92,10 +93,53 @@ for(const mode of ['crash','cancel','revoke','expired','success']){
         if(mode==='expired')f.expire();
         return reply('ok');
     };
-    await f.run(f.start);
+    await f.run({...f.start,transfer:true});
     const done=await f.finish();
     assert.equal(done?.reply,mode==='success'?'ok':undefined);
-    assert(!(await f.run(f.again)).ok);
+    assert(!(await f.run({...f.again,transfer:true})).ok);
     assert.equal(f.calls.length,1);
 }
-console.log('13 checkpoint scenarios passed. No duplicate dispatch.');
+assert(!workspaceTransferAllowed({recoveryModels:[docker,docker]},'recovery',[docker,docker]));
+for(const n of [1,2])for(const stop of [false,true]){
+    const f=fixture();
+    const assigned=reviewers.slice(0,n).map(({id,revision})=>({id,revision}));
+    const cmd={...f.start,reviewers:assigned,fields:['Left','Right'].slice(0,n)};
+    assert(!(await f.run({...cmd,transfer:true})).ok);
+    assert(!(await f.run({...cmd,reviewers:[assigned[0],assigned[0]]})).ok);
+    assert(!(await f.run({...cmd,secrets:['never'],depth:2})).ok);
+    let busy=false;
+    f.ctx.dispatch=async(dest,message,attempt)=>{
+        assert.equal(busy,false);busy=true;
+        await attempt.beforeSend();
+        assert.equal(attempt.review.maxOutputTokens,64/n);
+        f.calls.push(message);
+        busy=false;
+        if(stop && f.calls.length===n)throw Error('partial failure');
+        return reply(f.calls.length===1?'Rose':'Blue');
+    };
+    assert((await f.run(cmd)).ok);
+    const result=await f.finish();
+    assert.equal(result.checkpoint.goal,n===1?'consult':'collaborate');
+    assert.equal(result.checkpoint.control,'caller');
+    assert.equal(result.checkpoint.receipts.length,n);
+    assert.deepEqual(result.checkpoint.pending,stop?[n]:[]);
+    assert.deepEqual(result.checkpoint.receipts.map(r=>r.evidence),n===1?[1]:[1,2]);
+    assert.equal(result.state,stop?'interrupted':'completed');
+    assert.equal(result.reviews.some(r=>r.reply),!stop);
+    assert(!result.resumable);
+}
+{
+    const f=fixture();
+    f.ctx.dispatch=async(dest,message,a)=>{
+        await a.beforeSend();
+        f.calls.push(dest);
+        if(f.calls.length===1){a.refused();return new Response(null,{status:429});}
+        return reply('accepted');
+    };
+    await f.run({...f.start,mode:'recovery',targets:[other,docker]});
+    const result=await f.finish();
+    assert.equal(result.checkpoint.goal,'escalate');
+    assert.deepEqual(result.checkpoint.receipts.map(r=>r.status),['declined','answered']);
+    assert.equal(result.reply,'accepted');
+}
+console.log('19 checkpoint scenarios passed. No duplicate dispatch or partial result.');

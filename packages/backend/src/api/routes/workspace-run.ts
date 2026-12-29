@@ -12,7 +12,7 @@ const pair=z.object({source:z.string().min(1).max(400),model:z.string().min(1).m
 const command=z.union([
     z.object({hybrid:z.literal('status')}).strict(),
     z.object({hybrid:z.enum(['cancel','clear']),id}).strict(),
-    z.object({hybrid:z.literal('start'),id,resume:z.literal(true).optional(),after:id.nullable(),mode:z.enum(['handoff','recovery']),
+    z.object({hybrid:z.literal('start'),id,resume:z.literal(true).optional(),transfer:z.literal(true).optional(),after:id.nullable(),mode:z.enum(['handoff','recovery']),
         reviewers:z.array(z.object({id,revision:z.number().int().positive()}).strict()).min(1).max(2).optional(),
         // One assigned field label per reviewer, checked with the scheduled
         // review's rule. It never selects a field on the model's behalf.
@@ -115,6 +115,7 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
     }
     const {tag,mode,targets,text}=cmd;
     if(auth.tag!==tag||!workspaceTransferAllowed(auth.loop,mode,targets))return unavailable(403);
+    if(cmd.transfer && (cmd.reviewers || mode!=='handoff'))return unavailable(400);
     if(cmd.resume){
         if(!prior || !owned || !canContinue(prior,clock()) || cmd.id!==prior.id || cmd.after!==prior.id)
             return unavailable();
@@ -137,7 +138,7 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
     const duration=Math.min(auth.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS);
     const revision=auth.revision??0;
     const goal=reviews ? reviews.length===1?'consult':'collaborate'
-        : mode==='recovery'?'escalate':'offload';
+        : mode==='recovery'?'escalate':cmd.transfer?'handoff':'offload';
     const evidence=fields?.map(label=>reviewFields(text).findIndex(row=>row.label===label)+1);
     const binding=await approvalBinding([cmd.id,tag,revision,goal,targets,cmd.reviewers,fields,text,auth.maxOutputTokens]);
     if(cmd.resume && (binding!==prior!.binding || revision!==prior!.checkpoint?.revision))return unavailable(403);
