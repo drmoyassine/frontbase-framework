@@ -1,6 +1,7 @@
 import React from 'react';
 import {fireEvent,render,screen,waitFor,cleanup} from '@testing-library/react';
 import {it,expect,vi,afterEach} from 'vitest';
+import {TooltipProvider} from '@/components/ui/tooltip';
 import {Traffic} from './Traffic';
 const policy={visits:false,link:false,days:7,goals:[],rules:[{bot:'ShapBot',name:'ShapBot',prefix:'/',action:'monitor',percent:0,retry:120,expires:null}]};
 const report={from:'2026-12-22',through:'2026-12-28',requests:32,views:28,crawlers:16,errors:0,limited:0,
@@ -8,7 +9,7 @@ const report={from:'2026-12-22',through:'2026-12-28',requests:32,views:28,crawle
   candidates:[{bot:'ShapBot',page:'/',count:16}],bots:true,enabled:false,funnel:[]};
 function mount(tab:string,data=report){
     const fn=vi.fn().mockImplementation(async()=>new Response(JSON.stringify(data)));
-    vi.stubGlobal('fetch',fn);render(<Traffic tab={tab}/>);return fn;
+    vi.stubGlobal('fetch',fn);render(<TooltipProvider><Traffic tab={tab}/></TooltipProvider>);return fn;
 }
 afterEach(()=>{sessionStorage.clear();cleanup();vi.unstubAllGlobals()});
 it('shows requests without a user provider and separates receipt counts from page goals',async()=>{
@@ -64,4 +65,16 @@ it('filters all six analytics views from one snapshot and preserves scope on ref
     expect(fn).toHaveBeenCalledTimes(1);
     press('Refresh');await screen.findByText('ShapBot page');
     press('All traffic');press('Conversions');expect(screen.getByText('accepted')).toBeTruthy();
+});
+
+it('shows metric help on focus and tap without changing the selected report',async()=>{
+    mount('analytics');
+    const metric=await screen.findByRole('button',{name:'Requests 32'});
+    fireEvent.focus(metric);
+    expect((await screen.findByRole('tooltip')).textContent).toMatch(/Repeat requests/);
+    fireEvent.keyDown(document,{key:'Escape'});
+    await waitFor(()=>expect(screen.queryByRole('tooltip')).toBeNull());
+    fireEvent.click(screen.getByRole('button',{name:'Daily requests'}));
+    expect((await screen.findByRole('tooltip')).textContent).toMatch(/UTC date/);
+    expect(screen.getByRole('button',{name:'Overview'}).getAttribute('aria-pressed')).toBe('true');
 });

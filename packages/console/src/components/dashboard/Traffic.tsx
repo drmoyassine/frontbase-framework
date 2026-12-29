@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Activity, ArrowDown, ArrowUp, AlertCircle, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
+import {ControlHint, HelpLabel} from '@/components/ui/context-help';
 import {Button} from '@/components/ui/button';
 import {getApiBase} from '@/lib/edition';
 
@@ -39,12 +40,42 @@ async function api(path:string,method='GET',body?:unknown){
   return data;
 }
 
+const help:Record<string,string>={
+  'All traffic':'Every recorded layout request, including repeat visits and detected crawlers. The percentages use this total.',
+  'Exclude bots':'Hide detected crawlers throughout Analytics. Other automation can still appear. This changes the report only.',
+  'Bots only':'Show requests that identify as crawlers. Names can be imitated. This filter never changes access rules.',
+  Requests:'Each request to render a published page counts once. Repeat requests count again. Static assets and API calls are excluded.',
+  'Page responses':'Requests that returned a page with HTTP 200. A successful response does not confirm that someone read the page.',
+  'Client errors (4xx)':'Requests the site could not fulfill, such as a missing page (404), a refused request (403) or a rate limit (429).',
+  'Server errors':'HTTP 500–599 responses recorded by the page renderer. Failures before rendering may appear only in provider reports.',
+  Overview:'Compare daily volume, requested pages, response codes and time spent preparing pages.',
+  Audience:'See device, language and country for requests in this selection. A single visitor can make many requests.',
+  Acquisition:'See which sites referred requests. A crawler following another link on this site can count as same-site navigation.',
+  Behavior:'Compare the most requested pages with the pages that took at least a second to render.',
+  Crawlers:'Inspect reported agent names and errors. Use Access & Rules to preview traffic controls.',
+  Conversions:'Compare consented navigation steps and retained form outcomes. Only All traffic shows receipts without a bot label.',
+  'Daily requests':'Requests grouped by UTC date. Today is a partial day. Each bar is relative to the busiest day shown.',
+  'Pages and templates':'Dynamic records share a template. For example, /program/ includes all program detail pages. Missing means a 404 without a matched page. Other covers remaining unmatched responses.',
+  'HTTP responses':'Status codes returned by the renderer. 200 means success, 4xx indicates a rejected or missing request and 5xx indicates a server error.',
+  'Render time':'Elapsed time from loading traffic settings through page preparation, including database waits. It excludes browser download and display time.',
+  'Device class':'Estimated from the user agent. Desktops and requests with unknown device types share a category.',
+  'Page language':'The language served by the page. A dash means the response did not specify a language.',
+  'Country · host supplied':'The hosting platform supplies a country code when available. Unknown means no usable code was provided.',
+  'Referrer category':'Same-site uses the same origin. Direct / unknown includes missing referrers. Referral means another site outside the named groups.',
+  'Same-site referrals by agent':'Requests whose referrer had the same protocol, host and port. This can include bots following links. It does not identify employees.',
+  'Renders of one second or longer':'Count of requests that took at least 1,000 ms to prepare. Compare with total requests for that template to assess frequency.',
+  'User-agent claims':'Names come from request headers. Unclassified means no recognized bot signature was found.',
+  'Errors by agent and status':'The reported agent paired with the HTTP error code. A 404 often indicates a broken or outdated link.',
+  'Form submissions by workflow status · retained receipts':'Retained workflow results are separate from page views. They cannot confirm email delivery.',
+};
 function Breakdown({title,rows=[]}:{title:string;rows?:[string,number][]}){
   const max=Math.max(1,...rows.map(r=>r[1]));
-  return <section className={box}><h3 className="font-semibold">{title}</h3>
+  return <section className={box}><h3 className="font-semibold"><HelpLabel label={title} text={help[title]}/></h3>
     {!rows.length&&<p className={hint}>No matching requests in this period.</p>}
     <div className="space-y-3 max-h-80 overflow-y-auto">{rows.map(([name,count])=><div key={name}>
-      <div className="flex justify-between gap-3 pb-1 text-sm"><span className="truncate" title={name}>{name}</span>
+      <div className="flex justify-between gap-3 pb-1 text-sm">{name==='Missing'||name==='Other'||name==='Unclassified'||name==='Same-site navigation'||name==='Direct / unknown'
+          ?<HelpLabel label={name} text={name==='Missing'?'No published page matched this request. The renderer returned HTTP 404.':name==='Other'?'The renderer had no page label for this response.':name==='Unclassified'?help['User-agent claims']:name==='Same-site navigation'?help['Same-site referrals by agent']:help['Referrer category']}/>
+          :<span className="truncate" title={name}>{name}</span>}
         <strong className="tabular-nums">{num(count)}</strong></div>
       <div className="rounded bg-muted"><div className="rounded h-1.5 bg-primary" style={{width:100*count/max+'%'}} /></div>
     </div>)}</div></section>;
@@ -131,9 +162,9 @@ export function Traffic({tab}:{tab:string}){
     <label className="block"><input type="checkbox" disabled={!p.visits} checked={p.link} onChange={e=>update({link:e.target.checked})}/> Link verified sign-ins using a masked account identifier</label>
     {controls}</section>;
   const period=<div className="flex items-center flex-wrap gap-3"><span className={hint}>{data.from} – {data.through} UTC · {data.state.policy.days} days retained</span>
-    <select className="ml-auto h-9 max-w-full rounded-md border bg-background px-2 text-sm" disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
-      <option value={1}>Today</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>
-    <Button variant="outline" disabled={dirty} onClick={reload}><RefreshCw className="mr-2 size-4"/>Refresh</Button>
+    <ControlHint text="Choose UTC calendar days. Retention limits how far back you can look."><select className="ml-auto h-9 max-w-full rounded-md border bg-background px-2 text-sm" disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
+      <option value={1}>Today</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select></ControlHint>
+    <ControlHint text="Reload the latest counts for this date range and keep your filter."><Button variant="outline" disabled={dirty} onClick={reload}><RefreshCw className="mr-2 size-4"/>Refresh</Button></ControlHint>
     {(data.partial||data.truncated)&&<p className="w-full text-amber-600">Partial report. Showing up to 5,000 count groups and 1,000 recent consented views. Choose a shorter range.</p>}</div>;
   if(tab==='visitors')return <>{period}<Visits data={data} reload={reload}/></>;
   if(tab==='access-rule')return <div className={box}><h3 className="font-semibold">Crawler traffic rules</h3>
@@ -183,26 +214,26 @@ export function Traffic({tab}:{tab:string}){
   return <>
     {period}
     {data.segments&&<div className="flex flex-wrap gap-2" role="group" aria-label="Traffic filter">
-      {trafficChoices.map(([key,label,value])=><Button key={key} variant={scope===key?'default':'outline'}
+      {trafficChoices.map(([key,label,value])=><ControlHint key={key} text={help[label]}><Button variant={scope===key?'default':'outline'}
         aria-label={label} aria-pressed={scope===key} disabled={dirty&&key!==scope} onClick={()=>selectScope(key)} className="gap-2 tabular-nums">
         {label}<span>{num(value)}</span>{key!=='all'&&data.requests>0&&<span className="opacity-80">{(value*100/data.requests).toFixed(1)}%</span>}
-      </Button>)}
+      </Button></ControlHint>)}
     </div>}
     {!data.bots&&<p role="alert">Bot detection is off. New requests remain unclassified.</p>}
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([
       ['Requests',stats.requests,Globe2],['Page responses',stats.views,Eye],['Client errors (4xx)',stats.clientErrors??'—',AlertCircle],['Server errors',stats.errors,Activity]
-    ] as const).map(([title,value,Icon])=><div key={title} className="rounded-xl border bg-card p-4">
-      <div className="flex justify-between gap-2 text-sm text-muted-foreground">{title}<Icon className="size-4 shrink-0"/></div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</p></div>)}</div>
+    ] as const).map(([title,value,Icon])=><HelpLabel key={title} label={title+' '+(typeof value==='number'?num(value):value)} text={help[title]} className="min-w-0 rounded-xl border bg-card p-4 hover:border-muted-foreground/60">
+      <span className="flex justify-between gap-2 text-sm text-muted-foreground">{title}<Icon aria-hidden className="size-4 shrink-0"/></span>
+      <span className="mt-2 block text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</span></HelpLabel>)}</div>
     <p className={hint}>Bot detection uses the reported user agent. Excluding known bots leaves unclassified requests, which can include automation. Counts cover published layouts. Page responses are HTTP 200. Render time is elapsed time.</p>
-    <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><Button key={s} variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button>)}</div>
+    <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><ControlHint key={s} text={help[s]}><Button variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button></ControlHint>)}</div>
     {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(stats.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
     {view==='Acquisition'&&<p className={hint}>Same-site means the request referred from another page on this site. It includes navigation and crawlers following links. It does not identify staff. Direct / unknown includes requests with no referrer.</p>}
     {view==='Audience'&&scope!=='bots'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
     <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?stats.counts.date?.slice().sort():key==='channel'?stats.counts.channel?.map(([label,n])=>[label==='Internal'?'Same-site navigation':label,n]):stats.counts[key]}/>)}</div>
     {view==='Conversions'&&scope!=='all'&&<p className={hint}>Workflow receipts have no bot classification. Select All traffic to see them.{scope==='bots'&&' Funnels use consented visits and exclude detected bots.'}</p>}
     {view==='Conversions'&&scope==='all'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
-    {view==='Conversions'&&scope!=='bots'&&<section className={box}><h3 className="font-semibold">Page funnel</h3>
+    {view==='Conversions'&&scope!=='bots'&&<section className={box}><h3 className="font-semibold"><HelpLabel label="Page funnel" text="Each step counts consented browsers that reached it in the specified order during the selected period."/></h3>
       <p className={hint}>Use the page or template labels shown in Behavior, including trailing slashes. A completion counts a consented browser reaching these steps in order within the period. Page visits alone cannot verify sales or form delivery.</p>
       {data.funnel.map((g,i)=><p key={i}>{i+1}. {g.name} · {g.reached} views · {g.completed} completed this step</p>)}
       {p.goals.map((g,i)=><div key={i} className="flex flex-wrap items-end gap-2">

@@ -1,3 +1,5 @@
+Contextual help implemented for visitor analytics 2026-12-29. The contributor checklist covers new and changed surfaces. Serial workspace check and build, six dashboard tests and isolated Chromium checks passed on the pin, including hover, keyboard focus, Escape, tap and narrow viewport bounds. Other screens remain incremental.
+
 Visitors & Users traffic segmentation implemented and tested 2026-12-29. Serial workspace check and build, five dashboard tests, traffic and isolation fixtures and the renderer passed. Compare all requests, detected bots and remaining requests across the dashboard. Preserve monitor-only policy.
 
 Visitors & Users VU-0 through VU-7 implemented on isolated review branches, 2026-12-29. Local results and limits recorded. See [implementation plan](../plans/visitors-users.md). Keep traffic enforcement off by default.
