@@ -2,7 +2,7 @@ import {openVerification} from './agent-verification.js';
 import {openLearning,type LearningStorage} from './agent-learning.js';
 import { z } from 'zod';
 import {
-    guidanceText, memoryBinding, resolveMemoryAccess, type AgentMemorySession, type KnowledgeCommand,
+    contextPermissions, guidanceText, memoryBinding, resolveMemoryAccess, type KnowledgeCard, type AgentMemorySession, type KnowledgeCommand,
     type KnowledgeLibrary, type KnowledgeOrigin, type KnowledgePolicy, type KnowledgeSelection, type PublishedKnowledge,
     type ResolveMemory,
 } from '@frontbase/agent/control-plane';
@@ -269,6 +269,8 @@ export async function openKnowledge(db:DbRunner,cipher:SecretCipher,sign:ReturnT
         },
         async card(recipient,destination,skillId,required=[]) {
             if (memoryBinding(recipient)!==binding) return null;
+            const permissions=contextPermissions(recipient,destination);
+            if (!permissions) return null;
             const current=library.current;
             const entry=await current(destination);
             if (!entry || memoryBinding(recipient)!==binding) return null;
@@ -279,18 +281,27 @@ export async function openKnowledge(db:DbRunner,cipher:SecretCipher,sign:ReturnT
                 typeof t!=='string'||!/^[a-z0-9]{1,64}$/i.test(t)))return null;
             const qualifiers=Object.freeze(required.map(t=>t.toLowerCase()));
             const matches=(who:typeof recipient,where:typeof destination)=>
-                !closed && Date.now()<expiresAt && memoryBinding(who)===binding && where===destination;
+                !closed && Date.now()<expiresAt && permissions.matches(who,where);
             // Keep no guidance body or source evidence in the discovery index.
             // A version number alone cannot distinguish a restored database.
             const stamp=await routingKey(entry,destination,qualifiers,skillId);
-            return Object.freeze({topic,revision,kind,appliesWhen,matches,stamp,qualifiers,...(skillId && {skillId}),
+            const verified=async(who:typeof recipient,where:typeof destination,signal:AbortSignal)=>{
+                if (signal.aborted || !matches(who,where)) return null;
+                const active=await current(where);
+                if (!active || active.revision!==revision || stamp!==await routingKey(active,destination,qualifiers,skillId)
+                    || !permissions.allows(await access()) || signal.aborted || !matches(who,where)) return null;
+                return active;
+            };
+            const authorize:KnowledgeCard['authorize']=async(card,who,where,signal)=>
+                card.topic===topic && card.stamp===stamp && card.revision===revision && card.kind===kind &&
+                card.skillId===skillId && card.appliesWhen===appliesWhen &&
+                card.qualifiers.length===qualifiers.length && qualifiers.every((word,i)=>word===card.qualifiers[i]) &&
+                !!await verified(who,where,signal);
+            return Object.freeze({topic,revision,kind,appliesWhen,matches,stamp,qualifiers,authorize,...(skillId && {skillId}),
                 source:Object.freeze({
                     async read(who:typeof recipient,where:typeof destination,signal:AbortSignal) {
-                        if (signal.aborted || !matches(who,where)) return null;
-                        const active=await current(where);
-                        if (!active || active.revision!==revision || stamp!==await routingKey(active,destination,qualifiers,skillId)
-                            || signal.aborted || !matches(who,where)) return null;
-                        return {kind:'fact' as const,text:guidanceText(active)};
+                        const active=await verified(who,where,signal);
+                        return active ? {kind:'fact' as const,text:guidanceText(active)} : null;
                     },
                 }),
             });

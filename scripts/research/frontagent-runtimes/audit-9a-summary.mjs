@@ -9,6 +9,9 @@ assert(meta && log.includes('9A complete '),'Missing completed run');
 const rows=log.split(/\r?\n/).filter(l=>l.startsWith('9A trace ')).map(l=>JSON.parse(l.slice(9)));
 const banks=[...new Set(rows.map(r=>r.i))];
 assert(rows.length && rows.length===19*banks.length);
+const releases=log.split(/\r?\n/).filter(l=>l.startsWith('9B release ')).map(l=>JSON.parse(l.slice(11)));
+assert.deepEqual(releases.map(r=>r.i),banks.filter(i=>i>=6));
+for(const r of releases)assert(r.threads===6 && r.passes===1 && !r.visible && !r.wrong);
 const counts={};
 const measure=(key,hit)=>{
     const row=counts[key]??={passed:0,total:0};
@@ -56,7 +59,7 @@ function dist(values) {
 }
 const warm=active.slice(1);
 const metric=f=>dist(warm.map(f));
-console.log(JSON.stringify({model:meta[1],revision:Number(meta[2]),profileSHA256:meta[3],banks,counts,
+console.log(JSON.stringify({model:meta[1],revision:Number(meta[2]),profileSHA256:meta[3],banks,counts,...(releases.length && {context:4096,threads:6,releases}),
     truncated:rows.filter(r=>r.error?.includes('output limit')).map(r=>[r.i,r.kind]),
     minFreeMiB:Number(log.match(/Minimum observed free MiB (\d+)/)[1]),
     firstStrictMs:active[0]?.first,warmStrictP50P95:{n:warm.length,firstMs:metric(t=>t.first),

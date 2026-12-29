@@ -1898,11 +1898,11 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     clearTimeout(forcedCheckpointTimer);
   };
 
-  // Linked records may be revoked or corrected during generation. Keep their
-  // short, read-only answers private until the same source authorizes release.
-  const reference = deps.workspaceInference?.memory;
-  const linked = reference && !reference.guidance ? reference : undefined;
+  // A linked record or reviewed answer can be revoked during generation.
+  // Keep both private until the same source authorizes release.
+  const linked = deps.workspaceInference?.memory;
   let approved: {kind: string; text: string} | undefined;
+  let budgetFailure: string | undefined;
   const stillApproved = async () => {
     if (!linked || !approved || turnSignal.aborted) return false;
     const signal = AbortSignal.any([turnSignal, AbortSignal.timeout(10_000)]);
@@ -1934,7 +1934,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
         const last = messages.at(-1);
         if (!evidence || last?.role !== 'user') throw Error('Memory unavailable.');
         if (!inference.budget) throw Error('Memory unavailable.');
-        if (linked) approved = { kind: evidence.kind, text: evidence.text };
+        if (linked && !linked.guidance) approved = { kind: evidence.kind, text: evidence.text };
         fragments=[...(fragments ?? []),{section:'retrieved' as const,required:true,text:evidence.text}];
       }
       const toolsActive = !inference.memory &&
@@ -1944,7 +1944,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           ...inference.budget, fragments, system: systemPrompt, signal: turnSignal,
           toolsActive: toolsActive && !!inference.budget.tools?.length,
         });
-        if (linked && !await stillApproved()) throw Error('Memory unavailable.');
+        if (linked && !linked.guidance && !await stillApproved()) throw Error('Memory unavailable.');
         if (inference.memory?.guidance) {
           const {source,recipient,destination,guidance}=inference.memory;
           const current=await source.read(recipient,destination,turnSignal).catch(()=>null);
@@ -1957,6 +1957,7 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
               throw Error('Memory unavailable.');
             turnSignal.throwIfAborted();
           }
+          approved = {kind:current.kind, text:current.text};
           guidance.onUse?.({...guidance.receipt,cost,measurement:result.measurement});
         }
         prepared=result.messages;
@@ -2147,7 +2148,12 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
     return undefined;
   };
   const uiStreamOnError = (err: unknown) => {
-    if (deps.workspaceInference && err instanceof ContextBudgetError) return err.message;
+    if (deps.workspaceInference && err instanceof ContextBudgetError) {
+      // Preserve only the fixed local budget diagnostic when preparation stops
+      // before disclosure. Never forward a buffered model or adapter error.
+      if (linked?.guidance && !approved) budgetFailure = new ContextBudgetError(err.reason).message;
+      return err.message;
+    }
     if (deps.workspaceInference?.memory) return "Memory turn unavailable.";
     if (deps.workspaceInference) return "The workspace model could not complete this reply.";
     console.error("UI stream error", err);
@@ -2364,7 +2370,8 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
           for (const chunk of chunks) controller.enqueue(chunk);
         } else {
           controller.enqueue(new TextEncoder().encode(
-            'data: {"type":"error","errorText":"Memory turn unavailable."}\n\ndata: [DONE]\n\n'));
+            'data: ' + JSON.stringify({type:'error',errorText:budgetFailure ?? 'Memory turn unavailable.'}) +
+            '\n\ndata: [DONE]\n\n'));
         }
       },
     })), response);

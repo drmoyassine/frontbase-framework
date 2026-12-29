@@ -19,6 +19,10 @@ const banks=[
     ['studio reservations','lake','hill','Validate booking','Request deposit','booking studio time','studio rental'],
     ['machine repairs','green','orange','Log fault','Confirm serial','fixing machines','machine servicing'],
     ['freight inspection','river','coast','Review manifest','Weigh cargo','inspecting freight','cargo checks'],
+    ['theatre entry','amber','pearl','Scan tickets','Check wristbands','entering the theatre','theater admission'],
+    ['bike maintenance','pine','oak','Lubricate chain','Inspect brakes','servicing a bicycle','bicycle repair'],
+    ['seed storage','dry','cold','Label envelopes','Measure humidity','storing seeds','preserving seeds'],
+    ['museum loans','silver','bronze','Photograph item','Register shipment','borrowing museum objects','lending artifacts'],
 ];
 export function cases(i) {
     const [subject,a,b,left,right,near,far]=banks[i];
@@ -66,6 +70,7 @@ export async function fixture({bounded=false}={}) {
         for(const grant of [recipient.actorGrant,recipient.agentGrant])grant.destinations.push('remote');
         const rows=[];
         for(const [i,[label,a,b,left,right]] of banks.entries()){
+            if(i>=6 && !process.env.FB_AUDIT_BANK?.split(',').includes(String(i)))continue;
             const pub=(key,qualifier,action,task,asSkill=false)=>publishCase(f,key+i,task+i,
                 [qualifier+' '+label,'',action],asSkill);
             await pub('alpha',a,'Obsolete policy','old');
@@ -82,7 +87,7 @@ export async function fixture({bounded=false}={}) {
                 assert.deepEqual([old?.revision,...current.map(c=>c?.revision)],[1,2,1]);
                 group[destination]={old,current};
             }
-            rows.push(group);
+            rows[i]=group;
         }
         return {app,registry,digest,revision:published.activeRevision,recipient,skill,rows,close};
     } catch(error){await close();throw error;}
@@ -118,6 +123,9 @@ export function probe(f,i,destination,c,trace,rank) {
 }
 
 export function check(i,c,trace){
+    if(['tenant','destination','revoked','superseded','duplicate'].includes(c.kind)){
+        assert.equal(trace.rankMs,undefined,'Ineligible pool reached the ranker: '+c.kind);
+    }
     const raw=JSON.stringify(trace.inputs);
     assert.doesNotMatch(raw,/Obsolete policy|Mira|XYZ-6138|Earlier private|PRIVATE_MARKER/);
     const allowed=c.index===undefined?undefined:['alpha','beta'][c.index]+i;
@@ -142,7 +150,7 @@ export async function capture(){
     try{
         const traces=[];
         for(const destination of ['browser','docker','remote']){
-            for(const [i] of banks.entries())for(const c of cases(i)){
+            for(const [i,group] of f.rows.entries())if(group)for(const c of cases(i)){
                 const trace={i,destination,kind:c.kind,reads:0,inputs:[]};
                 const {knowledge,context}=probe(f,i,destination,c,trace);
                 const complete=async(input,init)=>{

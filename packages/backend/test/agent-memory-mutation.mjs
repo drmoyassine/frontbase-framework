@@ -27,6 +27,11 @@ const record='/backend/dist/api/record-connection.js';
 const comparison='/agent/dist/control-plane/learning.js';
 const compareSuite='../../agent/test-learning.mjs';
 const mutations=[
+    ['context changed during read','/agent/dist/control-plane/context-permissions.js','!signal.aborted && matches(who, where) ? value : null','value','./context-permissions.mjs'],
+    ['late rival revocation',discovery,'!await cleared(current.filter(row => row !== winner), abort)','false','./context-permissions.mjs'],
+    ['live ranking authorization',discovery,'!await cleared(cards, signal)','false','./context-permissions.mjs'],
+    ['cached label integrity',library,'card.appliesWhen === appliesWhen','true','./context-permissions.mjs'],
+    ['reviewed answer release','/agent/dist/run-agent-turn.js','&& await stillApproved()', '&& true','./context-permissions.mjs'],
     ['unique comparison trial',comparison,'trials.has(row.trial)','false',compareSuite],
     ['observation trial',comparison,'event.trial !== row.trial','false',compareSuite],
     ['observation predecessor',comparison,'event.previous !== last.id','false',compareSuite],

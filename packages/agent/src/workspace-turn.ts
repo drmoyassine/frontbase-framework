@@ -1,3 +1,4 @@
+import {contextPermissions} from './control-plane/context-permissions.ts';
 import {discoverKnowledge, type KnowledgeDiscovery, type KnowledgeUse} from './control-plane/knowledge-discovery.ts';
 import { ContextBudgetError, type ContextLimits, type ContextFragment } from './control-plane/context-budget.ts';
 import { workspaceDispatcher, workspaceLimits, workspaceGrants, workspaceSampling, type WorkspaceGeneration } from './control-plane/workspace-policy.ts';
@@ -114,6 +115,17 @@ export async function runWorkspaceHarnessTurn(options: {
         if (!memory || signal.aborted) return unavailable();
         options={...options,memory,signal,messages:[last],tools:[],
             systemPrompt:options.systemPrompt+'\nUse only applicable guidance. Respect exceptions and never recommend prohibited steps.'};
+    }
+    if (options.memory) {
+        const {recipient,destination,source}=options.memory;
+        const access=contextPermissions(recipient,destination);
+        const last=options.messages.at(-1);
+        if (!access || last?.role!=='user' || last.images?.length ||
+            (options.execution==='browser')!==(destination==='browser'))
+            return Response.json({detail:'Memory turn unavailable.'},{status:403});
+        // A dedicated reference never inherits another turn's context or actions.
+        options={...options,messages:[last],tools:[],context:{...options.context,fragments:[]},
+            memory:{...options.memory,source:access.guard(source)}};
     }
     const original=options.messages.length===1 ? options.messages[0] : undefined;
     if(options.extraction){

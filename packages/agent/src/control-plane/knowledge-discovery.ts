@@ -1,4 +1,5 @@
-import {memoryBinding, type MemoryDestination, type MemoryRecipient, type MemoryReference} from './memory.ts';
+import {contextPermissions} from './context-permissions.ts';
+import {type MemoryDestination, type MemoryRecipient, type MemoryReference} from './memory.ts';
 import type {PublishedKnowledge} from './knowledge.ts';
 
 export type KnowledgeUse = {
@@ -11,6 +12,8 @@ export type KnowledgeCard = KnowledgeUse & {
     /** Explicit host qualifiers remain mandatory even when a rival is hidden. */
     qualifiers:readonly string[];
     matches:(recipient:MemoryRecipient,destination:MemoryDestination)=>boolean;
+    /** Revalidate the approved revision and both grants before revealing this label. */
+    authorize:(card:KnowledgeCard,recipient:MemoryRecipient,destination:MemoryDestination,signal:AbortSignal)=>Promise<boolean>;
     appliesWhen:string;
     source:MemoryReference;
 };
@@ -79,13 +82,24 @@ export function chooseGuidance(query:string,labels:readonly string[],scores?:rea
 
 export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal) {
     const {recipient,destination,catalog,rank,onUse,prepare}=input;
-    const binding=memoryBinding(recipient);
-    if (!binding || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return null;
+    const permissions=contextPermissions(recipient,destination);
+    if (!permissions || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return null;
     const eligible=(card:KnowledgeCard)=>card.matches(recipient,destination) &&
         (card.kind==='knowledge' || (!skillsOff && !!card.skillId && input.skills.includes(card.skillId)));
     signal.throwIfAborted();
     const cards=(await catalog(signal)).filter(eligible);
     if (!cards.length || cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return null;
+    // A stale competitor can change the winner or the ambiguity margin. Reject the
+    // pool rather than retrying with a smaller set. Check serially to bound DB work.
+    async function cleared(pool:readonly KnowledgeCard[],abort:AbortSignal) {
+        for (const card of pool) {
+            abort.throwIfAborted();
+            if (!permissions?.matches(recipient,destination) || typeof card.authorize!=='function' ||
+                !await card.authorize(card,recipient,destination,abort)) return false;
+        }
+        return !abort.aborted && permissions?.matches(recipient,destination) && pool.every(eligible);
+    }
+    if (!await cleared(cards,signal)) return null;
     const labels=cards.map(c=>c.appliesWhen);
     signal.throwIfAborted();
     // A trailing format request can drown out a short subject in MiniLM.
@@ -101,7 +115,7 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
     const source:MemoryReference={
         async read(who,where,abort) {
             abort.throwIfAborted();
-            if (where!==destination || memoryBinding(who)!==binding || !eligible(picked)) return null;
+            if (!permissions.matches(who,where) || !eligible(picked)) return null;
             const current=(await catalog(abort)).filter(eligible);
             // Do not reuse a result from a different candidate pool, or
             // silently try a lower-ranked topic on revocation or replacement.
@@ -109,9 +123,11 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
                 old.topic===row.topic && old.stamp===row.stamp && old.revision===row.revision && old.kind===row.kind &&
                 old.skillId===row.skillId && old.appliesWhen===row.appliesWhen))) return null;
             const winner=current.find(row=>row.topic===topic)!;
+            // The winner's read performs its own live check. Revalidate rivals too.
+            if (!await cleared(current.filter(row=>row!==winner),abort)) return null;
             const value=await winner.source.read(who,where,abort);
             abort.throwIfAborted();
-            return value && memoryBinding(who)===binding && eligible(picked)?value:null;
+            return value && permissions.matches(who,where) && eligible(picked)?value:null;
         },
     };
     return {recipient,destination,source,guidance:{receipt,onUse,prepare:prepare && ((signal:AbortSignal)=>prepare(picked,signal))}};

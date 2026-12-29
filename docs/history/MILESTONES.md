@@ -1,3 +1,5 @@
+2026-12-29 · **[FrontAgent 9B · local permission checks](../evidence/frontagent-9b.md)** · 72/72 adapter cases, 60/60 record checks and four real browser revocations before display passed. Zero wrong-source selections. 9C is next. Automatic discovery, verified combined turns and live hosted qualification remain open.
+
 2026-12-29 · **[FrontAgent 9A local baseline](../evidence/frontagent-9a.md)** · Seven Studio tabs audited. Visitor answer selection corrected locally. Ordinary knowledge discovery and combined requests remain open. Next is 9B permission validation before ranking. Live Docker and remote qualification remain in 9I. No rollout change.
 
 2026-12-27 · **[FrontAgent Modules 9–11](../plans/frontagent-modules-9-11.md) · planning complete, implementation pending.** Start with 9A tracing one published profile across browser, Docker and remote paths. Module 10 qualifies portable compute and models. Module 11 remains deferred research. No change to the 0.8.0 rollout or standing holds.

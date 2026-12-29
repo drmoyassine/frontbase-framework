@@ -13,7 +13,15 @@ export async function exercise(page,model){
         await page.exposeFunction('catalog9',async()=>{
             const {recipient,destination}=active;
             cards=await active.catalog();
-            return cards.map(({matches,source,...card})=>({...card,visible:matches(recipient,destination)}));
+            // Release only host-cleared labels to the synthetic browser bridge.
+            for(const card of cards)if(!await card.authorize(card,recipient,destination,AbortSignal.timeout(5000)))return [];
+            return cards.map(({matches,source,authorize,...card})=>({...card,visible:matches(recipient,destination)}));
+        });
+        await page.exposeFunction('revoke9',()=>{f.recipient.agentGrant.destinations=[];});
+        await page.exposeFunction('authorize9',async index=>{
+            const {recipient,destination}=active;
+            const card=cards[index];
+            return card.authorize(card,recipient,destination,AbortSignal.timeout(5000));
         });
         await page.exposeFunction('read9',async index=>{
             const {recipient,destination}=active;
@@ -39,7 +47,7 @@ export async function exercise(page,model){
             const session=await window.device.createWorkspaceDeviceSession();
             const encoder=await window.loadEncoder();
             window.leave9=()=>{encoder.disposeMiniLM();return session.close();};
-            window.turn9=async({q,recipient,skills,context,ordinary})=>{
+            window.turn9=async({q,recipient,skills,context,ordinary,revoke})=>{
                 const started=performance.now(),ms=()=>Math.round(performance.now()-started);
                 const diag={inputs:[],events:[],text:''};
                 const monitored={...session,generate(...args){
@@ -47,11 +55,13 @@ export async function exercise(page,model){
                     diag.inputs.push(config?.messages??args[1]);
                     diag.offered=config?.tools?.length??0;
                     if(config)args[8]={...config,inspectContext:true};
-                    return session.generate(...args);
+                    const generation=session.generate(...args);
+                    // Finish local inference but revoke before the stream can close.
+                    return revoke ? generation.then(()=>window.revoke9()) : generation;
                 }};
                 const knowledge={recipient,destination:'browser',skills,
                     catalog:async()=>(await window.catalog9()).map((entry,i)=>({...entry,matches:()=>entry.visible,
-                        source:{read:()=>window.read9(i)}})),
+                        authorize:()=>window.authorize9(i),source:{read:()=>window.read9(i)}})),
                     async rank(query,labels,signal){
                         const start=ms();
                         diag.scores=await encoder.rankKnowledge(query,labels,signal);
@@ -103,6 +113,24 @@ export async function exercise(page,model){
                 if(c.kind==='pressure')assert.match(trace.error,/cannot fit the context budget/);
                 else if(trace.error && !incomplete)assert.match(trace.error,/verified guidance|403|unavailable/i);
                 if(!trace.inputs.length)assert(!trace.text && trace.error);
+            }
+            if(i>=6){
+                const sample=samples[0];
+                const {knowledge,context}=probe(f,i,'browser',sample,{reads:0});
+                active=knowledge;
+                const data={q:sample.q,recipient:knowledge.recipient,skills:knowledge.skills,context,revoke:true};
+                const result=await page.evaluate(d=>window.turn9(d),data);
+                check(i,sample,result);
+                assert.equal(result.threads,6);
+                assert.equal(result.inputs.length,1);
+                assert.equal(result.offered,0);
+                assert.equal(result.text,'');
+                assert.equal(result.first,undefined);
+                assert.match(result.error,/Memory turn unavailable/);
+                assert.deepEqual(f.recipient.agentGrant.destinations,[]);
+                f.recipient.agentGrant.destinations=['browser','docker','remote'];
+                console.log('9B release',JSON.stringify({i,threads:result.threads,passes:result.inputs.length,
+                    wrong:0,visible:0,elapsed:result.elapsed}));
             }
             for(const [kind,q] of [['ordinary',samples[0].q],['tool','List my workspace pages.']]){
                 expectedTool=kind==='tool';
