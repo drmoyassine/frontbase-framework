@@ -4,10 +4,10 @@ import {sqliteRunner} from '../../../packages/backend/node_modules/@frontbase/ed
 
 export const origin='https://app.example.test';
 export const prompt='Reply briefly in English.';
-export async function application(binding){
+export async function application(binding,discovery){
     const db=sqliteRunner(':memory:');
     try {
-        const host=await recordApplication(db,binding);
+        const host=await recordApplication(db,binding,undefined,undefined,discovery);
         const auth={cookie:await host.login('primary')};
         const send=(path,body,extra={},method='POST',signal)=>host.app.fetch(new Request(origin+path,{
             method:body?method:'GET',signal,headers:{origin,'content-type':'application/json',...extra},

@@ -98,7 +98,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
                 : onePass ? 'One model pass leaves no room for tools. Increase Model passes per turn to use them.'
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : visitor ? 'Choose public reads based on the current question. Writes, private tools and automatic transfers are blocked.'
-                : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
+                : 'Find relevant tools and approved guidance before answering. Smart uses MiniLM when configured and falls back to keywords.'}</p>
         </fieldset>
         {showTools && !toolCount && <p role="status" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
             <span className="font-medium">No tools selected. </span>
@@ -194,7 +194,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
                         <option value="always">All selected skills</option><option value="relevant">Relevant skills</option><option value="off">Off</option>
                     </select>
                 </label>
-                {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM matches up to three skills on this device. Hosted agents and browsers without MiniLM use keywords.</p>}
+                {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM can match up to three permitted skills. Without an encoder, the agent uses keywords.</p>}
                 <p className="text-xs text-muted-foreground">Move skills in Prompt under Instruction order.</p>
             </div>}
             {focus === 'access' && <label className="flex items-center gap-2 py-2">

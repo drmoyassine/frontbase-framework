@@ -84,10 +84,18 @@ export function chooseGuidance(query:string,labels:readonly string[],scores?:rea
     return best.index;
 }
 
-export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal) {
+export function guidanceSubject(query:string){
+    return query.replace(/\?\s*(?:copy|reply|respond|answer|return|format|output)\b[^?]*$/i,'').trim()||query;
+}
+
+export type DiscoveryProbe={
+    decline:(reason:'empty'|'unrelated'|'ambiguous'|'denied')=>void;
+    rank?:ReturnType<EmbeddingIndex['turn']>;
+};
+export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal,probe?:DiscoveryProbe) {
     const {recipient,destination,catalog,rank,onUse,prepare}=input;
     const index=rank?undefined:input.embeddings;
-    const deny=()=>{index?.clear();return null;};
+    const deny=()=>{index?.clear();probe?.decline('denied');return null;};
     const permissions=contextPermissions(recipient,destination);
     if (!permissions || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return deny();
     const eligible=(card:KnowledgeCard)=>card.matches(recipient,destination) &&
@@ -101,7 +109,8 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
     }
     const load=(abort:AbortSignal)=>checked(async()=>(await catalog(abort)).filter(eligible));
     const cards=await load(signal);
-    if (!cards.length || cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return deny();
+    if (!cards.length){index?.clear();probe?.decline('empty');return null;}
+    if (cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return deny();
     // A stale competitor can change the winner or the ambiguity margin. Reject the
     // pool rather than retrying with a smaller set. Check serially to bound DB work.
     async function cleared(pool:readonly KnowledgeCard[],abort:AbortSignal) {
@@ -117,16 +126,33 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
     signal.throwIfAborted();
     // A trailing format request can drown out a short subject in MiniLM.
     // Preserve the full message at the model boundary.
-    const subject=query.replace(/\?\s*(?:copy|reply|respond|answer|return|format|output)\b[^?]*$/i,'').trim();
+    const subject=guidanceSubject(query);
     const started=index?performance.now():0;
-    const report=await index?.turn(recipient,destination,signal)(subject||query,cards);
+    const report=await (probe?.rank??index?.turn(recipient,destination,signal))?.(subject,cards);
     if(report)input.onEmbedding?.({...report,elapsedMs:performance.now()-started,
         ...(report.scores && {scores:[...report.scores]})});
     const scores=report?.scores ?? await rank?.(subject||query,labels,signal);
     signal.throwIfAborted();
     const picked=cards[chooseGuidance(subject||query,labels,scores)];
-    const words=terms(subject||query);
-    if (!picked || !picked.qualifiers.every(t=>words.has(t))) return null;
+    const words=terms(subject);
+    // A formatting suffix may contain another requested qualifier. Removing
+    // it for similarity must never turn two competing choices into one.
+    const full=terms(query);
+    const conflict=picked && subject!==query && cards.some(c=>c!==picked &&
+        c.qualifiers.some(t=>!picked.qualifiers.includes(t) && full.has(t) && !words.has(t)));
+    if (!picked || conflict || !picked.qualifiers.every(t=>words.has(t))) {
+        // Missing qualifiers and competing references require clarification.
+        // An unrelated request can still use the normal workspace route.
+        const plausible=!!picked || labels.some((label,i)=>{
+            const tokens=[...terms(label)];
+            const common=tokens.filter(t=>words.has(t)).length;
+            const subject=tokens.filter(t=>!cards[i].qualifiers.includes(t));
+            return !!common && (common===tokens.length || common>=2 ||
+                (subject.length>0 && subject.every(t=>words.has(t))) || (scores?.[i]??0)>=0.45);
+        }) || !!scores?.some(v=>v>=0.45);
+        probe?.decline(plausible?'ambiguous':'unrelated');
+        return null;
+    }
     const {topic,revision,kind,skillId}=picked;
     const receipt:KnowledgeUse={topic,revision,kind,...(skillId && {skillId})};
     const source:MemoryReference={

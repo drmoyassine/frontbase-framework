@@ -28,7 +28,14 @@ const comparison='/agent/dist/control-plane/learning.js';
 const compareSuite='../../agent/test-learning.mjs';
 const embedding='/agent/dist/control-plane/embeddings.js';
 const embeddingSuite='./agent-embeddings.mjs';
+const smartSuite='./agent-smart-discovery.mjs';
+const assignment='/backend/dist/api/routes/workspace-guidance.js';
 const mutations=[
+    ['workspace actor',assignment,'recipient.actor.id !== user','false',smartSuite],
+    ['workspace tenant',assignment,'recipient.scope.tenant !== tenant','false',smartSuite],
+    ['workspace revision',assignment,'recipient.agent.revision !== agent.revision','false',smartSuite],
+    ['workspace authorization',assignment,'!await card.authorize(card, recipient, destination, signal)','false',smartSuite],
+    ['workspace candidate set',assignment,"read === pool + '.' + i","read.endsWith('.' + i)",smartSuite],
     ['embedding identity',embedding,'revision, dimensions, binding, destination,','revision, dimensions, destination,',embeddingSuite],
     ['embedding destination',embedding,'revision, dimensions, binding, destination,','revision, dimensions, binding,',embeddingSuite],
     ['embedding grant',embedding,'c.topic, c.revision, c.stamp, c.appliesWhen','c.topic, c.revision, c.appliesWhen',embeddingSuite],

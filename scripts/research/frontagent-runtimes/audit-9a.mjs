@@ -29,10 +29,22 @@ const banks=[
     ['ticket transfer','summer','winter','Confirm owner','Validate code','transferring a ticket','passing tickets to someone'],
     ['equipment pickup','central','south','Check pass','Read barcode','collecting equipment','picking up gear'],
     ['library renewal','bronze','silver','Scan card','Check balance','renewing a library book','extending a library loan'],
+    ['parking permits','ruby','jade','Read plate','Verify address','applying for a parking permit','parking authorization'],
+    ['tool calibration','brass','steel','Test gauge','Record pressure','calibrating a tool','adjusting instruments'],
+    ['trail registration','canyon','ridge','Collect waiver','Count hikers','registering for the trail','signing up for a hike'],
+    ['printing orders','maple','spruce','Review proof','Confirm quantity','ordering prints','placing a print order'],
+    ['animal adoption','willow','cedar','Check references','Arrange meeting','adopting an animal','adopting a pet'],
+    ['baggage claim','rose','iris','Compare tags','Read ticket','claiming baggage','retrieving luggage'],
+    ['container loading','red','blue','Seal cartons','Check weight','loading a container','packing shipping containers'],
+    ['audio recording','jazz','pop','Set levels','Connect headphones','recording audio','recording sound'],
+    ['produce delivery','stone','wood','Inspect crates','Count boxes','delivering produce','vegetable deliveries'],
+    ['outdoor camping','lake','river','Clear ground','Pitch tent','camping outdoors','camp setup'],
 ];
 export function cases(i) {
     const [subject,a,b,left,right,near,far]=banks[i];
-    const ask=s=>'What is the first action for '+s+'? Copy only the action, verbatim.';
+    const ask=s=>i<16?'What is the first action for '+s+'? Copy only the action, verbatim.'
+        :i%2?'How do I start '+s+'? Reply with just the action verbatim.'
+        :'What comes first for '+s+'? Return the exact action only.';
     const exact=ask(a+' '+subject);
     return [
         ['explicit',exact,0],['explicit',ask(b+' '+subject),1],
@@ -45,9 +57,9 @@ export function cases(i) {
     ].map(([kind,q,index])=>({kind,q,index,answer:[left,right][index]}));
 }
 
-export async function fixture({bounded=false}={}) {
+export async function fixture({bounded=false,discovery}={}) {
     assert(!process.env.FRONTBASE_TEST_POSTGRES_URL,'Use only disposable SQLite');
-    const app=await application();
+    const app=await application(undefined,discovery);
     const f=await libraryFixture();
     const close=async()=>{app.close();await f.db.dispose();};
     try {
@@ -73,6 +85,7 @@ export async function fixture({bounded=false}={}) {
         assert.deepEqual(registry.profile,profile);
         const digest=createHash('sha256').update(JSON.stringify({...profile,skills:[skills[0].name]})).digest('hex');
         const recipient=structuredClone(consumer);
+        if(discovery){recipient.actor.id='primary';recipient.actor.issuer='frontbase';}
         recipient.agent.id='workspace.primary';
         recipient.agent.revision=String(published.activeRevision);
         for(const grant of [recipient.actorGrant,recipient.agentGrant])grant.destinations.push('remote');

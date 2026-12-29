@@ -7,7 +7,7 @@ import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
 import { catalogNames } from './catalogNames';
-import { workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
+import { selectedNames, discoverSmartTurn, smartDiscoveryEnabled, workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -49,7 +49,7 @@ export async function generateOnDevice(
     const url = new URL(selected.path, window.location.origin).href;
     signal.throwIfAborted();
     const latest = messages.at(-1);
-    const turnQuery = latest?.role==='user' ? {text:latest.content} : undefined;
+    const turnQuery:import('./miniLM').TurnQuery|undefined = latest?.role==='user' ? {text:latest.content} : undefined;
     const reference = latest?.content.includes('\n\nUse the following file excerpts as reference data.');
     if (dialogue && (source || reference || hasImage || latest?.role!=='user' ||
         profile?.profile?.context?.memory && profile.profile.context.memory.preset!=='personal')) delete dialogue.cursor;
@@ -131,6 +131,37 @@ export async function generateOnDevice(
     if (profile?.profile && loop !== profile.profile.loop) {
         profile = {...profile,profile:{...profile.profile,loop}};
         status('Branch matched · direct reply');
+    }
+    if(!source && !profile?.devicePages && profile?.profile && profile.discovery && profile.routingTag &&
+        profile.allowLinkedMemory && !dialogue?.cursor && !hasImage && !reference && latest?.role==='user' &&
+        smartDiscoveryEnabled(loop) && import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud'){
+        const saved=profile.profile;
+        signal=AbortSignal.any([signal,AbortSignal.timeout(resolved.deadline)]);
+        const {workspaceGuidance}=await import('./workspaceGuidance');
+        const index=semantic?(await import('./miniLM')).knowledgeEmbeddings:undefined;
+        const guidance=await workspaceGuidance(profile.routingTag,signal).catch(error=>{index?.clear();throw error;});
+        if(!guidance)index?.clear();
+        else {
+            const decision=await discoverSmartTurn({...guidance,embeddings:index},latest.content,loop,
+                resolved.skills,resolved.grants,signal,(text,vector)=>{
+                    if(turnQuery?.text===text)turnQuery.vector=vector;
+                });
+            signal.throwIfAborted();
+            if(decision?.clarification){
+                report('clarify');
+                render(decision.clarification);
+                return;
+            }
+            if(decision?.memory){
+                const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
+                const {system,included}=workspaceTurnConfig({...profile,liveSuffix:undefined,
+                    profile:{...saved,loop,tools:[],skills:[]}},[],latest.content);
+                if(inspect)report('references','native',0,harnessTurnBudget(loop),included);
+                return generateWllamaWorkspaceTurn({session,messages:[latest],context,url,signal,status,render,thinking,model,
+                    name:saved.name,system,tools:[],loop,generation:saved.generation,contextLimits:saved.context,
+                    memory:decision.memory});
+            }
+        }
     }
     if (profile?.devicePages && resolved.routing && latest && workspacePageCountRequest(latest.content)) {
         if(dialogue)delete dialogue.cursor;
@@ -262,7 +293,7 @@ export async function generateOnDevice(
             signal.throwIfAborted();
             // Only this turn receives the narrowed list. Fall back to shared keyword matching if unavailable.
             if (advice) {
-                const selected = new Set(advice.ranking.filter(r=>r.similarity>=0.45).slice(0,3).map(r=>r.name));
+                const selected = selectedNames(advice.ranking,keys.map(k=>k.name));
                 const skills = granted.filter((_,i)=>selected.has(keys[i].name));
                 profile = {...profile,skills,profile:{...saved,loop:{...saved.loop,skillMode:'always'}}};
                 status('Matching skills · '+skills.length);

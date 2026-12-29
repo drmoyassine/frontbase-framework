@@ -1,3 +1,4 @@
+import {assignedDiscovery,browserGuidance,guidanceEnabled,type WorkspaceDiscovery} from './workspace-guidance.js';
 import { WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import type { Hono } from 'hono';
 import { z } from 'zod';
@@ -118,8 +119,31 @@ export async function workspaceRunGrant(req:Request, principal:Principal, tenant
     return {loop,revision:history.revisions.at(-1)?.revision,maxOutputTokens:generation?.maxOutputTokens??1024,tag:await routingTag(req,tenant,key,principal,history.revisions.at(-1)?.revision)};
 }
 
+export async function hostedDiscovery(resolve:WorkspaceDiscovery,req:Request,principal:Principal,tenant:string,
+    store:KeyValueStore,tag:string,destination:'docker'|'remote',signal:AbortSignal){
+    const key=profileKey(principal);
+    if(!key)throw Error('Missing workspace identity');
+    async function verifiedRevision(owner:string){
+        const record=(await workspaceHistory(store,owner,tenant)).value;
+        const revision=record.revisions.at(-1)?.revision;
+        const active=activeDefinition(record);
+        if(!active || !revision || !guidanceEnabled(workspaceProfile(active)) ||
+            tag!==await routingTag(req,tenant,owner,principal,revision))throw Error('Workspace profile changed');
+        return revision;
+    }
+    const revision=await verifiedRevision(key);
+    const binding=await assignedDiscovery(resolve,tenant,key.slice(workspaceProfilePrefix.length),revision,destination,signal);
+    if(!binding)return null;
+    return {...binding,async catalog(abort:AbortSignal){
+        abort.throwIfAborted();
+        const rows=await binding.catalog(abort);
+        if(await verifiedRevision(key)!==revision)throw Error('Workspace profile changed');
+        return rows;
+    }};
+}
+
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
-    workspaceScope?:(tenant:string,id:string)=>Promise<string>) {
+    workspaceScope?:(tenant:string,id:string)=>Promise<string>,discovery?:WorkspaceDiscovery) {
     const path = '/api/edge-workspace-models/profile';
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
@@ -138,11 +162,28 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const catalogue = c.req.query('catalogue') === '1';
         const local = active ? workspaceProfile(active) : null;
         const saved = catalogue ? local : await effectiveProfile(local, key, tenant, store, personas);
+        if(c.req.query('guidance')!==undefined){
+            c.header('Cache-Control','private, no-store');
+            const denied=()=>c.json({detail:'Workspace guidance unavailable.'},403);
+            const revision=history?.revisions.at(-1)?.revision;
+            if(!discovery || catalogue || !key || !revision || !saved || !guidanceEnabled(saved) ||
+                c.req.query('guidance')!=='1' ||
+                c.req.header('x-frontbase-routing-tag')!==await routingTag(c.req.raw,tenant,key,c.get('principal'),revision))return denied();
+            try{
+                const signal=c.req.raw.signal;
+                const assigned=await assignedDiscovery(discovery,tenant,key.slice(workspaceProfilePrefix.length),revision,'browser',signal);
+                const read=c.req.header('x-frontbase-guidance-read')??null;
+                if(!assigned)return read===null?c.json({empty:true}):denied();
+                const result=await browserGuidance(assigned,saved,read,signal);
+                return result?c.json(result):denied();
+            }catch{return denied();}
+        }
         const discovered = await connected.discover(tenant, catalogue ? undefined : saved?.tools ?? []);
         // Match the encrypted workspace partition before refreshing a saved view.
         // Neither a local key nor the partition identifier grants tool access.
         c.header('Cache-Control','no-store');
         return c.json({ profile: saved,
+            ...(discovery && saved && !catalogue && guidanceEnabled(saved) && {discovery:true}),
             ...(saved?.loop?.views && key && !catalogue && workspaceScope &&
                 {viewScope:await workspaceScope(tenant,key.slice(workspaceProfilePrefix.length))}),
             ...(saved && key && history && !catalogue && {routingTag:await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [

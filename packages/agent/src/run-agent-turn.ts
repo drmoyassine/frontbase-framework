@@ -1935,7 +1935,10 @@ export async function runAgentTurn(deps: RunAgentTurnDeps): Promise<Response> {
         if (!evidence || last?.role !== 'user') throw Error('Memory unavailable.');
         if (!inference.budget) throw Error('Memory unavailable.');
         if (linked && !linked.guidance) approved = { kind: evidence.kind, text: evidence.text };
-        fragments=[...(fragments ?? []),{section:'retrieved' as const,required:true,text:evidence.text}];
+        // A verbatim request can prime small models to copy the question.
+        // Keep the entire authorized record together and closest to generation.
+        fragments=[...(fragments ?? []),{section:'retrieved' as const,required:true,text:evidence.text,
+          ...(inference.memory.guidance?.quoteAction && {position:'after' as const})}];
       }
       const toolsActive = !inference.memory &&
         (inference.allowToolsForStep?.(stepNumber >= maxToolSteps - 1) ?? stepNumber < maxToolSteps - 1);

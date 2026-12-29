@@ -26,6 +26,7 @@ export * from "./types.ts";
 export * from "./memory.ts";
 export * from "./context-permissions.ts";
 export * from "./embeddings.ts";
+export * from "./workspace-discovery.ts";
 export * from "./minilm.ts";
 export * from "./context-budget.ts";
 export * from "./working-state.ts";

@@ -1,5 +1,5 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { discoverSmartTurn, discoverHostedEntries, smartDiscoveryEnabled, inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -80,6 +80,7 @@ export async function runHostedWorkspaceHarness(options: {
     /** Resolved by the workspace API from the current principal, never the request body. */
     canInspect?: boolean;
     /** Only an application-provided binding for a published agent may supply a note. */
+    discovery?:(tag:string,signal:AbortSignal)=>Promise<import('@frontbase/agent/control-plane').KnowledgeDiscovery|null>;
     knowledge?: import('@frontbase/agent/control-plane').KnowledgeDiscovery;
     memory?: import('@frontbase/agent/workspace-turn').WorkspaceMemory;
     vision?: boolean;
@@ -108,7 +109,9 @@ export async function runHostedWorkspaceHarness(options: {
     if(settings.routingTag) headers.set('x-frontbase-routing-tag',settings.routingTag);
     // Never silently fall back to a different audience, or run a different
     // profile without its required evidence. Preview and handoff are separate turns.
-    const binding=options.knowledge ?? options.memory;
+    let binding=options.knowledge ?? options.memory;
+    let discovery:Awaited<ReturnType<typeof discoverSmartTurn>>;
+    let selectedEntries:Awaited<ReturnType<typeof discoverHostedEntries>>;
     const preset=settings.profile?.context?.memory;
     if(preset&&preset.preset!=='personal'&&!options.linked&&!options.handoff&&!options.preview&&!binding)
         return Response.json({detail:'Linked memory changed. Reload the chat.'},{status:403});
@@ -147,6 +150,25 @@ export async function runHostedWorkspaceHarness(options: {
             tools: allowed.filter(t => options.preview!.tools.includes(t.name)).map(t => t.name),
         };
     }
+    if(options.discovery && settings.profile && settings.routingTag && !binding && !options.handoff &&
+        !options.preview && !options.reviewer && !request.headers.has('x-frontbase-continuation')){
+        const scope=resolveWorkspaceTurn(settings,messages);
+        if(scope.plain && smartDiscoveryEnabled(scope.loop)){
+            const signal=AbortSignal.any([request.signal,AbortSignal.timeout(scope.deadline)]);
+            try{
+                const granted=await options.discovery(settings.routingTag,signal);
+                if(granted){
+                    if(granted.destination!==options.inferenceDestination)throw Error('Destination changed');
+                    discovery=await discoverSmartTurn(granted,scope.query,scope.loop,scope.skills,scope.grants,signal);
+                    if(discovery?.clarification)
+                        return routedResponse({kind:'ask',reason:'guidance',text:discovery.clarification});
+                    if(discovery?.memory)binding=discovery.memory;
+                    else selectedEntries=await discoverHostedEntries(discovery,scope.query,scope.grants,scope.skills,scope.loop);
+                    signal.throwIfAborted();
+                }
+            }catch{return Response.json({detail:'Workspace guidance unavailable.'},{status:403});}
+        }
+    }
     const context=binding||options.handoff?'':workspaceContextSuffix(settings.profile?.context,options.role,options.screen);
     const resolved=resolveWorkspaceTurn(settings,messages,!!binding||!!options.handoff,context);
     const {messages:allowedHistory,active,grants,skills,query}=resolved;
@@ -166,7 +188,8 @@ export async function runHostedWorkspaceHarness(options: {
             throw Error('Workspace access changed.');
         signal.throwIfAborted();
     }
-    const candidates = routed ? grants : active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
+    const candidates = routed ? grants : selectedEntries ? grants.filter(t=>selectedEntries.tools.has(t.name))
+        : active?.loop?.mode === 'smart' ? relevantEntries(query, grants) : grants;
     let tools: WorkspaceHarnessTool[] = !binding && !options.handoff && options.toolCalling && active ? candidates
         .map(tool => ({
             ...tool,
@@ -224,9 +247,12 @@ export async function runHostedWorkspaceHarness(options: {
         }
         if(plan.fresh){history=messages.slice(-1);fragments=[];}
         if(plan.kind==='answer'||plan.kind==='reason')tools=[];
+        else if(selectedEntries)tools=tools.filter(t=>selectedEntries.tools.has(t.name));
         else if(active.loop?.mode==='smart')tools=relevantEntries(query,tools);
     }
-    const {system:systemPrompt,included,source,extraction} = resolveWorkspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt, active?.loop, query, binding ? [] : skills, {
+    const filtered=selectedEntries?.skills;
+    const {system:systemPrompt,included,source,extraction} = resolveWorkspaceInstructions(active?.systemPrompt ?? defaultWorkspaceAgentPrompt,
+        filtered?{...active?.loop,skillMode:'always'}:active?.loop,query,binding?[]:filtered?skills.filter(s=>filtered.has(s.id)):skills,{
         context, hasTools: tools.length > 0, standalone:resolved.standaloneRecord && history.length===1 && !fragments.length,
     });
     const model = anthropic
@@ -235,6 +261,7 @@ export async function runHostedWorkspaceHarness(options: {
     const response=await runWorkspaceHarnessTurn({
         ...(options.knowledge && {knowledge:{...options.knowledge,
             skills:skills.filter(s=>options.knowledge!.skills.includes(s.id)).map(s=>s.id)}}),
+        ...(discovery?.memory && {memory:discovery.memory}),
         ...(options.memory && {memory:options.memory}),
         execution: 'server', name: active?.name ?? 'Workspace Agent', systemPrompt, extraction,
         context: { ...active?.context, fragments, window: options.modelWindow ?? active?.context?.budget ?? 4096 },
@@ -242,7 +269,7 @@ export async function runHostedWorkspaceHarness(options: {
     });
     if(response.ok && settings.routingTag && tools.some(t=>t.write!==false))
         response.headers.set('x-frontbase-routing-tag',settings.routingTag);
-    return inspected(response,options.knowledge?'references':options.memory?'linked':'model',true,included,source);
+    return inspected(response,options.knowledge||discovery?.memory?'references':options.memory?'linked':'model',true,included,source);
 }
 
 /** One direct pass, shared by interactive and scheduled reviews. No tool or parent context. */
