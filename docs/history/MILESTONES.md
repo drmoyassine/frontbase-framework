@@ -1,3 +1,5 @@
+2026-12-29 - [Team onboarding](../plans/team-onboarding.md) TM-0 through TM-3 in progress. TM-4 through TM-6 remain follow-up work.
+
 2026-12-29 · [GA-0 through GA-7](../plans/google-analytics.md) planned and awaiting implementation. Start by tracing tag settings to live pages. Require consent tests before activation. No release or deployment change.
 
 2026-12-29 · [Module 12](../plans/frontagent-module-12.md) added to the roadmap after Modules 9–11. Public serving measurements come first.
