@@ -1,6 +1,6 @@
 # FrontAgent implementation plan · Modules 9–11
 
-Approved direction · 27 December 2026 · 9A audit and 9B local permission checks recorded · live hosted qualification pending · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
+Approved direction · 27 December 2026 · 9A audit, 9B permissions and 9C local embedding trials recorded · live hosted qualification pending · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
 
 **Design goal.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
 
@@ -50,6 +50,12 @@ The [permission report and test instructions](../evidence/frontagent-9b.md) cove
 - Local verification passed 72/72 permission cases across three adapters, plus 60/60 record checks. The Docker and remote adapters used simulated completions. Chrome ran Nano and MiniLM at 4K with six decoder threads. All four revocations before display withheld the response.
 - The fresh browser bank selected 15/15 correct sources. Exact action responses on paraphrases reached 5/6. No automatic guidance was supplied in ordinary chat. Mixed requests still need an independent, authorized tool result. Track those gaps under 9D and 9E.
 - Keep the final disclosure check when adding new transports. Measure its latency separately from model decoding. A cached offline record may be displayed to an authorized local user within its lease. It cannot by itself authorize a model request or a transfer.
+
+### 9C findings · 29 December 2026
+
+- [Local embedding trials](../evidence/frontagent-9c.md) used the 9B policy, an ephemeral versioned index and pinned MiniLM in Chrome WASM and native Windows CPU ONNX. Cold, partial, stale, cancelled, missing and recovered vectors were tested. Authorization lookup errors now evict cached vectors.
+- Browser and host matched 153/153 decisions. Each intercepted hosted path used the correct source or withheld on 255/255 cases. No wrong-source selections. Matched median warm browser ranking fell from 49 ms to 17.9 ms. Verify a running Docker container and live remote generation separately in 9I.
+- Default Nano copied 15/18 paraphrased actions. A test-only copy instruction reached 18/18 with higher latency. Keep the existing default. Ordinary chat found no reviewed action in 9 cases and none of the 9 mixed requests completed both steps. In 9E reject unsupported tool claims and verify both steps against their own sources.
 
 ## Module 9 · Unified agent intelligence
 
@@ -112,4 +118,4 @@ No training, private-data collection, additional model downloads, paid experimen
 - For each sprint record commit, configuration, reproducible commands, artifact hashes, tests, measurements, limitations and rollback. Run repository checks, builds and relevant security and mutation gates for implementation. Checkpoint separately. Keep implementation, independent qualification, publication and live deployment distinct.
 - Begin 10A design once 9A identifies the adapter boundaries. Require 9I evidence before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
 
-**Next executable task · 9C.** Define the embedding adapter contract and run matched cold and warm trials on approved labels. Reuse the 9B rejection checks with each adapter. No unauthorized label may reach the encoder. Version both query and index by encoder and revision. Report missing vectors separately from low relevance.
+**Next executable task · 9D.** Route ordinary chat through authorized candidate discovery. Start with the nine ordinary knowledge misses and the nine successful standalone page reads from 9C. Compare lexical, semantic and combined retrieval with fresh cases. Share one query vector across eligible sources per turn. Preserve strict mode, permission checks, ambiguity handling and the no-disclosure boundary. Keep mixed execution in 9E.

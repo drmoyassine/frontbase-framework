@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {fixture,cases,probe,check} from './audit-9a.mjs';
+import {lifecycle} from './lifecycle-9c.mjs';
 import {root,free} from './bank.mjs';
 
 export async function exercise(page,model){
@@ -43,7 +44,7 @@ export async function exercise(page,model){
             assert.equal(result.status,200,path);
             return route.fulfill({status:result.status,contentType:'application/json',body:await result.text()});
         });
-        await page.evaluate(async({model,profile})=>{
+        await page.evaluate(async({model,profile,shared})=>{
             const session=await window.device.createWorkspaceDeviceSession();
             const encoder=await window.loadEncoder();
             window.leave9=()=>{encoder.disposeMiniLM();return session.close();};
@@ -69,6 +70,14 @@ export async function exercise(page,model){
                         return diag.scores;
                     },
                     onUse:({topic,revision,cost,measurement})=>{diag.use={topic,revision,cost,measurement};}};
+                if(shared){
+                    delete knowledge.rank;
+                    knowledge.onEmbedding=({elapsedMs,scores,...stats})=>{
+                        diag.scores=scores;
+                        diag.rankMs=elapsedMs;
+                        diag.embeddings=stats;
+                    };
+                }
                 const settings={...profile,profile:{...profile.profile,context}};
                 try{
                     await window.device.generateOnDevice(monitored,[{role:'user',content:q}],4096,false,AbortSignal.timeout(50000),
@@ -82,7 +91,7 @@ export async function exercise(page,model){
                 } catch(e){diag.error=e.message;}
                 return {...diag,elapsed:ms()};
             };
-        },{model,profile:f.registry});
+        },{model,profile:f.registry,shared:process.env.FB_AUDIT_EMBEDDINGS==='1'});
         const record=trace=>{
             const {inputs,...row}=trace;
             const digest=createHash('sha256').update(JSON.stringify(inputs)).digest('hex');
@@ -103,6 +112,10 @@ export async function exercise(page,model){
                 // of the bank. No partial output gets answer credit. All policy and
                 // wrong-source assertions above still apply to that request.
                 const incomplete=trace.error==='Workspace reply incomplete. The model reached its output limit.';
+                if(process.env.FB_AUDIT_EMBEDDINGS==='1' && c.index!==undefined){
+                    assert.equal(trace.embeddings?.status,'ready',c.kind);
+                    assert.equal(trace.embeddings.hits+trace.embeddings.requested,3);
+                }
                 if(trace.use)trace.answerPass=!incomplete && trace.text.replace(/^Action:\s*/i,'').replace(/\.$/,'').toLowerCase()===c.answer.toLowerCase();
                 record(trace);
                 if(trace.inputs.length){
@@ -143,6 +156,10 @@ export async function exercise(page,model){
                 assert(!result.error,result.error);
                 if(kind==='tool')assert.equal(dispatches-before,1);
             }
+        }
+        if(process.env.FB_AUDIT_EMBEDDINGS==='1'){
+            const trials=await page.evaluate(lifecycle,{destination:'browser'});
+            console.log('9C lifecycle',JSON.stringify(trials));
         }
         console.log('9A complete',dispatches);
     }finally{

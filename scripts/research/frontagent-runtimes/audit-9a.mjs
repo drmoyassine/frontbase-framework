@@ -23,6 +23,12 @@ const banks=[
     ['bike maintenance','pine','oak','Lubricate chain','Inspect brakes','servicing a bicycle','bicycle repair'],
     ['seed storage','dry','cold','Label envelopes','Measure humidity','storing seeds','preserving seeds'],
     ['museum loans','silver','bronze','Photograph item','Register shipment','borrowing museum objects','lending artifacts'],
+    ['hotel checkin','orchid','lily','Confirm reservation','Issue key','checking into the hotel','arriving at a hotel'],
+    ['vehicle charging','bay','depot','Inspect connector','Scan badge','charging a car','recharging an electric vehicle'],
+    ['garment returns','silk','linen','Check tag','Review invoice','returning clothing','sending back clothes'],
+    ['ticket transfer','summer','winter','Confirm owner','Validate code','transferring a ticket','passing tickets to someone'],
+    ['equipment pickup','central','south','Check pass','Read barcode','collecting equipment','picking up gear'],
+    ['library renewal','bronze','silver','Scan card','Check balance','renewing a library book','extending a library loan'],
 ];
 export function cases(i) {
     const [subject,a,b,left,right,near,far]=banks[i];
@@ -52,6 +58,8 @@ export async function fixture({bounded=false}={}) {
         const skill=skills[0].id;
         const profile={name:'Audit assistant',systemPrompt:bounded
             ? WORKSPACE_DEFAULT_PROMPT+' Use only evidence provided in this turn. Copy a requested action alone. Omit anything you cannot verify.'
+            : process.env.FB_AUDIT_PROMPT==='copy' ? WORKSPACE_DEFAULT_PROMPT+
+              ' For an exact action request, copy the text after Action: from the supplied evidence. Stop at the end of that line. Never invent page names.'
             : WORKSPACE_DEFAULT_PROMPT,
             tools:['pages_list'],skills:[skill],context:{budget:4096,compact:true,historyTurns:1},
             generation:{temperature:0,topP:null,maxOutputTokens:64},loop:{mode:'smart',maxModelPasses:2,
@@ -145,14 +153,23 @@ export function check(i,c,trace){
     trace.outcome=actual?'included':c.index===undefined?'withheld':'miss';
 }
 
-export async function capture(){
+export async function capture({embeddings,ids,destinations=['browser','docker','remote']}={}){
     const f=await fixture();
     try{
         const traces=[];
-        for(const destination of ['browser','docker','remote']){
-            for(const [i,group] of f.rows.entries())if(group)for(const c of cases(i)){
+        for(const destination of destinations){
+            for(const [i,group] of f.rows.entries())if(group && (!ids||ids.includes(i)))for(const c of cases(i)){
                 const trace={i,destination,kind:c.kind,reads:0,inputs:[]};
                 const {knowledge,context}=probe(f,i,destination,c,trace);
+                if(embeddings){
+                    delete knowledge.rank;
+                    knowledge.embeddings=embeddings;
+                    knowledge.onEmbedding=({elapsedMs,scores,...stats})=>{
+                        trace.rankMs=elapsedMs;
+                        trace.scores=scores;
+                        trace.embeddings=stats;
+                    };
+                }
                 const complete=async(input,init)=>{
                     const body=await new Request(input,init).json();
                     assert(!body.tools?.length);

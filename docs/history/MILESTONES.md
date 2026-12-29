@@ -1,3 +1,5 @@
+2026-12-29 · **[FrontAgent 9C · local embedding checks](../evidence/frontagent-9c.md)** · Browser and native CPU MiniLM agreed on 153/153 shared guidance decisions. Six-thread Nano copied 15/18 paraphrased actions using the default profile. Zero wrong-source selections. Live Docker and external provider checks remain open. Next is 9D ordinary discovery, followed by verified mixed requests in 9E.
+
 2026-12-29 · **[FrontAgent 9B · local permission checks](../evidence/frontagent-9b.md)** · 72/72 adapter cases, 60/60 record checks and four real browser revocations before display passed. Zero wrong-source selections. 9C is next. Automatic discovery, verified combined turns and live hosted qualification remain open.
 
 2026-12-29 · **[FrontAgent 9A local baseline](../evidence/frontagent-9a.md)** · Seven Studio tabs audited. Visitor answer selection corrected locally. Ordinary knowledge discovery and combined requests remain open. Next is 9B permission validation before ranking. Live Docker and remote qualification remain in 9I. No rollout change.

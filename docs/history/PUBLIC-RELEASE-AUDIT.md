@@ -1,3 +1,5 @@
+2026-12-29 · [FrontAgent 9C](../evidence/frontagent-9c.md) adds a permission-scoped embedding index and optional host CPU MiniLM adapter. All 124 mutations were rejected. Real Chrome generation and intercepted hosted requests exercised strict guidance. The browser produced unsupported page details on mixed requests. Ordinary discovery, combined execution and live qualification remain open. No publication or deployment change.
+
 2026-12-29 · [FrontAgent 9B](../evidence/frontagent-9b.md) adds authorization before ranking and a final disclosure check for reviewed guidance. Local checks and 119 access mutations passed. The published packages and production sites are unchanged. Docker and remote completions were simulated.
 
 2026-12-29 · [FrontAgent 9A evidence](../evidence/frontagent-9a.md) records the local seven-tab audit, browser runs and visitor answer correction. Scripted hosted checks establish request behavior only. Live runtime parity, release and deployment remain outside this checkpoint.

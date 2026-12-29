@@ -8,18 +8,7 @@ export type WorkspaceAdvice = {
     persisted?: {query:Float32Array; entries:Float32Array[]};
 };
 
-const dimensions = 384;
-
-/** One unpadded sequence per inference, so all returned token positions are valid. */
-export function pooledEmbedding(hidden: Float32Array, tokens: number): Float32Array {
-    if (!tokens || hidden.length !== tokens * dimensions) throw new Error('Unexpected MiniLM shape');
-    const sum = new Float32Array(dimensions);
-    for (let i = 0; i < hidden.length; i++) sum[i % dimensions] += hidden[i];
-    const length = Math.hypot(...sum);
-    if (!Number.isFinite(length) || !length) throw new Error('Invalid MiniLM embedding');
-    // L2 normalization cancels the mean-pooling divisor.
-    return sum.map(value => value / length);
-}
+export {pooledEmbedding} from '@frontbase/agent/browser-models';
 
 const words = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().match(/[a-z0-9]+/g) ?? [];
 

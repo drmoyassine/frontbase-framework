@@ -52,6 +52,8 @@ for(const i of banks){
             t.answerPass??null,t.digest]);
     }
 }
+const embeddings=rows.filter(t=>t.embeddings).map(t=>[t.i,t.kind,t.embeddings.status,t.embeddings.hits,t.embeddings.requested]);
+const trials=log.match(/^9C lifecycle (.+)\r?$/m);
 const active=rows.filter(t=>t.use);
 function dist(values) {
     values.sort((a,b)=>a-b);
@@ -59,7 +61,7 @@ function dist(values) {
 }
 const warm=active.slice(1);
 const metric=f=>dist(warm.map(f));
-console.log(JSON.stringify({model:meta[1],revision:Number(meta[2]),profileSHA256:meta[3],banks,counts,...(releases.length && {context:4096,threads:6,releases}),
+console.log(JSON.stringify({model:meta[1],revision:Number(meta[2]),profileSHA256:meta[3],banks,counts,...(trials && {lifecycle:JSON.parse(trials[1])}),...(embeddings.length && {embeddings}),...(releases.length && {context:4096,threads:6,releases}),
     truncated:rows.filter(r=>r.error?.includes('output limit')).map(r=>[r.i,r.kind]),
     minFreeMiB:Number(log.match(/Minimum observed free MiB (\d+)/)[1]),
     firstStrictMs:active[0]?.first,warmStrictP50P95:{n:warm.length,firstMs:metric(t=>t.first),

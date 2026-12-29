@@ -1,6 +1,6 @@
 // Fresh host-side assignments. Only the completion stream is simulated.
 import assert from 'node:assert/strict';
-import {contextPermissions} from '@frontbase/agent/control-plane';
+import {contextPermissions,createEmbeddingIndex} from '@frontbase/agent/control-plane';
 import {member} from './intelligence-fixture.mjs';
 import {libraryFixture,consumer} from './knowledge-fixture.mjs';
 import {lookup,publishCase,stream} from './discovery-cases.mjs';
@@ -92,6 +92,18 @@ try {
                 },
                 onUse(row){uses++;if(row.topic!=='marina')wrong++;},
             };
+            if(process.argv.includes('--embeddings')){
+                const inspect=binding.rank;
+                delete binding.rank;
+                binding.embeddings=createEmbeddingIndex({
+                    revision:'permissions-test',dimensions:2,
+                    async encode(texts){
+                        await inspect(texts[0],texts.slice(1));
+                        // Exercise exact matches alongside genuine low similarity.
+                        return texts.map((_,i)=>new Float32Array(i?[0,1]:[1,0]));
+                    },
+                });
+            }
             const out=await lookup(binding,'Violet berth rental',async(input,init)=>{
                 providers++;
                 const data=await new Request(input,init).json();
