@@ -200,6 +200,17 @@ let response=await renderLiveLayoutPublication(db,'one',new Request('https://liv
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
 {
+ const measured=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/?private=avoid'),{...options,traffic:{secret:'test-only'}});
+ assert.equal(measured.status,400,'unsupported query rejected');
+ const clean=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),{...options,traffic:{secret:'test-only'}});
+ assert.equal(clean.status,200);
+ assert.doesNotMatch(await clean.text(),/fb-visit-choice/);
+ assert.doesNotMatch(await measured.text(),/fb-visit-choice/);
+ const counts=await db.query("SELECT key,value FROM settings WHERE tenant_slug=? AND key LIKE 'vu:h:%'",['one']);
+ assert.equal(counts.length,2);
+ assert.doesNotMatch(JSON.stringify(counts),/private|avoid/);
+}
+{
     const read=(headers={},path='/guide/',extra={})=>renderLiveLayoutPublication(db,'one',
         new Request('https://live.example'+path,{headers}),{...options,frontendEditing:true,...extra});
     const marker={'X-Frontbase-Offline':'snapshot-v1'};

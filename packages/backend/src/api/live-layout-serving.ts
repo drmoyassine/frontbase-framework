@@ -29,7 +29,9 @@ import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
 import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+import {trackLayout,type TrafficOptions,type PageInfo} from './visitor-traffic.js';
 export interface LiveLayoutServingOptions{
+    traffic?: TrafficOptions;
     hideBranding?: () => Promise<boolean>;
     offlineLists?:string;
     host:LiveLayoutHost;liveQuery:PublishedLiveQuery;swBundle?:string;frontendEditing?:boolean;
@@ -113,9 +115,11 @@ function offlineInquiryPage(authored:PageLayoutData, layout:PageLayoutData, url:
 }
 
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
+    if(options.traffic && !options.prepared && !options.previewDraft && !options.bindingEditor && !options.indexingOnly)
+        return trackLayout(db,owner,request,options.traffic,info=>serveLiveLayout(db,owner,request,options,undefined,info));
     return serveLiveLayout(db,owner,request,options);
 }
-async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response):Promise<Response|null>{
+async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response, visit?:PageInfo):Promise<Response|null>{
     const host=requestLiveLayoutHost(options.host);
     const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let close:(()=>void|Promise<void>)|undefined;
@@ -414,6 +418,14 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 }
                 : undefined,
         }, audienceConditionUser(audience));
+        if(visit){
+            const fixed=publication.staticPages.find(p=>p.pageId===resolved.sourcePageId);
+            const template=publication.templates.find(p=>p.pageId===resolved.sourcePageId);
+            visit.page=fixed?.originalPath??('/'+(template?.role??'detail')+'/');
+            visit.authenticated=audience.authenticated;
+            if(audience.authenticated && audience.userId)visit.userId=String(audience.userId);
+            visit.form=/<form\b(?![^>]*method=["']?get\b)|data-fb-inquiry/i.test(html);
+        }
         headers.set('Content-Language', locale);
         headers.set('X-Robots-Tag',resolved.document.robots);
         headers.set('Content-Type', 'text/html; charset=UTF-8');

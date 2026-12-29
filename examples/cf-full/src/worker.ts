@@ -1016,6 +1016,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     app.route('/', apiApp);
 
     const publicLiveOptions = {
+        traffic: {secret:sessionSecret},
         offlineLists:cloud ? undefined : opts.offlineLists,
         ...liveServingOptions(opts.runner,enrichCipher,opts.externalFetch??globalThis.fetch,enrichPhase2For),
         hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner,enrichCipher),
@@ -1231,6 +1232,7 @@ const worker = {
                     directLive??=live;
                     const response=await renderLiveLayoutPublication(runner,'_root',req,{
                         ...live,
+                        traffic:{secret:env.SESSION_SECRET!.trim(),defer:task=>ctx.waitUntil(task)},
                         offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                         // Saved Views retain all of the existing API route gates.
                         // A simple live directory query never invokes this fallback.

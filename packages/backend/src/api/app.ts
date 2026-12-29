@@ -40,6 +40,7 @@ import { registerVariablesRoutes } from './routes/variables.js';
 import {detailViewBindingColumns} from './directory-configuration.js';
 import {SiteConfigurationStore} from './site-configuration-store.js';
 import { registerMetaRoutes } from './routes/meta.js';
+import { registerTraffic } from './visitor-traffic.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
 import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
@@ -680,6 +681,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             return user !== null;
         }
         : undefined;
+    registerTraffic(app, runner, now);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

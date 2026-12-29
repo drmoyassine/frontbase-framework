@@ -17,6 +17,7 @@ const toolList = [
     { name: 'list_engines', label: 'List edge engines', description: 'List workspace edge engines. No arguments.', method: 'GET', path: '/api/edge-engines/' },
     { name: 'engine_info', label: 'Get edge engine', description: 'Read one engine. Arguments: id.', method: 'GET', path: '/api/edge-engines/:id' },
     { name: 'engine_status', label: 'Check edge engine health', description: 'Check the Local Edge engine. No arguments.', method: 'GET', path: '/api/edge-engines/local-edge/health-check' },
+    { name: 'traffic_summary', label: 'Traffic summary', description: 'Read aggregate site requests, status codes, crawler claims and render time for up to seven days. No visitor details. No arguments.', method: 'GET', path: '/api/visitors/summary' },
     { name: 'pages_list', label: 'List pages', description: 'List workspace pages. No arguments.', method: 'GET', path: '/api/pages/' },
     { name: 'pages_get', label: 'Get page', description: 'Read one page. Arguments: id.', method: 'GET', path: '/api/pages/:id/' },
     { name: 'pages_update', label: 'Edit page title or description', description: 'Change page metadata. Arguments: id, title and/or description.', method: 'PUT', path: '/api/pages/:id/' },
