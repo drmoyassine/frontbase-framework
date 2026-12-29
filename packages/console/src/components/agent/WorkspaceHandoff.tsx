@@ -159,6 +159,9 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
     const current=useRef<AbortController|null>(null);
     const stored=!temporary && !!tag;
     const run=snapshot?.run;
+    const receipts=run?.checkpoint?.receipts;
+    const labels={offload:'Background task',escalate:'Fallback',consult:'Consultation',collaborate:'Comparison',handoff:'Handoff'};
+    const approved=useRef<Extract<WorkspaceRunCommand,{hybrid:'start'}>|undefined>(undefined);
     const running=run?.state==='running';
     const ready=stored && snapshot!==undefined && !pending && !running && !error;
     async function request(body:WorkspaceRunCommand){
@@ -174,6 +177,7 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
         }finally{if(!next.signal.aborted)wait(false);}
     }
     useEffect(()=>{
+        approved.current=undefined;
         if(stored)void request({hybrid:'status'});
         return ()=>current.current?.abort();
     },[stored,tag]);
@@ -184,7 +188,9 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
     },[snapshot,pending,error,running]);
     function start(mode:WorkspaceRunMode,targets:WorkspaceDestination[],text:string,reviewers?:WorkspaceReviewer[],fields?:string[]){
         if(!tag || !ready || !text.trim() || !snapshot)return;
-        void request({hybrid:'start',mode,targets,text,tag,reviewers,fields,after:snapshot.after,id:crypto.randomUUID()});
+        const body={hybrid:'start' as const,mode,targets,text,tag,reviewers,fields,after:snapshot.after,id:crypto.randomUUID()};
+        approved.current=body;
+        void request(body);
     }
     const enabled=sources.some(s=>s.hosted && s.schedules) && !temporary;
     const control=useReviewSchedule(enabled,tag);
@@ -206,7 +212,13 @@ function OnlineTransfers({scope,tag,maxOutputTokens,loop,sources,message,tempora
             {run.state==='withdrawn' && <p>A reviewer changed. The previous result is no longer available.</p>}
             {run.state==='unverified' && <p>A reply didn’t match its assigned field. No answer was saved.</p>}
             {run.reply && <p className="whitespace-pre-wrap break-words">{run.reply}</p>}
-            {run.state==='interrupted' && <p>Delivery was uncertain. No automatic retry was sent.</p>}
+            {run.checkpoint && <p>{labels[run.checkpoint.goal]} · {run.checkpoint.control==='caller'?'Caller controls this request':'Destination controls this reply'} · {receipts?.filter(r=>r.status==='answered').length} answered</p>}
+            {run.state==='interrupted' && <p>{receipts?.length===0?'Stopped before dispatch.':'Check delivery before starting again.'} No automatic retry was sent.</p>}
+            {run.resumable && run.state==='interrupted' && approved.current?.id===run.id &&
+                <Button size="sm" disabled={pending} onClick={()=>{
+                    const body=approved.current;
+                    if(body?.id===run.id)void request({...body,after:run.id,resume:true});
+                }}>Resume approved request</Button>}
             {run.state==='unavailable' && <p>No approved model could start this request.</p>}
             <Button size="sm" variant="outline" disabled={pending}
                 onClick={()=>void request({hybrid:running?'cancel':'clear',id:run.id})}>
