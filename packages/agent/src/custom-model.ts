@@ -1,6 +1,6 @@
 /** Only the administrator may enroll a model. An agent references its stable ID.
  * Raw weights, endpoint URLs and credentials never come from a chat or a manifest import. */
-import {stockProfile,type StockProfile} from './model-registry.ts';
+import {importStockManifest,stockProfile,type StockProfile} from './model-registry.ts';
 
 export interface CustomModel {
     id:string;
@@ -34,6 +34,19 @@ export function customModel(json:string):Readonly<CustomModel> {
     return Object.freeze(meta);
 }
 
+/** Accept either a validated custom contract or an exact stock registry pin.
+ * Endpoints must independently attest the advertised bytes and capabilities. */
+export function endpointModel(json:string):Readonly<CustomModel>{
+    if(typeof json!=='string'||json.length>16384)throw Error('Invalid model description');
+    if(JSON.parse(json)?.role!=='generation')return customModel(json);
+    const pin=importStockManifest(json);
+    if(pin.role!=='generation')throw Error('Expected a generator');
+    const {sha256,bytes}=pin.decoder;
+    return Object.freeze({id:pin.id,alias:pin.alias,revision:sha256,sha256,bytes,
+        template:'embedded-jinja',license:pin.license,format:'GGUF',tools:true,
+        compatibleWith:pin.id,context:pin.referenceContext});
+}
+
 export interface ModelInput {
     stream:true;
     messages:ReadonlyArray<{role:string;content:unknown}>;
@@ -56,7 +69,7 @@ export interface HostConnection {
  * Host capability testing is independent of the advertised list of models. */
 export async function connectCustomModel(manifest:string,connection:HostConnection,
     attest:(pin:Readonly<CustomModel>,signal:AbortSignal)=>Promise<boolean>,signal:AbortSignal){
-    const pin=customModel(manifest);
+    const pin=endpointModel(manifest);
     async function permit(abort:AbortSignal) {
         abort.throwIfAborted();
         if(!await connection.authorized(abort))throw Error('Model connection revoked');

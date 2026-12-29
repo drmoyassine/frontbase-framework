@@ -99,6 +99,14 @@
       "types": "./dist/owner-connection.d.ts",
       "import": "./dist/owner-connection.js"
     },
+    "./managed-compute": {
+      "types": "./dist/managed-compute.d.ts",
+      "import": "./dist/managed-compute.js"
+    },
+    "./placement": {
+      "types": "./dist/placement.d.ts",
+      "import": "./dist/placement.js"
+    },
     "./model-registry": {
       "types": "./dist/model-registry.d.ts",
       "import": "./dist/model-registry.js"
