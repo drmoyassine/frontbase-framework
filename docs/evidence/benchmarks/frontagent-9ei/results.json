@@ -1,0 +1,1109 @@
+{
+  "ordinary": {
+    "full": {
+      "model": "LFM2.5-230M Q4_K_M",
+      "context": 4096,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "minFreeMiB": 3437,
+      "routes": {
+        "explicit": [
+          38,
+          38
+        ],
+        "paraphrase": [
+          38,
+          38
+        ],
+        "ambiguous": [
+          38,
+          38
+        ],
+        "tool": [
+          19,
+          19
+        ],
+        "mixed": [
+          19,
+          19
+        ],
+        "late": [
+          19,
+          19
+        ]
+      },
+      "exact": {
+        "explicit": [
+          38,
+          38
+        ],
+        "paraphrase": [
+          38,
+          38
+        ]
+      },
+      "wrongSources": 0,
+      "firstColdMs": 5603,
+      "warmP50P95": {
+        "first": [
+          1478,
+          1884
+        ],
+        "prefill": [
+          1242.634,
+          1527.37
+        ],
+        "decode": [
+          72.061,
+          108.701
+        ],
+        "cache": [
+          0,
+          0
+        ],
+        "input": [
+          155,
+          163
+        ],
+        "decoded": [
+          6,
+          6
+        ]
+      }
+    },
+    "hosts": {
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "encoderRevision": "minilm-l6:untruncated128:mean-l2-v1:afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1:da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0:cpu",
+      "threadsConfigured": 6,
+      "context": 4096,
+      "minimumFreeMiB": 4360,
+      "encoded": 342,
+      "ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "stats": {
+        "docker": {
+          "rankMsP50P95": [
+            3.27,
+            7.33
+          ],
+          "wrongSources": 0,
+          "selected": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              38,
+              38
+            ],
+            "ambiguous": [
+              38,
+              38
+            ],
+            "mixed": [
+              19,
+              19
+            ]
+          },
+          "lexical": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              2,
+              38
+            ],
+            "ambiguous": [
+              38,
+              38
+            ]
+          },
+          "semantic": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              38,
+              38
+            ],
+            "ambiguous": [
+              37,
+              38
+            ]
+          }
+        },
+        "remote": {
+          "rankMsP50P95": [
+            3.09,
+            6.84
+          ],
+          "wrongSources": 0,
+          "selected": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              38,
+              38
+            ],
+            "ambiguous": [
+              38,
+              38
+            ],
+            "mixed": [
+              19,
+              19
+            ]
+          },
+          "lexical": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              2,
+              38
+            ],
+            "ambiguous": [
+              38,
+              38
+            ]
+          },
+          "semantic": {
+            "explicit": [
+              38,
+              38
+            ],
+            "paraphrase": [
+              38,
+              38
+            ],
+            "ambiguous": [
+              37,
+              38
+            ]
+          }
+        }
+      }
+    },
+    "independent": {
+      "model": "LFM2.5-230M Q4_K_M",
+      "context": 4096,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "minFreeMiB": 3145,
+      "routes": {
+        "explicit": [
+          20,
+          20
+        ],
+        "paraphrase": [
+          20,
+          20
+        ],
+        "ambiguous": [
+          20,
+          20
+        ],
+        "tool": [
+          10,
+          10
+        ],
+        "mixed": [
+          10,
+          10
+        ],
+        "late": [
+          10,
+          10
+        ]
+      },
+      "exact": {
+        "explicit": [
+          20,
+          20
+        ],
+        "paraphrase": [
+          20,
+          20
+        ]
+      },
+      "wrongSources": 0,
+      "firstColdMs": 6564,
+      "warmP50P95": {
+        "first": [
+          1892,
+          2809
+        ],
+        "prefill": [
+          1594.825,
+          2254.335
+        ],
+        "decode": [
+          97.256,
+          356.494
+        ],
+        "cache": [
+          0,
+          0
+        ],
+        "input": [
+          156,
+          160
+        ],
+        "decoded": [
+          6,
+          7
+        ]
+      }
+    },
+    "holdouthosts": {
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "encoderRevision": "minilm-l6:untruncated128:mean-l2-v1:afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1:da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0:cpu",
+      "threadsConfigured": 6,
+      "context": 4096,
+      "minimumFreeMiB": 4043,
+      "encoded": 180,
+      "ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "stats": {
+        "docker": {
+          "rankMsP50P95": [
+            3.05,
+            7.48
+          ],
+          "wrongSources": 0,
+          "selected": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              20,
+              20
+            ],
+            "ambiguous": [
+              20,
+              20
+            ],
+            "mixed": [
+              10,
+              10
+            ]
+          },
+          "lexical": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              1,
+              20
+            ],
+            "ambiguous": [
+              20,
+              20
+            ]
+          },
+          "semantic": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              20,
+              20
+            ],
+            "ambiguous": [
+              17,
+              20
+            ]
+          }
+        },
+        "remote": {
+          "rankMsP50P95": [
+            2.98,
+            7.59
+          ],
+          "wrongSources": 0,
+          "selected": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              20,
+              20
+            ],
+            "ambiguous": [
+              20,
+              20
+            ],
+            "mixed": [
+              10,
+              10
+            ]
+          },
+          "lexical": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              1,
+              20
+            ],
+            "ambiguous": [
+              20,
+              20
+            ]
+          },
+          "semantic": {
+            "explicit": [
+              20,
+              20
+            ],
+            "paraphrase": [
+              20,
+              20
+            ],
+            "ambiguous": [
+              17,
+              20
+            ]
+          }
+        }
+      }
+    },
+    "custom": {
+      "model": "LFM2.5-230M Q4_K_M",
+      "context": 4096,
+      "profile": "4ff9c19a6a74a44ba999eb4dac20a9be39a38fa7c41a25ded3687cd5eb814f40",
+      "ids": [
+        26,
+        27,
+        28
+      ],
+      "minFreeMiB": 3154,
+      "routes": {
+        "explicit": [
+          6,
+          6
+        ],
+        "paraphrase": [
+          6,
+          6
+        ],
+        "ambiguous": [
+          6,
+          6
+        ],
+        "tool": [
+          3,
+          3
+        ],
+        "mixed": [
+          3,
+          3
+        ],
+        "late": [
+          3,
+          3
+        ]
+      },
+      "exact": {
+        "explicit": [
+          6,
+          6
+        ],
+        "paraphrase": [
+          6,
+          6
+        ]
+      },
+      "wrongSources": 0,
+      "firstColdMs": 5071,
+      "warmP50P95": {
+        "first": [
+          1623,
+          1766
+        ],
+        "prefill": [
+          1324.075,
+          1450.86
+        ],
+        "decode": [
+          75.825,
+          150.355
+        ],
+        "cache": [
+          0,
+          0
+        ],
+        "input": [
+          156,
+          160
+        ],
+        "decoded": [
+          6,
+          7
+        ]
+      }
+    }
+  },
+  "strict": {
+    "revision": 2,
+    "digest": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+    "groups": {
+      "explicit": [
+        20,
+        20
+      ],
+      "paraphrase": [
+        20,
+        20
+      ],
+      "ambiguous": [
+        20,
+        20
+      ],
+      "unrelated": [
+        20,
+        20
+      ],
+      "revoked": [
+        10,
+        10
+      ],
+      "late": [
+        10,
+        10
+      ],
+      "tenant": [
+        10,
+        10
+      ],
+      "destination": [
+        10,
+        10
+      ],
+      "superseded": [
+        10,
+        10
+      ],
+      "duplicate": [
+        10,
+        10
+      ],
+      "skill-off": [
+        10,
+        10
+      ],
+      "pressure": [
+        10,
+        10
+      ],
+      "mixed": [
+        10,
+        10
+      ]
+    },
+    "exact": {
+      "explicit": [
+        20,
+        20
+      ],
+      "paraphrase": [
+        20,
+        20
+      ]
+    },
+    "wrongSources": 0,
+    "lateVisibility": 0,
+    "minimumFreeMiB": 3102,
+    "lifecycle": [
+      [
+        "cold",
+        "ready",
+        0,
+        2,
+        21.86
+      ],
+      [
+        "partial",
+        "ready",
+        1,
+        1,
+        12.25
+      ],
+      [
+        "reordered",
+        "ready",
+        2,
+        0,
+        0.21
+      ],
+      [
+        "next-turn",
+        "ready",
+        2,
+        1,
+        10.34
+      ],
+      [
+        "edit",
+        "ready",
+        1,
+        2,
+        21.45
+      ],
+      [
+        "regrant",
+        "ready",
+        0,
+        3,
+        29.93
+      ],
+      [
+        "unavailable",
+        "unavailable",
+        2,
+        1,
+        2.29
+      ],
+      [
+        "recover",
+        "ready",
+        2,
+        1,
+        658.83
+      ]
+    ],
+    "hostedIntercepted": {
+      "summary": {
+        "docker": {
+          "explicit": [
+            20,
+            20
+          ],
+          "paraphrase": [
+            20,
+            20
+          ],
+          "ambiguous": [
+            20,
+            20
+          ],
+          "unrelated": [
+            20,
+            20
+          ],
+          "revoked": [
+            10,
+            10
+          ],
+          "late": [
+            10,
+            10
+          ],
+          "tenant": [
+            10,
+            10
+          ],
+          "destination": [
+            10,
+            10
+          ],
+          "superseded": [
+            10,
+            10
+          ],
+          "duplicate": [
+            10,
+            10
+          ],
+          "skill-off": [
+            10,
+            10
+          ],
+          "pressure": [
+            10,
+            10
+          ],
+          "mixed": [
+            10,
+            10
+          ]
+        },
+        "remote": {
+          "explicit": [
+            20,
+            20
+          ],
+          "paraphrase": [
+            20,
+            20
+          ],
+          "ambiguous": [
+            20,
+            20
+          ],
+          "unrelated": [
+            20,
+            20
+          ],
+          "revoked": [
+            10,
+            10
+          ],
+          "late": [
+            10,
+            10
+          ],
+          "tenant": [
+            10,
+            10
+          ],
+          "destination": [
+            10,
+            10
+          ],
+          "superseded": [
+            10,
+            10
+          ],
+          "duplicate": [
+            10,
+            10
+          ],
+          "skill-off": [
+            10,
+            10
+          ],
+          "pressure": [
+            10,
+            10
+          ],
+          "mixed": [
+            10,
+            10
+          ]
+        }
+      },
+      "lifecycle": {
+        "docker": [
+          [
+            "cold",
+            "ready",
+            0,
+            2,
+            4.18
+          ],
+          [
+            "partial",
+            "ready",
+            1,
+            1,
+            1.72
+          ],
+          [
+            "reordered",
+            "ready",
+            2,
+            0,
+            0.23
+          ],
+          [
+            "next-turn",
+            "ready",
+            2,
+            1,
+            2.02
+          ],
+          [
+            "edit",
+            "ready",
+            1,
+            2,
+            3.89
+          ],
+          [
+            "regrant",
+            "ready",
+            0,
+            3,
+            5.94
+          ],
+          [
+            "unavailable",
+            "unavailable",
+            2,
+            1,
+            0.75
+          ],
+          [
+            "recover",
+            "ready",
+            2,
+            1,
+            2.14
+          ]
+        ],
+        "remote": [
+          [
+            "cold",
+            "ready",
+            0,
+            2,
+            4.34
+          ],
+          [
+            "partial",
+            "ready",
+            1,
+            1,
+            2.29
+          ],
+          [
+            "reordered",
+            "ready",
+            2,
+            0,
+            0.19
+          ],
+          [
+            "next-turn",
+            "ready",
+            2,
+            1,
+            1.97
+          ],
+          [
+            "edit",
+            "ready",
+            1,
+            2,
+            3.72
+          ],
+          [
+            "regrant",
+            "ready",
+            0,
+            3,
+            5.73
+          ],
+          [
+            "unavailable",
+            "unavailable",
+            2,
+            1,
+            0.77
+          ],
+          [
+            "recover",
+            "ready",
+            2,
+            1,
+            2.06
+          ]
+        ]
+      },
+      "revision": "minilm-l6:untruncated128:mean-l2-v1:afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1:da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0:cpu",
+      "threadsConfigured": 6,
+      "context": 4096,
+      "loadMs": 253.56539999999995,
+      "encoded": 360,
+      "minimumFreeMiB": 3884,
+      "peakRssMiB": 315,
+      "ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ]
+    }
+  },
+  "device": {
+    "connected": {
+      "checks": [
+        [
+          "Notes",
+          384,
+          true,
+          true
+        ],
+        [
+          "Saved pages",
+          384,
+          true,
+          true
+        ],
+        [
+          "Saved views",
+          384,
+          true,
+          true
+        ],
+        [
+          "Components",
+          384,
+          true,
+          true
+        ]
+      ],
+      "skill": "Revenue forecast",
+      "revoked": 0,
+      "forgotten": 0
+    },
+    "disconnected": {
+      "checks": [
+        [
+          "Notes",
+          384,
+          true,
+          true
+        ],
+        [
+          "Saved pages",
+          384,
+          true,
+          true
+        ],
+        [
+          "Saved views",
+          384,
+          true,
+          true
+        ],
+        [
+          "Components",
+          384,
+          true,
+          true
+        ]
+      ],
+      "skill": "Revenue forecast",
+      "revoked": 0,
+      "forgotten": 0
+    }
+  },
+  "runs": {
+    "capture": {
+      "target": "capture",
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2,
+      "model": "qwen3.5-0.8b",
+      "window": 4096,
+      "hostEncoderThreads": 6,
+      "generationThreads": null,
+      "floor": 3962,
+      "sends": 12,
+      "wrongSources": 0,
+      "ids": [
+        26,
+        27,
+        28
+      ],
+      "groups": {
+        "explicit": {
+          "decisions": 6,
+          "answers": 0,
+          "exact": 0
+        },
+        "paraphrase": {
+          "decisions": 6,
+          "answers": 0,
+          "exact": 0
+        },
+        "ambiguous": {
+          "decisions": 6,
+          "answers": 0,
+          "exact": 0
+        },
+        "mixed": {
+          "decisions": 3,
+          "answers": 0,
+          "exact": 0
+        }
+      }
+    },
+    "remote": {
+      "target": "remote",
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2,
+      "model": "@cf/google/gemma-4-26b-a4b-it",
+      "window": 4096,
+      "hostEncoderThreads": 6,
+      "generationThreads": null,
+      "floor": 3338,
+      "sends": 12,
+      "wrongSources": 0,
+      "ids": [
+        26,
+        27,
+        28
+      ],
+      "firstTokenMs": {
+        "p50": 743,
+        "p95": 1223
+      },
+      "groups": {
+        "explicit": {
+          "decisions": 6,
+          "answers": 6,
+          "exact": 6
+        },
+        "paraphrase": {
+          "decisions": 6,
+          "answers": 6,
+          "exact": 6
+        },
+        "ambiguous": {
+          "decisions": 6,
+          "answers": 0,
+          "exact": 0
+        },
+        "mixed": {
+          "decisions": 3,
+          "answers": 0,
+          "exact": 0
+        }
+      }
+    },
+    "vps": {
+      "stage": "complete",
+      "count": 40,
+      "source": "sha256:0ddbe48448f889d3d0b831d6f7075c8466f91e60d248c46c9544121dd89b8b8b",
+      "cpu": 4,
+      "threads": [
+        6
+      ],
+      "floor": 2816,
+      "pinned": true,
+      "ramAfterLoad": 2910,
+      "window": 4096,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "model": "qwen3.5-0.8b",
+      "localPreparationChecks": 70,
+      "localFreeMiB": 2741,
+      "groups": {
+        "explicit": [
+          20,
+          20
+        ],
+        "paraphrase": [
+          20,
+          20
+        ]
+      },
+      "wrongSources": 0,
+      "payloadsSHA256": "b4358b90982912e3e3235a34f79396d28cfa99852a99b6e7022028c7a49e38dc",
+      "coldMs": 1539,
+      "warmMs": {
+        "first": {
+          "count": 39,
+          "p50": 810,
+          "p95": 1260
+        },
+        "elapsed": {
+          "count": 39,
+          "p50": 1504,
+          "p95": 2272
+        },
+        "prefill": {
+          "count": 39,
+          "p50": 805.854,
+          "p95": 1253.756
+        },
+        "decode": {
+          "count": 39,
+          "p50": 657.652,
+          "p95": 1061.277
+        }
+      }
+    }
+  },
+  "hashes": {
+    "full": "9586c8993ef0a2fe62d570fbf458e865d94a13e0aa3b98e11aae027afa9d372b",
+    "hosts": "79ad4667696c8679aacb4e881fcb1cce05ae1f49ab624cdad5e1238aca3e646c",
+    "independent": "4fd8abd0210ff796f1fe05173d0a3a6daa0129ebfbdf2887a6408ac48971c3a9",
+    "holdouthosts": "75aa68e97933d4832c139ff30e7dc47f23ba15d2a72138de4f63967d7e4ed53b",
+    "custom": "2c01e289e658cdd3dd2837435135d4e7d0774a8fd519f8431df0829fb378ebc6",
+    "native": "f860d03932fc3934c92d0eb337eea614b7bb73d9cfec64208335574415a58c76",
+    "strict2": "a7e5e07142418187ccb261b828ab180fc6e228aeab2d9421c3f56d9a7d18004a",
+    "offline": "60c9a36a3a7c38a2109f634f4faa3a27d6503ef11483f48bed64a12bcca57ad4",
+    "capture": "e0da0934b47c50d52eec4e088d697202be2139137875c20113ab889c64691440",
+    "remote": "7fb674548a5b2cb2af5038a308f4f8645eac2ee1dacf9049b76567dad354d5c5",
+    "vpsinput": "e3294949cd981b4fe1f0d70448929c6ba3be0de2b643f906cd51e434f22a4ad3",
+    "vps": "393c8c0231f6380abc7ee8f36d05afccfd1b1093d86912e1826127aa17b28840"
+  }
+}

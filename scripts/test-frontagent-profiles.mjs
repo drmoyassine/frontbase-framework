@@ -100,7 +100,7 @@ const files = new Map([
     [miniLMAssets.tokenizer.path, resolve(models, 'mini.tokenizer.json')],
 ]);
 const audit9=discoveryBank==='9a';
-if (audit9) {
+if (audit9 || (discoveryBank && process.env.FB_AUDIT_MEDIA)) {
     for(const entry of [miniLMAssets.encoder,miniLMAssets.tokenizer,nanoModel,qwenModel,miniModel,visionModel]){
         const name=entry.upstreamUrl.split('/').pop();
         if (process.env.FB_AUDIT_MEDIA) files.set(entry.path,join(process.env.FB_AUDIT_MEDIA,name));
@@ -390,7 +390,8 @@ try {
                         continue;
                     }
                     if(audit9){
-                        const {exercise}=await import('./research/frontagent-runtimes/audit-9a-browser.mjs');
+                        const {exercise}=process.env.FB_DISCOVERY_9D==='1'?await import('./research/frontagent-runtimes/ordinary-9d.mjs'):
+                            await import('./research/frontagent-runtimes/audit-9a-browser.mjs');
                         await exercise(page,active.model);
                         continue;
                     }

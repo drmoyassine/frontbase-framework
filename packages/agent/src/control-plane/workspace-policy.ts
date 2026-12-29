@@ -311,7 +311,35 @@ export function workspaceReviewLimit(loop:LoopSettings|undefined,output?:number|
 }
 export type WorkspaceReviewer = {id:string;revision:number};
 export type WorkspaceReview = WorkspaceReviewer & {name:string;maxOutputTokens:number;reply?:string};
+/** Portable, bounded progress only. The server retains the approval binding.
+ * Completing a model call does not verify the contents of its reply. */
+export type RunCheckpoint={
+  version:1; revision:number; approval:string; generation:number;
+  goal:'escalate'|'offload'|'consult'|'collaborate'|'handoff';
+  control:'caller'|'destination'; budget:{attempts:number;output:number;until:number};
+  pending:number[];
+  receipts:{step:number;status:'claimed'|'declined'|'skipped'|'answered';evidence?:number}[];
+};
+/** The next claim must match the active approved step. A transferred
+ * destination may finish its own claim, never delegate or switch targets. */
+export function advanceCheckpoint(saved:RunCheckpoint,step:number,
+  status:RunCheckpoint['receipts'][number]['status'],evidence?:number):RunCheckpoint {
+  const current=saved.receipts.find(r=>r.step===step);
+  const starting=status==='claimed'||status==='skipped';
+  if(saved.pending[0]!==step || step>saved.budget.attempts ||
+      (starting ? current || saved.control!=='caller' : current?.status!=='claimed' ||
+       saved.control!==(saved.goal==='handoff'?'destination':'caller') || evidence!==current.evidence))
+    throw Error('Invalid dispatch receipt.');
+  const receipts=saved.receipts.filter(r=>r.step!==step);
+  receipts.push({step,status,...(evidence!==undefined && {evidence})});
+  const control=saved.goal==='handoff' && (status==='claimed'||status==='answered')?'destination':'caller';
+  const closed=status==='answered' && saved.goal!=='collaborate' ||
+      (status==='declined'||status==='skipped') && saved.goal!=='escalate';
+  return {...saved,control,receipts,pending:closed?[]:status==='claimed'?saved.pending:saved.pending.slice(1)};
+}
 export type WorkspaceRun = {
+  checkpoint?:RunCheckpoint;
+  resumable?:boolean;
   id:string; mode:WorkspaceRunMode; state:WorkspaceRunState; destination:WorkspaceDestination;
   attempt:number; reply?:string; reviews?:WorkspaceReview[];
 };
@@ -373,13 +401,15 @@ export type ReviewStatus = {
 };
 export type WorkspaceRunCommand = {hybrid:'status'} | {hybrid:'cancel'|'clear';id:string} |
   {hybrid:'start'; id:string; after:string|null; tag:string; mode:WorkspaceRunMode;
+   resume?:true; transfer?:true;
    targets:WorkspaceDestination[]; text:string; reviewers?:WorkspaceReviewer[];
    /** One eligible field label per reviewer. Each reviewer is asked for its
     * field, and every reply must match that field exactly or none is stored. */
    fields?:string[]};
 
 export function workspaceTransferAllowed(loop:LoopSettings|undefined, mode:WorkspaceRunMode, targets:WorkspaceDestination[]) {
-  if(!loop || !targets.length || targets.some(t=>t.source==='browser-cpu-wasm'))return false;
+  if(!loop || !targets.length || targets.length>4 || targets.some(t=>t.source==='browser-cpu-wasm') ||
+    new Set(targets.map(t=>JSON.stringify([t.source,t.model]))).size!==targets.length)return false;
   if(mode==='handoff')return targets.length===1 && workspaceHandoffAllowed(loop,targets[0]!.source,targets[0]!.model);
   const chain=loop.recoveryModels;
   return mode==='recovery' && !!chain && chain.length===targets.length &&

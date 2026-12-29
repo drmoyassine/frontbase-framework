@@ -28,7 +28,15 @@ const comparison='/agent/dist/control-plane/learning.js';
 const compareSuite='../../agent/test-learning.mjs';
 const embedding='/agent/dist/control-plane/embeddings.js';
 const embeddingSuite='./agent-embeddings.mjs';
+const smartSuite='./agent-smart-discovery.mjs';
+const assignment='/backend/dist/api/routes/workspace-guidance.js';
 const mutations=[
+    ['explicit grant denial',assignment,'!resolveMemoryAccess(recipient, destination)','false',smartSuite],
+    ['workspace actor',assignment,'recipient.actor.id !== user','false',smartSuite],
+    ['workspace tenant',assignment,'recipient.scope.tenant !== tenant','false',smartSuite],
+    ['workspace revision',assignment,'recipient.agent.revision !== agent.revision','false',smartSuite],
+    ['workspace authorization',assignment,'!await card.authorize(card, recipient, destination, signal)','false',smartSuite],
+    ['workspace candidate set',assignment,"read === pool + '.' + i","read.endsWith('.' + i)",smartSuite],
     ['embedding identity',embedding,'revision, dimensions, binding, destination,','revision, dimensions, destination,',embeddingSuite],
     ['embedding destination',embedding,'revision, dimensions, binding, destination,','revision, dimensions, binding,',embeddingSuite],
     ['embedding grant',embedding,'c.topic, c.revision, c.stamp, c.appliesWhen','c.topic, c.revision, c.appliesWhen',embeddingSuite],
@@ -84,8 +92,9 @@ const mutations=[
     ['unknown result',learning,"last.kind === 'applied' ? 'unknown'","last.kind === 'applied' ? 'passed'",learnSuite],
     ['harm overrides match',learning,"last.harm ? 'harm'","false ? 'harm'",learnSuite],
     ['immutable objective',learning,"cohort, spec, versionKey","cohort, spec.run, versionKey",learnSuite],
-    ['catalog change',discovery,'current.length !== cards.length || cards.some','false && cards.some',discoverySuite],
-    ['revision stamp',discovery,'old.stamp === row.stamp','true',discoverySuite],
+    ['catalog change',discovery,'current.length !== versions.size || new Set(current.map(identity)).size !== versions.size','false','./agent-smart-discovery.mjs'],
+    ['revision stamp',discovery,'c.topic, c.stamp, c.revision','c.topic, c.revision','./agent-smart-discovery.mjs'],
+    ['qualifier change',discovery,'c.appliesWhen, c.qualifiers]', 'c.appliesWhen]','./agent-smart-discovery.mjs'],
     ['required qualifier',discovery,'!picked.qualifiers.every(t => words.has(t))','false',discoverySuite],
     ['close ranks',discovery,'best.score - second.score < 0.08','false',discoverySuite],
     ['discovery threshold',discovery,'best.score < 0.45','false',discoverySuite],

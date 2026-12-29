@@ -1,3 +1,4 @@
+import {pairedRead,splitGuidance} from './control-plane/workspace-discovery.ts';
 import {contextPermissions} from './control-plane/context-permissions.ts';
 import {discoverKnowledge, type KnowledgeDiscovery, type KnowledgeUse} from './control-plane/knowledge-discovery.ts';
 import { ContextBudgetError, type ContextLimits, type ContextFragment } from './control-plane/context-budget.ts';
@@ -76,7 +77,7 @@ export type WorkspaceBudget = ContextLimits & {
 };
 
 export type WorkspaceMemory = {
-    guidance?: {receipt:KnowledgeUse; onUse?:KnowledgeDiscovery['onUse']; prepare?:(signal:AbortSignal)=>Promise<boolean>};
+    guidance?: {quoteAction?:boolean; receipt:KnowledgeUse; onUse?:KnowledgeDiscovery['onUse']; prepare?:(signal:AbortSignal)=>Promise<boolean>};
     recipient: import('./control-plane/memory.ts').MemoryRecipient;
     source: import('./control-plane/memory.ts').MemoryReference;
     destination: import('./control-plane/memory.ts').MemoryDestination;
@@ -113,8 +114,23 @@ export async function runWorkspaceHarnessTurn(options: {
         const memory=await discoverKnowledge(options.knowledge,last.content,options.loop?.skillMode==='off',signal)
             .catch(()=>null);
         if (!memory || signal.aborted) return unavailable();
-        options={...options,memory,signal,messages:[last],tools:[],
-            systemPrompt:options.systemPrompt+'\nUse only applicable guidance. Respect exceptions and never recommend prohibited steps.'};
+        // A caller that supplied only a library cannot also attest to a
+        // workspace result. No partial model text may reach the viewer.
+        if(pairedRead(last.content)){
+            const chunks=[{type:'start'},{type:'text-start',id:'ask'},
+                {type:'text-delta',id:'ask',delta:splitGuidance},{type:'text-end',id:'ask'},
+                {type:'finish',finishReason:'stop'}];
+            return new Response(chunks.map(p=>'data: '+JSON.stringify(p)+'\n\n').join('')+'data: [DONE]\n\n',{
+                headers:{'content-type':'text/event-stream','cache-control':'no-store','x-vercel-ai-ui-message-stream':'v1'}});
+        }
+        options={...options,memory,signal,messages:[last],tools:[]};
+    }
+    if(options.memory?.guidance){
+        const request=options.messages.at(-1)?.content??'';
+        const verbatim=!options.knowledge && /\baction\b/i.test(request) && /\b(?:verbatim|exact|word for word)\b/i.test(request);
+        const format=verbatim?' For an exact action request, copy the text after Action: from the supplied evidence. Stop at the end of that line. Never invent details.':'';
+        options={...options,memory:{...options.memory,guidance:{...options.memory.guidance,quoteAction:verbatim}},
+            systemPrompt:options.systemPrompt+format+'\nUse only applicable guidance. Respect exceptions and never recommend prohibited steps.'};
     }
     if (options.memory) {
         const {recipient,destination,source}=options.memory;

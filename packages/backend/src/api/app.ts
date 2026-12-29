@@ -182,6 +182,7 @@ export interface CreateApiAppDeps {
      *  Cloudflare/D1 descriptor. */
     workspaceAI?: WorkspaceAI;
     workspaceMemory?: import('./memory-bridge.js').WorkspaceConnection;
+    workspaceDiscovery?: import('./routes/workspace-guidance.js').WorkspaceDiscovery;
     agentControlPlane?: AgentControlPlaneConfig;
     hostedFrontAgentModel?: string;
     systemEdge?: SystemEdgeDescriptor;
@@ -803,9 +804,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         const linked=deps.workspaceMemory&&deps.sessionSecret
             ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)
             : undefined;
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch,runner);
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch,runner,deps.workspaceDiscovery);
     }
-    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog, offline?.workspaceScope);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog, offline?.workspaceScope, deps.cloudMode?undefined:deps.workspaceDiscovery);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor, deps.cloudMode ? undefined : deps.offlineLists);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

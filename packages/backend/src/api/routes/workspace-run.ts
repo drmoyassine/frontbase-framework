@@ -1,8 +1,8 @@
 import {z} from 'zod';
 import {
-    workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, reviewExactReply, reviewFields, reviewQuestion,
+    advanceCheckpoint, workspaceTransferAllowed, workspaceReviewLimit, streamWorkspaceHarnessReply, reviewExactReply, reviewFields, reviewQuestion,
     WORKSPACE_MAX_TURN_MS,
-    type WorkspaceReviewer, type WorkspaceReview, type WorkspaceDestination, type WorkspaceRun, type WorkspaceRunMode,
+    type RunCheckpoint, type WorkspaceReviewer, type WorkspaceReview, type WorkspaceDestination, type WorkspaceRun, type WorkspaceRunMode,
 } from '@frontbase/agent/control-plane';
 import type {KeyValueStore} from '../store.js';
 import type {workspaceRunGrant} from './workspace-agent-profile.js';
@@ -12,14 +12,27 @@ const pair=z.object({source:z.string().min(1).max(400),model:z.string().min(1).m
 const command=z.union([
     z.object({hybrid:z.literal('status')}).strict(),
     z.object({hybrid:z.enum(['cancel','clear']),id}).strict(),
-    z.object({hybrid:z.literal('start'),id,after:id.nullable(),mode:z.enum(['handoff','recovery']),
+    z.object({hybrid:z.literal('start'),id,resume:z.literal(true).optional(),transfer:z.literal(true).optional(),after:id.nullable(),mode:z.enum(['handoff','recovery']),
         reviewers:z.array(z.object({id,revision:z.number().int().positive()}).strict()).min(1).max(2).optional(),
         // One assigned field label per reviewer, checked with the scheduled
         // review's rule. It never selects a field on the model's behalf.
         fields:z.array(z.string().min(1).max(60)).min(1).max(2).optional(),
         tag:z.string().length(64),targets:z.array(pair).min(1).max(4),text:z.string().max(32000).refine(s=>!!s.trim())}).strict(),
 ]);
-type Slot=WorkspaceRun & {tag:string;until:number};
+type Slot=WorkspaceRun & {tag:string;until:number;binding?:string};
+
+// Pin the exact, user-approved input and ordering without storing a second
+// copy of the message, credentials, field values or provider state.
+async function approvalBinding(value:unknown){
+    const bytes=new TextEncoder().encode(JSON.stringify(value));
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function canContinue(slot:Slot,time:number){
+    const cp=slot.checkpoint;
+    return !!cp && cp.version===1 && cp.approval===slot.id && cp.generation===1 &&
+        cp.receipts.length===0 && slot.attempt===1 && slot.until>time && cp.budget.until===slot.until &&
+        (slot.state==='interrupted' || slot.state==='running');
+}
 export type Attempt={
     mode:WorkspaceRunMode; tag:string; signal:AbortSignal;
     review?:WorkspaceReview;
@@ -72,10 +85,11 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                 state:'withdrawn',destination:slot.destination}});
         if(!slot || slot.state==='cleared'||slot.tag!==auth.tag)
             return Response.json({after:slot?.id??null,run:null});
-        const {tag,until,...run}=slot;
+        const {tag,until,binding,...run}=slot;
+        if(canContinue(slot,clock()))run.resumable=true;
         return Response.json({after:run.id,run});
     };
-    const handle=(slot:Slot)=>JSON.stringify([slot.tag,slot.id]);
+    const handle=(slot:Slot)=>JSON.stringify([slot.tag,slot.id,slot.checkpoint?.generation]);
     if(cmd.hybrid==='status'){
         if(owned && prior?.state==='running' && !running){
             const expired:Slot={...prior,state:'interrupted'};
@@ -91,6 +105,9 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
         if(cmd.hybrid==='cancel' && prior.state!=='running')return response(prior);
         const next:Slot={...prior,state:cmd.hybrid==='cancel'?'cancelled':'cleared'};
         delete next.reply;
+        delete next.binding;
+        if(cmd.hybrid==='clear')delete next.checkpoint;
+        else if(next.checkpoint)next.checkpoint={...next.checkpoint,pending:[]};
         delete next.reviews;
         if(!await store.compareJson(key,existing!.raw,next,now()))return unavailable();
         stop.get(handle(prior))?.abort();
@@ -98,8 +115,14 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
     }
     const {tag,mode,targets,text}=cmd;
     if(auth.tag!==tag||!workspaceTransferAllowed(auth.loop,mode,targets))return unavailable(403);
-    if(prior?.id===cmd.id)return owned?response(prior):unavailable();
-    if((prior?.id??null)!==cmd.after || running)return unavailable();
+    if(cmd.transfer && (cmd.reviewers || mode!=='handoff'))return unavailable(400);
+    if(cmd.resume){
+        if(!prior || !owned || !canContinue(prior,clock()) || cmd.id!==prior.id || cmd.after!==prior.id)
+            return unavailable();
+    }else{
+        if(prior?.id===cmd.id)return owned?response(prior):unavailable();
+        if((prior?.id??null)!==cmd.after || running)return unavailable();
+    }
     // A child is always an explicit, pinned Docker second opinion. Never a
     // fallback, tool call or an expansion of an earlier approval.
     const reviews=cmd.reviewers && mode==='handoff' && targets[0]?.source==='binding:local-edge'
@@ -113,12 +136,24 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
         fields.some(name=>!reviewFields(text).some(r=>r.label===name)) ||
         text.length+2+Math.max(...fields.map(name=>reviewQuestion(name).length))>32000))return unavailable(400);
     const duration=Math.min(auth.loop?.turnBudgetMs??WORKSPACE_MAX_TURN_MS,WORKSPACE_MAX_TURN_MS);
-    const first:Slot={...(reviews && {reviews}),id:cmd.id,mode,tag,until:clock()+duration,state:'running',destination:targets[0]!,attempt:1};
+    const revision=auth.revision??0;
+    const goal=reviews ? reviews.length===1?'consult':'collaborate'
+        : mode==='recovery'?'escalate':cmd.transfer?'handoff':'offload';
+    const evidence=fields?.map(label=>reviewFields(text).findIndex(row=>row.label===label)+1);
+    const binding=await approvalBinding([cmd.id,tag,revision,goal,targets,cmd.reviewers,fields,text,auth.maxOutputTokens]);
+    if(cmd.resume && (binding!==prior!.binding || revision!==prior!.checkpoint?.revision))return unavailable(403);
+    const until=cmd.resume?prior!.until:clock()+duration;
+    const checkpoint:RunCheckpoint={
+        version:1,revision,approval:cmd.id,generation:cmd.resume?2:1,goal,control:'caller',
+        pending:Array.from({length:reviews?.length??targets.length},(_,i)=>i+1),
+        budget:{attempts:reviews?.length??targets.length,output:auth.maxOutputTokens??1024,until},receipts:[],
+    };
+    const first:Slot={...(reviews && {reviews}),id:cmd.id,mode,tag,binding,checkpoint,until,state:'running',destination:targets[0]!,attempt:1};
     if(!await store.compareJson(key,existing?.raw??null,first,now()))return unavailable();
     if(prior)stop.get(handle(prior))?.abort();
     const controller=new AbortController();
     const signal=controller.signal;
-    const timeout=setTimeout(()=>controller.abort(),duration);
+    const timeout=setTimeout(()=>controller.abort(),Math.max(0,until-clock()));
     stop.set(handle(first),controller);
     async function work(){
         let cursor=first;
@@ -130,10 +165,18 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
         async function validate(){
             signal.throwIfAborted();
             const live=await ctx.grant();
-            if(!live || live.tag!==tag || (reviews && !await resolveReviews(reviews)) || !workspaceTransferAllowed(live.loop,mode,targets) ||
+            if(!live || live.tag!==tag || (live.revision??0)!==revision ||
+                (live.maxOutputTokens??1024)!==checkpoint.budget.output || (reviews && !await resolveReviews(reviews)) || !workspaceTransferAllowed(live.loop,mode,targets) ||
                 clock()>=cursor.until || (await store.readJson<Slot>(key))?.raw!==JSON.stringify(cursor))
                 throw Error('Run is no longer current.');
             signal.throwIfAborted();
+        }
+        async function record(status:RunCheckpoint['receipts'][number]['status']){
+            const step=cursor.attempt;
+            // Field references are ordinal positions in the approved record.
+            const next=advanceCheckpoint(cursor.checkpoint!,step,status,evidence?.[step-1]);
+            if(!await transition({...cursor,checkpoint:next}))
+                throw Error('Dispatch lost ownership.');
         }
         try{
             const results:WorkspaceReview[]=[];
@@ -148,6 +191,10 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                 const attempt:Attempt={mode,tag,signal,review,async beforeSend(){
                     await validate();
                     if(dispatched)throw Error('Already dispatched.');
+                    // Persist before I/O. A crash anywhere beyond this point
+                    // cannot be distinguished from delivery by a new process.
+                    await record('claimed');
+                    await validate();
                     dispatched=true;
                 },refused(){rejected=true;}};
                 // With an exact-field check each reviewer is asked for its own
@@ -155,6 +202,7 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                 const stream=await ctx.dispatch(target,review && fields ? text+'\n\n'+reviewQuestion(fields[index]!) : text,attempt);
                 if(!stream.ok && !dispatched && [404,503].includes(stream.status)){
                     await stream.body?.cancel();
+                    await record('skipped');
                     if(review)break;
                     continue;
                 }
@@ -164,10 +212,16 @@ export async function workspaceRun(input:unknown,ctx:Inputs){
                         answer=value;
                     });
                 }catch(error){
-                    if(rejected&&!answer){if(review)break;continue;}
+                    if(dispatched && rejected&&!answer){
+                        await record('declined');
+                        if(review)break;
+                        continue;
+                    }
                     throw error;
                 }
                 if(!dispatched||rejected)throw Error('Invalid completion.');
+                await validate();
+                await record('answered');
                 await validate();
                 if(review){
                     results.push({...review,reply:answer});

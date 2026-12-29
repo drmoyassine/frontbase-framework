@@ -37,7 +37,7 @@ export function createEmbeddingIndex(adapter:EmbeddingAdapter) {
     let vectors=new Map<string,Float32Array>();
     let epoch=0;
     function clear(){ epoch++; vectors.clear(); }
-    function turn(recipient:MemoryRecipient,destination:MemoryDestination,signal:AbortSignal) {
+    function turn(recipient:MemoryRecipient,destination:MemoryDestination,signal:AbortSignal,onQuery?:(text:string,vector:Float32Array)=>void) {
         const binding=memoryBinding(recipient);
         const {revision,dimensions}=adapter;
         const version=epoch;
@@ -47,7 +47,7 @@ export function createEmbeddingIndex(adapter:EmbeddingAdapter) {
             return binding && binding===memoryBinding(recipient) && epoch===version &&
                 revision===adapter.revision && dimensions===adapter.dimensions;
         }
-        return async (query:string,labels:readonly EmbeddingLabel[]):Promise<EmbeddingResult>=>{
+        return async (query:string,labels:readonly EmbeddingLabel[],transient=false):Promise<EmbeddingResult>=>{
             signal.throwIfAborted();
             if (busy || !current() || !revision || !Number.isInteger(dimensions) || dimensions<1 || dimensions>4096 ||
                 !query.trim() || query.length>2048 || (queryText!==undefined && queryText!==query) ||
@@ -77,6 +77,7 @@ export function createEmbeddingIndex(adapter:EmbeddingAdapter) {
                 if(batch.length!==texts.length || batch.some(v=>!v))return {...counts,status:'invalid'};
                 queryText=query;
                 const q=queryVector??=batch.shift()!;
+                if(onQuery)onQuery(query,q.slice());
                 let offset=0;
                 const next=new Map<string,Float32Array>();
                 const scores=ids.map((id,i)=>{
@@ -84,7 +85,7 @@ export function createEmbeddingIndex(adapter:EmbeddingAdapter) {
                     next.set(id,v);
                     return Math.min(1,Math.max(-1,v.reduce((sum,x,j)=>sum+x*q[j],0)));
                 });
-                vectors=next;
+                if(!transient)vectors=next;
                 return {status:'ready',scores,...counts};
             } finally {busy=false;}
         };

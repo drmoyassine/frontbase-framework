@@ -8,7 +8,20 @@ import {WORKSPACE_STUDIO_BLOCKS, type WorkspacePromptBlock, WORKSPACE_MAX_TOOL_C
 const routes = ['model','calculation','inline','literal','answer','clarify','deny','cancel','review',
     'pages','page','page-count','styles','engines','clock','read','references','linked','missing'] as const;
 export type InspectionRoute = typeof routes[number];
+export const discoveryModes={
+    semantic:'Semantic search',
+    encoder:'Keyword search · encoder unavailable',
+    invalid:'Keyword search · invalid embeddings',
+    offline:'Device only · online sources unavailable',
+    storage:'Local references unavailable · check storage',
+    disabled:'Keyword search · semantic search off',
+} as const;
+export type DiscoveryMode=keyof typeof discoveryModes;
+export function embeddingMode(status:'ready'|'unavailable'|'invalid'):DiscoveryMode{
+    return status==='ready'?'semantic':status==='invalid'?'invalid':'encoder';
+}
 export type WorkspaceInspection = {
+    discovery?: DiscoveryMode;
     route: InspectionRoute;
     mode: 'direct'|'smart'|'tools';
     protocol: 'native'|'text'|'none';
@@ -71,7 +84,8 @@ export const inspectionHeader='x-frontbase-inspection';
 export function readInspection(header:string|null): WorkspaceInspection|undefined {
     if(!header || header.length>384)return;
     try{
-        const {mode,route,protocol,branch,passes,calls,offered,deadline,output,blocks,source,template,requested}=JSON.parse(header);
+        const {mode,route,protocol,branch,passes,calls,offered,deadline,output,blocks,source,template,requested,discovery}=JSON.parse(header);
+        if(discovery!==undefined && (typeof discovery!=='string'||!Object.hasOwn(discoveryModes,discovery)))return;
         const count=(n:unknown,max:number)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=max;
         if(!routes.includes(route)||!['smart','tools','direct'].includes(mode)||
             !['native','text','none'].includes(protocol)||typeof branch!=='boolean'||
@@ -83,6 +97,6 @@ export function readInspection(header:string|null): WorkspaceInspection|undefine
         if(template!==undefined && (!['device','hosted','provider'].includes(template)||protocol==='none'))return;
         if(requested!==undefined && (!['auto','native','text'].includes(requested)||protocol==='none'))return;
         return {mode,route,protocol,branch,passes,calls,offered,deadline,output,...(blocks && {blocks}),
-            ...(source && {source}),...(template && {template}),...(requested && {requested})};
+            ...(source && {source}),...(template && {template}),...(requested && {requested}),...(discovery && {discovery})};
     }catch{return;}
 }

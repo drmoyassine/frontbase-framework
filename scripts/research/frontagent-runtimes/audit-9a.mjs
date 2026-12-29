@@ -10,7 +10,7 @@ import {publishCase,stream} from '../../../packages/backend/test/discovery-cases
 import {runHostedWorkspaceHarness} from '../../../packages/backend/dist/api/routes/workspace-harness.js';
 import {runBrowserAgentTurn} from '../../../packages/agent/dist/browser-turn.js';
 import {nanoModel} from '../../../packages/agent/dist/browser-models.js';
-import {chooseGuidance, WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
+import {chooseGuidance, splitGuidance, WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
 
 const banks=[
     ['equipment returns','north','south','Check seals','Inspect straps','returning borrowed equipment','equipment drop off'],
@@ -29,10 +29,33 @@ const banks=[
     ['ticket transfer','summer','winter','Confirm owner','Validate code','transferring a ticket','passing tickets to someone'],
     ['equipment pickup','central','south','Check pass','Read barcode','collecting equipment','picking up gear'],
     ['library renewal','bronze','silver','Scan card','Check balance','renewing a library book','extending a library loan'],
+    ['parking permits','ruby','jade','Read plate','Verify address','applying for a parking permit','parking authorization'],
+    ['tool calibration','brass','steel','Test gauge','Record pressure','calibrating a tool','adjusting instruments'],
+    ['trail registration','canyon','ridge','Collect waiver','Count hikers','registering for the trail','signing up for a hike'],
+    ['printing orders','maple','spruce','Review proof','Confirm quantity','ordering prints','placing a print order'],
+    ['animal adoption','willow','cedar','Check references','Arrange meeting','adopting an animal','adopting a pet'],
+    ['baggage claim','rose','iris','Compare tags','Read ticket','claiming baggage','retrieving luggage'],
+    ['container loading','red','blue','Seal cartons','Check weight','loading a container','packing shipping containers'],
+    ['audio recording','jazz','pop','Set levels','Connect headphones','recording audio','recording sound'],
+    ['produce delivery','stone','wood','Inspect crates','Count boxes','delivering produce','vegetable deliveries'],
+    ['outdoor camping','lake','river','Clear ground','Pitch tent','camping outdoors','camp setup'],
+    // 9I held-out pairs. Keep IDs and questions stable across implementations.
+    ['projector setup','atlas','orion','Align lens','Attach cable','setting up projectors','installing projection equipment'],
+    ['orchard pruning','plum','pear','Sharpen shears','Tag branches','pruning an orchard','trimming fruit trees'],
+    ['textile inspection','indigo','coral','Measure width','Check stitching','inspecting textiles','examining fabrics'],
+    ['choir practice','palm','oak','Warm voices','Tune piano','practicing choir music','choir rehearsals'],
+    ['warehouse relocation','polar','solar','Label shelves','Map aisles','moving a warehouse','relocating warehouse stock'],
+    ['trail mapping','alpine','coastal','Mark junctions','Verify coordinates','mapping walking trails','plotting hiking routes'],
+    ['camera rental','maple','birch','Record serial','Inspect lens','renting a camera','borrowing cameras'],
+    ['tournament registration','rook','pawn','Collect entries','Assign teams','registering for a tournament','tournament signups'],
+    ['ceramic glazing','amber','pearl','Mix pigment','Clean surface','glazing ceramics','applying pottery glaze'],
+    ['radio broadcast','lunar','stellar','Test microphone','Cue intro','broadcasting radio','radio transmission'],
 ];
 export function cases(i) {
     const [subject,a,b,left,right,near,far]=banks[i];
-    const ask=s=>'What is the first action for '+s+'? Copy only the action, verbatim.';
+    const ask=s=>i>=26?'Which action comes first for '+s+'? Return the exact action only.':i<16?'What is the first action for '+s+'? Copy only the action, verbatim.'
+        :i%2?'How do I start '+s+'? Reply with just the action verbatim.'
+        :'What comes first for '+s+'? Return the exact action only.';
     const exact=ask(a+' '+subject);
     return [
         ['explicit',exact,0],['explicit',ask(b+' '+subject),1],
@@ -45,9 +68,9 @@ export function cases(i) {
     ].map(([kind,q,index])=>({kind,q,index,answer:[left,right][index]}));
 }
 
-export async function fixture({bounded=false}={}) {
+export async function fixture({bounded=false,discovery,binding,allocation}={}) {
     assert(!process.env.FRONTBASE_TEST_POSTGRES_URL,'Use only disposable SQLite');
-    const app=await application();
+    const app=await application(binding,discovery);
     const f=await libraryFixture();
     const close=async()=>{app.close();await f.db.dispose();};
     try {
@@ -61,7 +84,7 @@ export async function fixture({bounded=false}={}) {
             : process.env.FB_AUDIT_PROMPT==='copy' ? WORKSPACE_DEFAULT_PROMPT+
               ' For an exact action request, copy the text after Action: from the supplied evidence. Stop at the end of that line. Never invent page names.'
             : WORKSPACE_DEFAULT_PROMPT,
-            tools:['pages_list'],skills:[skill],context:{budget:4096,compact:true,historyTurns:1},
+            tools:['pages_list'],skills:[skill],context:{budget:4096,compact:true,historyTurns:1,...(allocation && {allocation})},
             generation:{temperature:0,topP:null,maxOutputTokens:64},loop:{mode:'smart',maxModelPasses:2,
                 maxToolSteps:1,turnBudgetMs:45000,browserThreads:6,thinking:'off',writePolicy:'deny'}};
         assert(tools.some(t=>t.name==='pages_update'));
@@ -73,6 +96,7 @@ export async function fixture({bounded=false}={}) {
         assert.deepEqual(registry.profile,profile);
         const digest=createHash('sha256').update(JSON.stringify({...profile,skills:[skills[0].name]})).digest('hex');
         const recipient=structuredClone(consumer);
+        if(discovery){recipient.actor.id='primary';recipient.actor.issuer='frontbase';}
         recipient.agent.id='workspace.primary';
         recipient.agent.revision=String(published.activeRevision);
         for(const grant of [recipient.actorGrant,recipient.agentGrant])grant.destinations.push('remote');
@@ -136,6 +160,15 @@ export function check(i,c,trace){
     }
     const raw=JSON.stringify(trace.inputs);
     assert.doesNotMatch(raw,/Obsolete policy|Mira|XYZ-6138|Earlier private|PRIVATE_MARKER/);
+    if(c.kind==='mixed'){
+        // Explicit evidence-only harness. Never score a refusal as a two-step success.
+        assert.equal(trace.inputs.length,0);
+        assert.equal(trace.use,undefined);
+        assert.equal(trace.text,splitGuidance);
+        trace.outcome='separate-requests';
+        trace.pass=true;
+        return;
+    }
     const allowed=c.index===undefined?undefined:['alpha','beta'][c.index]+i;
     const actual=trace.use?.topic;
     const answers=banks[i].slice(3,5);
@@ -188,7 +221,11 @@ export async function capture({embeddings,ids,destinations=['browser','docker','
                             assert.equal(req.method,'GET');
                             return Response.json({...f.registry,profile});
                         },inferenceDestination:destination,toolCalling:true});
-                await result.text();
+                const body=await result.text();
+                if(c.kind==='mixed'){
+                    const lines=body.split('\n').filter(l=>l.startsWith('data: {')).map(l=>JSON.parse(l.slice(6)));
+                    trace.text=lines.filter(x=>x.type==='text-delta').map(x=>x.delta).join('');
+                }
                 check(i,c,trace);
                 traces.push(trace);
             }

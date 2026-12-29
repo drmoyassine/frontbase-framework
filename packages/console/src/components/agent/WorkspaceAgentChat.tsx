@@ -2,7 +2,7 @@ import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
-import { inspectionHeader, readInspection, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
+import { discoveryModes, type DiscoveryMode, inspectionHeader, readInspection, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
 import { useAuthStore } from '@/stores/auth';
 import type { StartTest } from './workspaceTestTrace';
 import { Link } from 'react-router-dom';
@@ -70,6 +70,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
     acceptsAttachments = false, acceptsImages = false, context?: WorkspaceContext) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [searchMode,setSearchMode]=useState<DiscoveryMode>();
     const [usage, setUsage] = useState('');
     const [progress, setProgress] = useState('');
     const abortRef = useRef<AbortController | null>(null);
@@ -111,6 +112,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         abortRef.current?.abort();
         const controller = new AbortController();
         abortRef.current = controller;
+        setSearchMode(undefined);
         const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
             device ? 'Browser' : bodyPayload.preview ? 'Draft harness' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
         let failed = false;
@@ -176,6 +178,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
                     controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, report=>{
                         pageMetric=report.route==='page-count' && report.passes===0;
+                        if(!controller.signal.aborted)setSearchMode(report.discovery);
                         observer?.inspection(report);
                     });
                 controller.signal.throwIfAborted();
@@ -194,6 +197,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (bodyPayload.harness === true) {
                 const { streamWorkspaceHarnessReply } = await import('./workspaceHarnessStream');
                 const { reviewWorkspaceWrite } = await import('./workspaceWriteReview');
+                const mode=response.headers.get('x-frontbase-discovery');
+                if(response.ok && !controller.signal.aborted && mode && Object.prototype.hasOwnProperty.call(discoveryModes,mode))
+                    setSearchMode(mode as DiscoveryMode);
                 if(observer && response.ok){
                     const report=readInspection(response.headers.get(inspectionHeader));
                     if(report)observer.inspection(report);
@@ -337,7 +343,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         continuation.current=undefined;
         abortRef.current?.abort();
         deviceSession.close();
-        setMessages([]); setUsage(''); setProgress('');
+        setMessages([]); setSearchMode(undefined); setUsage(''); setProgress('');
         setIsLoading(false);
     }, [deviceSession]);
 
@@ -371,7 +377,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             deviceSession.pause(retentionMinutes.current);
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
-    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, cancel: () => abortRef.current?.abort() };
+    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, searchMode, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -498,7 +504,7 @@ export const WorkspaceAgentChat: React.FC<{
     const localChat = useSSEChat(agentUrl, chatBody, { startTest }, cloud ? undefined :
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
-    const { messages, append, isLoading, progress, usage, reset, cancel } = device ? localChat : remoteChat;
+    const { messages, append, isLoading, progress, usage, searchMode, reset, cancel } = device ? localChat : remoteChat;
     const last=messages.at(-1), question=messages.at(-2), policy=effectiveProfile?.profile?.loop;
     const review=!isLoading && last?.role==='assistant' && last.outcome!=='cancelled' &&
         question?.role==='user' && !question.attachments?.length
@@ -642,6 +648,7 @@ export const WorkspaceAgentChat: React.FC<{
                 <div className="space-y-4" ref={scrollRef}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
+                    {searchMode && !cloud && <p className="text-xs text-muted-foreground" role="status">{discoveryModes[searchMode]}</p>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding+'|'+active.id} browser={device} hosted={hosted} preset={preset}/>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory loadProfile={loadProfile} key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
