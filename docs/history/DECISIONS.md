@@ -1,3 +1,5 @@
+2026-12-29 · [Module 12](../plans/frontagent-module-12.md) separates crawler documents from opt-in, permissioned external tools and delegation. No model invocation on ordinary crawls.
+
 2026-12-29 · Contextual help is a review requirement for new and changed console surfaces. Use the shared help components, beginning with Analytics. Keep essential instructions visible. [Checklist](../guides/contextual-help.md)
 
 2026-12-29 · Visitors & Users consolidates traffic reporting, site accounts and visitor privacy at /users. Retain separate administrative security. Start with aggregate measurement and monitor-only crawler rules. Require separate opt-in for individual visit histories. Only expose bounded aggregate reports to authorized workspace agents. [Scope and evidence](../plans/visitors-users.md)

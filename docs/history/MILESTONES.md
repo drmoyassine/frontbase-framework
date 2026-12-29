@@ -1,3 +1,5 @@
+2026-12-29 · [Module 12](../plans/frontagent-module-12.md) added to the roadmap after Modules 9–11. Public serving measurements come first.
+
 2026-12-29 · Visitors & Users VU-0 through VU-7 reached framework review. The pinned build and deployment are independent. No npm or main release is implied. [Scope and evidence](../plans/visitors-users.md)
 
 2026-12-24 - **FrontAgent npm 0.7.0 published on dist-tag latest; closure sprint PR #91 (246c1cd5) merged and Study in USA + the VPS redeployed.** [Evidence](../evidence/npm-0.7.0-published.json) · [Progress checkpoint](../evidence/frontagent-release-progress.md). All eleven @frontbase-framework packages at 0.7.0 (source f8e2ca3c: the candidate branch with PR #91 merged); registry integrity values byte-match the local archives. Frontbase Cloud stays on c9ceba01 until its Linux-built admin console can be rebuilt (needs npm reachable on the build host, which failed earlier and is the recorded resume path). Owner-confirmed publication.
