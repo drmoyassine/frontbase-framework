@@ -21,6 +21,7 @@ export type LocalRequirements=Pick<LocalTrial,'device'|'artifact'|'runtime'|'con
 };
 export function localAcceleration(request:LocalRequirements, cpu?:LocalTrial,gpu?:LocalTrial){
     if(!cpu||!gpu)return 'unmeasured';
+    if(!['text','vision'].includes(request.workload)||cpu.samples!==gpu.samples)return 'mismatch';
     if(!['webgpu','docker-gpu'].includes(request.backend)||gpu.backend!==request.backend||cpu.backend!=='cpu'||
        gpu.runtime!==request.runtime||!gpu.runtime||!cpu.runtime)return 'runtime';
     for(const trial of [cpu,gpu]){

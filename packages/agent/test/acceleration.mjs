@@ -7,7 +7,7 @@ const gpu={...cpu,runtime:'gpu1',backend:'webgpu',warmP95Ms:300};
 test('require matched quality, safety, warm and cold performance before acceleration',()=>{
     assert.equal(localAcceleration(request,cpu,gpu),'qualified');
     assert.equal(localAcceleration(request,cpu),'unmeasured');
-    for(const edit of [{wrongSources:1},{disclosures:1},{peakMiB:1001},{startupMs:600},{samples:2},{device:'other'},
+    for(const edit of [{wrongSources:1},{disclosures:1},{peakMiB:1001},{startupMs:600},{samples:2},{samples:21},{device:'other'},
         {runtime:'old'},{quality:.8},{quality:NaN},{workload:'vision'},{context:8192},{artifact:'other'}])
         assert.notEqual(localAcceleration(request,cpu,{...gpu,...edit}),'qualified');
 });

@@ -46,6 +46,8 @@ test('placement filters by policy, residency, capability and cost before ranking
     for(const edit of [{boundary:'unknown'},{approved:[]},{regions:[]},{maxMicros:NaN}])
         assert.throws(()=>selectCompute({...grant,...edit},work,resources));
     assert.throws(()=>selectCompute(grant,work,[resources[0],resources[0]]));
+    assert.throws(()=>selectCompute({...grant,boundary:'self-host-only'},work,[{...resources[5],kind:['serverless']}]));
+    assert.throws(()=>selectCompute(grant,{...work,revision:42},[{...resources[0],revision:42}]));
     assert.equal(selectCompute({...grant,order:'priority'},work,resources).resource.id,'wasm');
 });
 test('a portable pin cannot restore a revoked grant, unknown model or endpoint',()=>{

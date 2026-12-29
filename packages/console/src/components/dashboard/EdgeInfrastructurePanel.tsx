@@ -2,7 +2,7 @@
  * EdgeInfrastructurePanel
  * 
  * Dedicated page for Edge Infrastructure management.
- * Contains 5 tabs: Edge Compute, Edge Database, Edge Caching, Edge Queues, API Keys.
+ * AI Compute lists existing model sources. Provisioning remains in Edge Compute.
  * GPU/AI model management is integrated into Edge Compute via the deploy wizard.
  * 
  * Supports deep linking via URL search params:
@@ -13,6 +13,7 @@
  */
 
 import React from 'react';
+import { AiCompute } from './AiCompute';
 import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EdgeCachesForm } from './settings/shared/EdgeCachesForm';
@@ -21,7 +22,7 @@ import { EdgeQueuesForm } from './settings/shared/EdgeQueuesForm';
 import { EdgeVectorsForm } from './settings/shared/EdgeVectorsForm';
 import { EdgeEnginesPanel } from './settings/shared/EdgeEnginesPanel';
 
-const VALID_TABS = ['compute', 'database', 'caching', 'queues', 'vectors'] as const;
+const VALID_TABS = ['compute', 'ai', 'database', 'caching', 'queues', 'vectors'] as const;
 type EdgeTab = typeof VALID_TABS[number];
 
 export const EdgeInfrastructurePanel: React.FC = () => {
@@ -45,8 +46,9 @@ export const EdgeInfrastructurePanel: React.FC = () => {
             </div>
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 md:grid-cols-5 lg:w-[900px]">
+                <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 lg:max-w-[1000px]">
                     <TabsTrigger value="compute">Edge Compute</TabsTrigger>
+                    <TabsTrigger value="ai">AI Compute</TabsTrigger>
                     <TabsTrigger value="database">Edge Database</TabsTrigger>
                     <TabsTrigger value="caching">Edge Caching</TabsTrigger>
                     <TabsTrigger value="queues">Edge Queues</TabsTrigger>
@@ -56,6 +58,10 @@ export const EdgeInfrastructurePanel: React.FC = () => {
                 {/* Edge Compute (Engines + AI) Tab */}
                 <TabsContent value="compute" className="space-y-6 mt-6">
                     <EdgeEnginesPanel withCard />
+                </TabsContent>
+
+                <TabsContent value="ai" className="mt-6">
+                    <AiCompute />
                 </TabsContent>
 
                 {/* Edge Database Tab */}

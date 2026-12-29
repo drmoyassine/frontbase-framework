@@ -26,11 +26,12 @@ function validGrant(p:ComputeGrant){
         [p.approved,p.regions].every(a=>Array.isArray(a)&&a.length<=128&&a.every(s=>typeof s==='string'&&s.trim()));
 }
 export function selectCompute(p:ComputeGrant,work:Workload,resources:readonly Resource[]){
-    if(!validGrant(p)||!integer(work.window)||!work.window||!work.revision||!work.model||
+    if(!validGrant(p)||!integer(work.window)||!work.window||typeof work.revision!=='string'||!work.revision.trim()||
+        typeof work.model!=='string'||!work.model.trim()||
         typeof work.vision!=='boolean'||typeof work.tools!=='boolean'||resources.length>128||
         new Set(resources.map(r=>r.id)).size!==resources.length)throw Error('Invalid compute configuration');
     const candidates=resources.filter(r=>{
-        if(!Object.hasOwn(kinds,r.kind)||!p.approved.includes(r.id)||!p.regions.includes(r.region)||
+        if(typeof r.kind!=='string'||!Object.hasOwn(kinds,r.kind)||!p.approved.includes(r.id)||!p.regions.includes(r.region)||
            r.available!==true||r.qualified!==true||r.model!==work.model||r.revision!==work.revision||
            !integer(r.context)||r.context<work.window||(work.vision&&r.vision!==true)||(work.tools&&r.tools!==true)||
            !integer(r.costMicros)||r.costMicros>p.maxMicros||!Number.isFinite(r.latencyMs)||r.latencyMs<0)return false;
@@ -53,7 +54,7 @@ export function exportPin(work:Workload,r:Resource){
 export function importPin(text:string,grant:ComputeGrant,resources:readonly Resource[]){
     if(typeof text!=='string'||text.length>4096)throw Error('Invalid compute pin');
     const p=JSON.parse(text);
-    if(!p||p.version!==1||Object.keys(p).sort().join(',')!=='kind,model,resource,revision,tools,version,vision,window'||
+    if(!p||p.version!==1||typeof p.kind!=='string'||Object.keys(p).sort().join(',')!=='kind,model,resource,revision,tools,version,vision,window'||
        ![p.model,p.revision,p.resource].every(s=>typeof s==='string'&&!!s.trim()))throw Error('Incompatible compute pin');
     const workload:Workload={model:p.model,revision:p.revision,window:p.window,tools:p.tools,vision:p.vision};
     const match=resources.filter(r=>r.id===p.resource);
