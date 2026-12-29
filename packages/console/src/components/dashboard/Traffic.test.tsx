@@ -10,7 +10,7 @@ function mount(tab:string,data=report){
     const fn=vi.fn().mockImplementation(async()=>new Response(JSON.stringify(data)));
     vi.stubGlobal('fetch',fn);render(<Traffic tab={tab}/>);return fn;
 }
-afterEach(()=>{cleanup();vi.unstubAllGlobals()});
+afterEach(()=>{sessionStorage.clear();cleanup();vi.unstubAllGlobals()});
 it('shows requests without a user provider and separates receipt counts from page goals',async()=>{
     mount('analytics');
     await screen.findByText('32');
@@ -43,4 +43,25 @@ it('keeps consented analytics disabled without privacy permission',async()=>{
 it('reports empty state when visit logging is disabled',async()=>{
     mount('visitors');
     await screen.findByText(/Visit logging is off/);
+});
+it('filters all six analytics views from one snapshot and preserves scope on refresh',async()=>{
+    const segment=(label:string)=>({requests:16,views:15,errors:1,limited:0,crawlers:label==='ShapBot'?16:0,clientErrors:0,
+        counts:{page:[[label+' page',16]],country:[[label+' country',16]],internal:[[label,16]],channel:[['Internal',16]],bot:[[label,16]]}});
+    const sample={...report,segments:{remaining:segment('Unclassified'),bots:segment('ShapBot')}};
+    const fn=mount('analytics',sample);
+    const press=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+    await screen.findByRole('button',{name:'Exclude bots'});
+    press('Exclude bots');
+    expect(screen.getByText('Unclassified page')).toBeTruthy();
+    press('Audience');expect(screen.getByText('Unclassified country')).toBeTruthy();
+    press('Acquisition');expect(screen.getByText('Same-site navigation')).toBeTruthy();
+    expect(screen.getByText('Unclassified')).toBeTruthy();
+    press('Behavior');expect(screen.getByText('Unclassified page')).toBeTruthy();
+    press('Crawlers');expect(screen.queryByText('ShapBot')).toBeNull();
+    press('Conversions');expect(screen.queryByText('accepted')).toBeNull();
+    press('Bots only');expect(screen.queryByText('Page funnel')).toBeNull();
+    press('Overview');expect(screen.getByText('ShapBot page')).toBeTruthy();
+    expect(fn).toHaveBeenCalledTimes(1);
+    press('Refresh');await screen.findByText('ShapBot page');
+    press('All traffic');press('Conversions');expect(screen.getByText('accepted')).toBeTruthy();
 });

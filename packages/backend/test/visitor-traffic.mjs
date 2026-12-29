@@ -34,6 +34,29 @@ const baseline=await get();
 assert.equal(baseline.requests,3);
 assert.equal(baseline.crawlers,3);
 assert.equal((await get('other')).requests,0);
+// A synthetic tenant has two distinct same-site sources. All values
+// are request counts, never an assertion of human identity.
+const same={referer:host+'/previous/?q=private'};
+await visit({...same,...bot},'/bot-page/',{},'mixed');
+await visit(same,'/reader-page/',{},'mixed');
+await visit({},'/reader-page/',{},'mixed');
+const mixed=await get('mixed');
+assert.equal(mixed.requests,3);
+assert.equal(mixed.segments.remaining.requests,2);
+assert.equal(mixed.segments.bots.requests,1);
+assert.deepEqual(mixed.segments.remaining.counts.page,[['/reader-page/',2]]);
+assert.deepEqual(mixed.segments.bots.counts.page,[['/bot-page/',1]]);
+assert.deepEqual(mixed.segments.bots.counts.internal,[['ShapBot',1]]);
+assert.deepEqual(mixed.segments.remaining.counts.internal,[['Unclassified',1]]);
+assert(!JSON.stringify(mixed).includes('previous'));
+for(const segment of Object.values(mixed.segments)){
+    for(const key of ['date','status','channel','country','bot','page','device','locale','latency'])
+        assert.equal(segment.counts[key].reduce((n,row)=>n+row[1],0),segment.requests,key);
+    assert(!('receipts' in segment.counts));
+}
+for(let i=0;i<51;i++)await visit(bot,'/crawl-'+i+'/',{},'ranking');
+await visit({},'/quiet/',{},'ranking');
+assert.deepEqual((await get('ranking')).segments.remaining.counts.page,[['/quiet/',1]]);
 const policy=state.policy;
 assert.equal((await save({...policy,visits:true})).status,422);
 const active={...policy.rules[0],action:'throttle',percent:25};

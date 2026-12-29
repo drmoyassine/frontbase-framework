@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Activity, ArrowDown, ArrowUp, Bot, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
+import {Activity, ArrowDown, ArrowUp, AlertCircle, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {getApiBase} from '@/lib/edition';
 
@@ -8,7 +8,18 @@ type Goal={name:string; path:string};
 type Policy={days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
 type Version={revision:number;actor:string;at:string;policy:Policy};
 type Visit={id:string;account:string;page:string;device:string;channel:string;locale:string;at:string};
+type Scope='all'|'remaining'|'bots';
+const audienceKey='frontbase.analytics.traffic';
+function savedScope():Scope{
+  try{
+    const value=sessionStorage.getItem(audienceKey);
+    if(value==='remaining'||value==='bots')return value;
+  }catch{/* Storage is optional. */}
+  return 'all';
+}
+type Segment={requests:number;views:number;crawlers:number;errors:number;limited:number;clientErrors:number;counts:Record<string,[string,number][]>};
 type Report={
+  segments?:Record<'remaining'|'bots',Segment>;clientErrors?:number;
   state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
   requests:number;views:number;crawlers:number;errors:number;limited:number;partial:boolean;truncated:boolean;
   counts:Record<string,[string,number][]>;visits:Visit[];funnel:(Goal&{reached:number;completed:number})[];
@@ -77,7 +88,7 @@ function sessions(events:Visit[]){
 const groups:Record<string,[string,string][]>={
   Overview:[['date','Daily requests'],['page','Pages and templates'],['status','HTTP responses'],['latency','Render time']],
   Audience:[['device','Device class'],['locale','Page language'],['country','Country · host supplied']],
-  Acquisition:[['channel','Referrer category']],
+  Acquisition:[['channel','Referrer category'],['internal','Same-site referrals by agent']],
   Behavior:[['page','Pages and templates'],['slow','Renders of one second or longer']],
   Crawlers:[['bot','User-agent claims'],['failures','Errors by agent and status']],
   Conversions:[]
@@ -86,6 +97,7 @@ const groups:Record<string,[string,string][]>={
 export function Traffic({tab}:{tab:string}){
   const [data,set]=useState<Report>(),[draft,change]=useState<Policy>(),[days,range]=useState(7),[version,refresh]=useState(0);
   const [view,choose]=useState('Overview'),[message,say]=useState(''),[error,fail]=useState(''),[busy,saving]=useState(false);
+  const [selection,select]=useState<Scope>(savedScope);
   const reload=()=>refresh(n=>n+1);
   React.useEffect(()=>{
     let current=true;
@@ -119,7 +131,7 @@ export function Traffic({tab}:{tab:string}){
     <label className="block"><input type="checkbox" disabled={!p.visits} checked={p.link} onChange={e=>update({link:e.target.checked})}/> Link verified sign-ins using a masked account identifier</label>
     {controls}</section>;
   const period=<div className="flex items-center flex-wrap gap-3"><span className={hint}>{data.from} – {data.through} UTC · {data.state.policy.days} days retained</span>
-    <select className={input+' w-auto ml-auto'} disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
+    <select className="ml-auto h-9 max-w-full rounded-md border bg-background px-2 text-sm" disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
       <option value={1}>Today</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>
     <Button variant="outline" disabled={dirty} onClick={reload}><RefreshCw className="mr-2 size-4"/>Refresh</Button>
     {(data.partial||data.truncated)&&<p className="w-full text-amber-600">Partial report. Showing up to 5,000 count groups and 1,000 recent consented views. Choose a shorter range.</p>}</div>;
@@ -159,20 +171,38 @@ export function Traffic({tab}:{tab:string}){
         <p>{v.policy.rules.map(r=>r.name+' · '+r.action+(r.action==='throttle'?' '+r.percent+'%':'')).join(', ')||'No rules'}</p>
         <Button variant="outline" size="sm" onClick={()=>update({rules:v.policy.rules})}>Restore rules for review</Button>
       </div>)}</details></div>;
+  const scope=data.segments?selection:'all';
+  const stats=scope==='all'?data:data.segments![scope];
+  const trafficChoices=[
+    ['all','All traffic',data.requests],['remaining','Exclude bots',data.requests-data.crawlers],['bots','Bots only',data.crawlers],
+  ] as const;
+  const selectScope=(key:Scope)=>{
+    select(key);
+    try{sessionStorage.setItem(audienceKey,key)}catch{/* Continue in memory. */}
+  };
   return <>
     {period}
+    {data.segments&&<div className="flex flex-wrap gap-2" role="group" aria-label="Traffic filter">
+      {trafficChoices.map(([key,label,value])=><Button key={key} variant={scope===key?'default':'outline'}
+        aria-label={label} aria-pressed={scope===key} disabled={dirty&&key!==scope} onClick={()=>selectScope(key)} className="gap-2 tabular-nums">
+        {label}<span>{num(value)}</span>{key!=='all'&&data.requests>0&&<span className="opacity-80">{(value*100/data.requests).toFixed(1)}%</span>}
+      </Button>)}
+    </div>}
+    {!data.bots&&<p role="alert">Bot detection is off. New requests remain unclassified.</p>}
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([
-      ['Requests',data.requests,Globe2],['Page responses',data.views,Eye],['Crawler requests',data.crawlers,Bot],['Server errors',data.errors,Activity]
+      ['Requests',stats.requests,Globe2],['Page responses',stats.views,Eye],['Client errors (4xx)',stats.clientErrors??'—',AlertCircle],['Server errors',stats.errors,Activity]
     ] as const).map(([title,value,Icon])=><div key={title} className="rounded-xl border bg-card p-4">
       <div className="flex justify-between gap-2 text-sm text-muted-foreground">{title}<Icon className="size-4 shrink-0"/></div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{num(value)}</p></div>)}</div>
-    <p className={hint}>Published layout requests, including crawlers. Page responses count HTTP 200. Dynamic records share template labels. Render time measures elapsed time. Provider CPU and static asset requests are separate.</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</p></div>)}</div>
+    <p className={hint}>Bot detection uses the reported user agent. Excluding known bots leaves unclassified requests, which can include automation. Counts cover published layouts. Page responses are HTTP 200. Render time is elapsed time.</p>
     <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><Button key={s} variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button>)}</div>
-    {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(data.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
-    {view==='Audience'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
-    <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?data.counts.date?.slice().sort():data.counts[key]}/>)}</div>
-    {view==='Conversions'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
-    {view==='Conversions'&&<section className={box}><h3 className="font-semibold">Page funnel</h3>
+    {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(stats.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
+    {view==='Acquisition'&&<p className={hint}>Same-site means the request referred from another page on this site. It includes navigation and crawlers following links. It does not identify staff. Direct / unknown includes requests with no referrer.</p>}
+    {view==='Audience'&&scope!=='bots'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
+    <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?stats.counts.date?.slice().sort():key==='channel'?stats.counts.channel?.map(([label,n])=>[label==='Internal'?'Same-site navigation':label,n]):stats.counts[key]}/>)}</div>
+    {view==='Conversions'&&scope!=='all'&&<p className={hint}>Workflow receipts have no bot classification. Select All traffic to see them.{scope==='bots'&&' Funnels use consented visits and exclude detected bots.'}</p>}
+    {view==='Conversions'&&scope==='all'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
+    {view==='Conversions'&&scope!=='bots'&&<section className={box}><h3 className="font-semibold">Page funnel</h3>
       <p className={hint}>Use the page or template labels shown in Behavior, including trailing slashes. A completion counts a consented browser reaching these steps in order within the period. Page visits alone cannot verify sales or form delivery.</p>
       {data.funnel.map((g,i)=><p key={i}>{i+1}. {g.name} · {g.reached} views · {g.completed} completed this step</p>)}
       {p.goals.map((g,i)=><div key={i} className="flex flex-wrap items-end gap-2">

@@ -163,27 +163,45 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         return db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key>=? AND key<? ORDER BY key DESC LIMIT '+limit,[tenant,prefix+from,prefix+'9']);
     }
     const counters=await rows('vu:h:',5001);
-    const totals:Record<string,Map<string,number>>={};
-    function add(key:string,label:string,n:number){
-        const bucket=totals[key]??=new Map();
-        bucket.set(label,(bucket.get(label)??0)+n);
-    }
-    let requests=0,views=0,crawlers=0,errors=0,limited=0;
+    // Use the same snapshot for all three views. Segment the original groups
+    // before ranking so rare non-bot pages survive a bot-heavy top 50.
     const candidates:{bot:string;page:string;count:number}[]=[];
+    function bucket(){
+        const totals:Record<string,Map<string,number>>={};
+        let requests=0,views=0,crawlers=0,errors=0,limited=0,clientErrors=0;
+        function add(key:string,label:string,n:number){
+            const group=totals[key]??=new Map();
+            group.set(label,(group.get(label)??0)+n);
+        }
+        return {
+            include(hit:Hit,date:string,n:number){
+                requests+=n;
+                if(hit.status===200)views+=n;
+                if(hit.status>=500)errors+=n;
+                else if(hit.status>=400)clientErrors+=n;
+                if(hit.status===429)limited+=n;
+                if(hit.bot!=='Unclassified')crawlers+=n;
+                for(const dim of ['page','channel','device','locale','country','bot','status','latency'] as const)add(dim,String(hit[dim]),n);
+                add('date',date,n);
+                if(hit.status>=400)add('failures',hit.bot+' · '+hit.status,n);
+                if(hit.latency==='1 s or more')add('slow',hit.page,n);
+                if(hit.channel==='Internal')add('internal',hit.bot,n);
+            },
+            finish(){
+                const counts=Object.fromEntries(Object.entries(totals).map(([name,map])=>[name,rank(map)]));
+                return {requests,views,crawlers,errors,limited,clientErrors,counts};
+            }
+        };
+    }
+    const all=bucket(),bots=bucket(),remaining=bucket();
     for(const row of counters.slice(0,5000)){
         const key=String(row.key),hit:Hit=JSON.parse(key.slice(16)),n=Number(row.value);
-        requests+=n;
-        if(hit.status===200)views+=n;
-        if(hit.status>=500)errors+=n;
-        if(hit.status===429)limited+=n;
-        if(hit.bot!=='Unclassified')crawlers+=n;
+        const date=key.slice(5,15);
+        all.include(hit,date,n);
+        if(!summary)(hit.bot==='Unclassified'?remaining:bots).include(hit,date,n);
         if(hit.eligible&&hit.bot!=='Unclassified')candidates.push({bot:hit.bot,page:hit.page,count:n});
-        for(const dim of ['page','channel','device','locale','country','bot','status','latency'] as const)add(dim,String(hit[dim]),n);
-        add('date',key.slice(5,15),n);
-        if(hit.status>=400)add('failures',hit.bot+' · '+hit.status,n);
-        if(hit.latency==='1 s or more')add('slow',hit.page,n);
     }
-    const counts=Object.fromEntries(Object.entries(totals).map(([name,map])=>[name,rank(map)]));
+    const {counts,errors,crawlers,requests,views,limited,clientErrors}=all.finish();
     const base={from,through:dayKey(now),requests,views,crawlers,errors,limited,truncated:counters.length>5000};
     if(summary)return {...base,claimedAgents:counts.bot??[],statuses:counts.status??[],renderTimes:counts.latency??[],
         guidance:errors?'Investigate server errors before changing rules.':crawlers?'Compare crawler errors and slow routes before throttling.':'Monitor traffic.',
@@ -202,7 +220,7 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         for(const goal of funnel)if(goal.path===v.page)goal.reached++;
         if(funnel[i]?.path===v.page){funnel[i]!.completed++;positions.set(v.id,i+1);}
     }
-    return {...base,counts,funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
+    return {...base,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
 }
 
 export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string){
