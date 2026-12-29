@@ -26,8 +26,16 @@ const initial:State = {revision:0, at:'',actor:'', history:[], policy:{
     ]
 }};
 const settingsKey='traffic:config';
-async function load(db:DbRunner, tenant:string) {
-    const rows = await db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key IN (?,?)',[tenant,settingsKey,'privacy']);
+// Share one tenant snapshot with serving. Never return the extra row in a report.
+type Prefetch = {key:string; value?:string|null};
+async function load(db:DbRunner, tenant:string, extra?:Prefetch) {
+    const rows = extra
+        ? await db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key IN (?,?,?)',[tenant,settingsKey,'privacy',extra.key])
+        : await db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key IN (?,?)',[tenant,settingsKey,'privacy']);
+    if(extra){
+        const row=rows.find(item=>item.key===extra.key);
+        extra.value=row?String(row.value):null;
+    }
     const raw=rows.find(r=>r.key===settingsKey)?.value;
     const privacy=JSON.parse(String(rows.find(r=>r.key==='privacy')?.value??'{}'));
     const state:State=raw?JSON.parse(String(raw)):initial;
@@ -102,13 +110,13 @@ export type PageInfo={page?:string;userId?:string;authenticated?:boolean;form?:b
 
 // Called exclusively by public hosts. Private previews, internal queries and offline fetches bypass it.
 export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts:TrafficOptions,
-    render:(info:PageInfo)=>Promise<Response|null>){
+    render:(info:PageInfo)=>Promise<Response|null>,extra?:Prefetch){
     const url=new URL(request.url),h=request.headers;
     if(request.method!=='GET'||['X-Frontbase-Offline','X-Frontbase-List','X-Project-Id','X-Preview-Token','Range'].some(k=>h.has(k))
         ||/^\/(?:api|admin|frontbase-admin|setup|static|builder|console|auth|login|logout|callback)(?:\/|$)/i.test(url.pathname)
         ||/\.[a-z0-9]{2,8}$/i.test(url.pathname))return render({});
     const start=Date.now();
-    const cfg=await load(db,tenant).catch(()=>null);
+    const cfg=await load(db,tenant,extra).catch(()=>null);
     if(!cfg)return render({});
     const p=cfg.state.policy, agent=h.get('user-agent')??'';
     const bot=cfg.bots?classify(agent):'Unclassified';

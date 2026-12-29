@@ -1,3 +1,4 @@
+import {localizationSettings} from './live-page-settings.js';
 import {routeBindings} from './published-route-bindings.js';
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
 import {detailBindingColumnsSchema,detailBindingRoles,validateDetailBindings,type DetailBindingColumns,type PageLayoutData} from '@frontbase/edge-core';
@@ -49,8 +50,10 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
     if(!owner)throw Error('layout_owner_required');
     const source=await host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
     if(!source)throw Error('live_datasource_unavailable');
-    const config=await mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config);
-    const viewScope=await resolveDirectoryViewScope(host,owner,layout.configuration,source);
+    const [config,viewScope]=await Promise.all([
+        mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config),
+        resolveDirectoryViewScope(host,owner,layout.configuration,source),
+    ]);
     const detailColumns=viewScope?.selectedBindingColumns;
     const requested=previewDraft&&JSON.stringify(previewDraft).includes('record.columns.')?validateDetailBindings(previewDraft,detailColumns):undefined;
     const projections:DetailBindingColumns=requested?{institution:[...requested.institution],program:[...requested.program]}:{
@@ -61,14 +64,15 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
     const roles=['institution','program','article'] as const;
     const localizedPlans=new Map<string,RecordLocalizationSql>();
     const dispositions=new Map<string,Map<string,'source'|'retain'>>();
+    let translationSettings:DbRunner|undefined;
     if(localization&&source.kind==='supabase'){
         const mappings=directorySources(layout.configuration);
         const schema=datasourceSchema(source.kind,config,undefined)??'public';
-        const policies=new RecordLocalizationPolicies(localization.db,owner);
-        const configuredRoles=await Promise.all(roles.map(async role=>[role,await policies.get({
-            datasourceId:source.id,schema,table:mappings[role].tableName
-        })] as const));
-        const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(localization.db,owner).get():undefined;
+        const targets=roles.map(role=>({datasourceId:source.id,schema,table:mappings[role].tableName}));
+        translationSettings=await localizationSettings(localization.db,owner,targets);
+        const policies=new RecordLocalizationPolicies(translationSettings,owner);
+        const configuredRoles=await Promise.all(roles.map(async (role,i)=>[role,await policies.get(targets[i]!)] as const));
+        const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(translationSettings,owner).get():undefined;
         for(const [role,policy] of configuredRoles){
             if(!policy)continue;
             const sourceMapping=mappings[role].fieldMapping;
@@ -119,7 +123,7 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         };
     }
     const preparedQueries=routeBindings(layout)?.detailQueries;
-    return {queries,liveQuery,detailColumns,offlineViewScope:viewScope?.offlineViewScope,close:()=>runner.close?.(),
+    return {queries,liveQuery,detailColumns,translationSettings,offlineViewScope:viewScope?.offlineViewScope,close:()=>runner.close?.(),
         directoryPage:async (role,params)=>{
             // A translated search must first resolve matching source IDs. Ordinary
             // pages can always return the visible source rows and total together.

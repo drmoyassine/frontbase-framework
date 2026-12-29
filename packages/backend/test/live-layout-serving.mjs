@@ -211,6 +211,28 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
  assert.doesNotMatch(JSON.stringify(counts),/private|avoid/);
 }
 {
+ const pointerKey='live_layout:active:v1';
+ const publicRequest=()=>new Request('https://live.example/program/');
+ const monitored={...options,traffic:{secret:'fixture'},hideBranding:async()=>false};
+ let pointerReads=0, batches=0;
+ const counted={...db,query:async(sql,params=[])=>{
+   if(params.includes(pointerKey)){pointerReads++;if(params.includes('traffic:config'))batches++;}
+   return db.query(sql,params);
+ }};
+ const program=await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored);
+ assert.equal(program.status,200);
+ assert.match(await program.text(),/Program one/);
+ assert.deepEqual([pointerReads,batches],[1,1]);
+ assert.equal(await renderLiveLayoutPublication(counted,'missing',publicRequest(),monitored),null);
+ const failedBatch={...db,query:async(sql,params=[])=>{
+   if(params.includes('traffic:config'))throw Error('analytics unavailable');
+   return db.query(sql,params);
+ }};
+ assert.equal((await renderLiveLayoutPublication(failedBatch,'one',publicRequest(),monitored)).status,200);
+ const badBatch={...db,query:async(sql,params=[])=>params.includes(pointerKey)?[{key:pointerKey,value:'{}'}]:db.query(sql,params)};
+ assert.equal((await renderLiveLayoutPublication(badBatch,'one',publicRequest(),monitored)).status,503);
+}
+{
     const read=(headers={},path='/guide/',extra={})=>renderLiveLayoutPublication(db,'one',
         new Request('https://live.example'+path,{headers}),{...options,frontendEditing:true,...extra});
     const marker={'X-Frontbase-Offline':'snapshot-v1'};

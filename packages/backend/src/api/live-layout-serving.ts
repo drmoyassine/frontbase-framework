@@ -5,7 +5,7 @@ import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/ed
 import type {DbRunner} from '@frontbase/edge-infra';
 import {HYDRATE_VERSION,renderOfflineInquiry,renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
 import type {VerifiedMenuAudience} from '@frontbase/edge-core/menus';
-import {LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
+import {LIVE_LAYOUT_ACTIVE,LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
 import type {LiveLayoutIndex,LoadLiveLayout,LiveLayoutPointer} from './live-layout-publication.js';
 import {liveLayoutReader,requestLiveLayoutHost,type LiveLayoutHost} from './live-layout-reader.js';
 import {resolveLiveLayoutPage,LivePageRequestError} from './live-layout-runtime.js';
@@ -115,16 +115,19 @@ function offlineInquiryPage(authored:PageLayoutData, layout:PageLayoutData, url:
 }
 
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
-    if(options.traffic && !options.prepared && !options.previewDraft && !options.bindingEditor && !options.indexingOnly)
-        return trackLayout(db,owner,request,options.traffic,info=>serveLiveLayout(db,owner,request,options,undefined,info));
+    if(options.traffic && !options.prepared && !options.previewDraft && !options.bindingEditor && !options.indexingOnly){
+        const pointer:{key:string;value?:string|null}={key:LIVE_LAYOUT_ACTIVE};
+        return trackLayout(db,owner,request,options.traffic,
+            info=>serveLiveLayout(db,owner,request,options,undefined,info,pointer.value),pointer);
+    }
     return serveLiveLayout(db,owner,request,options);
 }
-async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response, visit?:PageInfo):Promise<Response|null>{
+async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response, visit?:PageInfo,pointer?:string|null):Promise<Response|null>{
     const host=requestLiveLayoutHost(options.host);
     const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let close:(()=>void|Promise<void>)|undefined;
     try{
-        const active=options.prepared??await new LiveLayoutPublicationStore(db,owner).activeForServing();if(!active)return null;
+        const active=options.prepared??await new LiveLayoutPublicationStore(db,owner).activeForServing(pointer);if(!active)return null;
         if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers});
         headers.set('X-Frontbase-Data','live');headers.set('X-Site-Version',active.pointer.hash);
         const publication=active.layout,url=new URL(request.url),sourceLocale=publication.configuration.site.locale;
@@ -156,7 +159,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         close=reader.close;
         let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
         if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
-            (await (storageRead??=configuredTranslationStorage(host,db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
+            (await (storageRead??=configuredTranslationStorage(host,reader.translationSettings??db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
         if(!options.indexingOnly){
             const sitemap=await liveLayoutSitemap(publication,reader,owner,request,active.loadLayout,async path=>{
                 const probe=await serveLiveLayout(db,owner,new Request(new URL(path,url.origin)),{
@@ -182,9 +185,14 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const displayPlan = options.previewDraft ? compileDisplaySurfacePlan(resolved.authored)
             : resolved.displayPlan ?? liveDisplayPlan(publication as Parameters<typeof liveDisplayPlan>[0], resolved.sourcePageId);
         const menuHash=(resolved.page.layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
-        const settings=await livePageSettings(db,owner,['project','frontend_copy:active:v1',...(locale!==sourceLocale?['translation_storage:v1']:[]),
-            ...(resolved.page.layout.root?.bookingForX? [BOOKING_PALETTE_KEY] : []),
-            ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])]);
+        const brandingCheck=options.hideBranding;
+        const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        const [settings,hidden]=await Promise.all([
+            livePageSettings(db,owner,['project','frontend_copy:active:v1',...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
+                ...(resolved.page.layout.root?.bookingForX? [BOOKING_PALETTE_KEY] : []),
+                ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])]),
+            eagerBranding ? brandingCheck() : undefined,
+        ]);
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false,displayPlan)).layout;
         let localizedFields:LiveDisplayField[]|undefined;
@@ -193,7 +201,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const preferInstitutionTagline=!!institutionFields?.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
-                storageRead??configuredTranslationStorage(host,settings,owner),
+                storageRead??configuredTranslationStorage(host,reader.translationSettings??settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
             translationStorage=storage;
@@ -357,7 +365,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             return labels;
         }
         const html = await renderResolvedPageDocument(page, request, {
-            manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: options.hideBranding,
+            manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: hidden===undefined?brandingCheck:async()=>hidden,
             interpolations: displayPlanInterpolations(displayPlan),
             renderPlan: resolved.renderPlan,
             formRecord:readFormRecord,

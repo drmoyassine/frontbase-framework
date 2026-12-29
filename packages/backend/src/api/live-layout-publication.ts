@@ -267,8 +267,10 @@ export class LiveLayoutPublicationStore{
         await this.save(manifestKey(id), raw, now);
         return id;
     }
-    async activeForServing() {
-        const raw = await this.raw(LIVE_LAYOUT_ACTIVE);
+    async activeForServing(prefetched?:string|null) {
+        // An absent row in the current request's settings batch is a real miss.
+        // Non-tracked paths and failed batches retain the independent pointer read.
+        const raw = prefetched===undefined ? await this.raw(LIVE_LAYOUT_ACTIVE) : prefetched;
         if (raw === null) return null;
         const pointer = liveLayoutPointer(JSON.parse(raw));
         const release = await this.open(pointer.hash);

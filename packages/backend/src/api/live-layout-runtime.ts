@@ -36,6 +36,7 @@ export interface LivePageReader{
     detailColumns?:import('@frontbase/edge-core').DetailBindingColumns;
     joinedDirectoryRole?(role:'institution'|'program'|'article'):boolean;
     directoryPage?(role:'institution'|'program'|'article',params:Record<string,unknown>):Promise<{rows:Record<string,unknown>[];total:number}|undefined>;
+    translationSettings?:DbRunner;
     recordTranslation?(record:{connectionId:string;collection:string},field:string):'source'|'retain'|undefined;
     /** Current eligible records only, with ambiguity refusal. No saved route index. */
     resolveRoute(path:string):Promise<LiveRoute|null>;
