@@ -65,6 +65,18 @@ ensure_model() (
     mv -f "$pending" "$path"
 )
 
+layers=0
+if [ "${FRONTAGENT_GPU_REQUIRED:-0}" = 1 ]; then
+    layers=${FRONTAGENT_GPU_LAYERS:-0}
+    case "$layers" in
+        ''|*[!0-9]*) echo "Invalid GPU layer count" >&2; exit 1 ;;
+    esac
+    [ "$layers" -gt 0 ] && [ "$layers" -le 256 ] || { echo "Invalid GPU layer count" >&2; exit 1; }
+    /app/llama-server --list-devices 2>&1 | grep -q 'CUDA[0-9]' || {
+        echo "CUDA unavailable. Restart with the CPU stack before accepting a turn." >&2
+        exit 1
+    }
+fi
 ensure_model "$model" "$model_hash" "$model_url"
 cache_ram="${FRONTAGENT_CACHE_RAM:-128}"
 case "$cache_ram" in
@@ -72,7 +84,7 @@ case "$cache_ram" in
 esac
 set -- --model "$model" --alias "$alias" \
     --host 0.0.0.0 --port 8080 --threads "${FRONTAGENT_THREADS:-2}" \
-    --ctx-size "${FRONTAGENT_CONTEXT:-4096}" --cache-ram "$cache_ram" --parallel 1 --n-gpu-layers 0 --jinja
+    --ctx-size "${FRONTAGENT_CONTEXT:-4096}" --cache-ram "$cache_ram" --parallel 1 --n-gpu-layers "$layers" --jinja
 
 if [ "${FRONTAGENT_VISION:-0}" = 1 ]; then
     ensure_model "$projector" "$projector_hash" "$projector_url"
