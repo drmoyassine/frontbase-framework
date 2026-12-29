@@ -194,7 +194,7 @@ it('round-trips all 7 canonical stages and invalidates flowKey on every policy e
     expect((screen.getByLabelText(/If a read is still unavailable/) as HTMLSelectElement).value).toBe('explain');
 });
 
-it('hides the tool exception in both editors when the draft has no tools',async()=>{
+it('keeps setup in sync across both editors when the draft has no tools',async()=>{
     vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
     function Harness(){
         const [loop,set]=useState<LoopSettings>({mode:'smart'});
@@ -206,9 +206,9 @@ it('hides the tool exception in both editors when the draft has no tools',async(
     await screen.findByLabelText('Edit step',{},{timeout:4000});
     fireEvent.change(screen.getByLabelText(/Edit step/),{target:{value:'choice'}});
     expect(screen.getByLabelText('Route mode')).toBeTruthy();
-    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Skip tools when/),{target:{value:'image'}});
     fireEvent.click(screen.getByText('Steps'));
-    expect(screen.queryByLabelText(/Skip tools when/)).toBeNull();
+    expect((screen.getByLabelText(/Skip tools when/) as HTMLSelectElement).value).toBe('image');
 });
 
 it('selects a node on Enter and hands focus to its controls',async()=>{

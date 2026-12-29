@@ -6,7 +6,7 @@ import { WorkspaceLoopEditor, workspaceLoopError } from './WorkspaceLoopEditor';
 
 afterEach(cleanup);
 
-it('shows the return path, links to shared controls and omits unavailable tool branches', () => {
+it('shows the return path, links to shared controls and keeps the setup visible before tool selection', () => {
     const openTools = vi.fn(), openSettings = vi.fn();
     const shared = { openTools, openSettings, loop: undefined, updateLoop: vi.fn() };
     const { rerender } = render(<WorkspaceLoopEditor {...shared} toolCount={2} activeStep="result" />);
@@ -20,9 +20,25 @@ it('shows the return path, links to shared controls and omits unavailable tool b
     fireEvent.click(screen.getByRole('button', { name: 'Model settings' }));
     expect(openSettings).toHaveBeenCalledOnce();
     rerender(<WorkspaceLoopEditor {...shared} toolCount={0} />);
-    expect(screen.queryByText('Return result to model')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Run tool/ })).toBeNull();
-    expect(screen.getByText('Direct reply')).toBeVisible();
+    expect(screen.getByText('Return result to model')).toBeVisible();
+    expect(screen.getByText('Awaiting tool selection')).toBeVisible();
+    expect(screen.queryByText('Direct reply')).toBeNull();
+    expect(screen.getByText(/0 tool calls/)).toBeVisible();
+});
+
+it.each(['tools','smart'] as const)('allows %s setup for visitors without access to any tools',mode=>{
+    const openTools=vi.fn(),updateLoop=vi.fn();
+    render(<WorkspaceLoopEditor loop={{mode,writePolicy:'deny'}} visitor toolCount={0}
+        openTools={openTools} updateLoop={updateLoop} openSettings={vi.fn()}/>);
+    expect(screen.getByRole('status')).toHaveTextContent('public read-only tool');
+    fireEvent.click(screen.getByRole('button',{name:/Check access/}));
+    expect(screen.getByLabelText('Use read-only tools only')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button',{name:/Run tool/}));
+    fireEvent.change(screen.getByLabelText('Extra attempts for unavailable reads'),{target:{value:'2'}});
+    expect(updateLoop).toHaveBeenCalledWith({readRetries:2});
+    fireEvent.click(screen.getByRole('button',{name:'Choose tools'}));
+    expect(openTools).toHaveBeenCalledOnce();
+    expect(updateLoop).toHaveBeenCalledOnce();
 });
 
 it('keeps grants when switching modes and edits the selected node', () => {
