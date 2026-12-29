@@ -28,6 +28,15 @@ for(const mutate of [r=>r.scope.tenant='other',r=>r.actor.id='newid',r=>r.actor.
     await assert.rejects(resolve({recipient:other}),/assignment/);
 }
 await assert.rejects(resolve({destination:'docker'}),/assignment/);
+const {actor,agent,scope}=recipient;
+assert(await resolve({recipient:{actor,agent,scope}}));
+for(const key of ['actorGrant','agentGrant']){
+    const copy=structuredClone(recipient);
+    copy[key].destinations=['remote'];
+    await assert.rejects(resolve({recipient:copy}),/assignment/);
+    delete copy[key];
+    await assert.rejects(resolve({recipient:copy}),/assignment/);
+}
 const load=(read=null,settings=draft)=>browserGuidance(binding,settings,read,signal);
 const metadata=await load();
 assert.equal(metadata.labels.length,2);

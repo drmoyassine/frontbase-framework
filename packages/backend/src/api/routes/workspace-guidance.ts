@@ -1,4 +1,4 @@
-import {contextPermissions, memoryBinding, smartDiscoveryEnabled,
+import {contextPermissions, memoryBinding, resolveMemoryAccess, type MemoryResolution, smartDiscoveryEnabled,
     type FrontbaseWorkspaceDraft, type KnowledgeDiscovery, type MemoryDestination} from '@frontbase/agent/control-plane';
 
 /** A consumer resolves approved library cards using its own live assignments.
@@ -18,6 +18,12 @@ export async function assignedDiscovery(resolve:WorkspaceDiscovery,tenant:string
     if(bound.destination!==destination || !memoryBinding(recipient) || recipient.scope.tenant!==tenant ||
         recipient.scope.preset!=='shared' || recipient.actor.kind!=='user' || recipient.actor.issuer!=='frontbase' ||
         recipient.actor.id!==user || recipient.agent.id!==agent.id || recipient.agent.revision!==agent.revision)
+        throw Error('Workspace guidance assignment changed.');
+    // Some host adapters return a full resolution in place of the identity tuple.
+    // An explicit denial must narrow access even when the card has another live resolver.
+    // This check never replaces the per-card authorization and final read checks.
+    if (('actorGrant' in recipient || 'agentGrant' in recipient) &&
+        !resolveMemoryAccess(recipient as MemoryResolution,destination))
         throw Error('Workspace guidance assignment changed.');
     return bound;
 }

@@ -31,6 +31,7 @@ const embeddingSuite='./agent-embeddings.mjs';
 const smartSuite='./agent-smart-discovery.mjs';
 const assignment='/backend/dist/api/routes/workspace-guidance.js';
 const mutations=[
+    ['explicit grant denial',assignment,'!resolveMemoryAccess(recipient, destination)','false',smartSuite],
     ['workspace actor',assignment,'recipient.actor.id !== user','false',smartSuite],
     ['workspace tenant',assignment,'recipient.scope.tenant !== tenant','false',smartSuite],
     ['workspace revision',assignment,'recipient.agent.revision !== agent.revision','false',smartSuite],
