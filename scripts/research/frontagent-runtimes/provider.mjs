@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {setTimeout as wait} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
 import {createReadStream,readFileSync} from 'node:fs';
@@ -64,7 +64,21 @@ export async function open(target){
             await tokenizeDocker(url,props.chat_template,process.env.FRONTAGENT_F61_TEMPLATE);
         }
         console.log('Docker ready, 4096 tokens, '+cpus+' CPUs, '+threads+' threads requested');
-        return {hosted:true,model,close,async run(model,input,signal){
+        return {hosted:true,model,close,measurement(){
+            // Only the disposable server opened above. Never return raw logs.
+            const log=spawnSync('docker',['logs',id],{encoding:'utf8',windowsHide:true,timeout:15000});
+            assert.equal(log.status,0);
+            const output=log.stdout+'\n'+log.stderr;
+            const counts=[...output.matchAll(/\bn_threads(?:_batch)?\s*=\s*(\d+)/g)].map(m=>Number(m[1]));
+            assert(counts.every(value=>value===threads),'Server applied different thread settings');
+            const timings=pattern=>{
+                const ms=[...output.matchAll(pattern)].map(m=>Number(m[1])).sort((a,b)=>a-b);
+                return ms.length?{count:ms.length,p50:ms[Math.ceil(ms.length*.5)-1],p95:ms[Math.ceil(ms.length*.95)-1]}:null;
+            };
+            return {image,cpus,requested:threads,observed:counts[0]??null,
+                prefillMs:timings(/prompt eval time\s*=\s*([\d.]+) ms/g),
+                decodeMs:timings(/^(?!.*prompt eval).*?\beval time\s*=\s*([\d.]+) ms/gm)};
+        },async run(model,input,signal){
             if(cap && turns++%10===0){
                 try{
                     const stats=docker('exec',id,'sh','-c','cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.events 2>/dev/null; cat /sys/fs/cgroup/memory.pressure 2>/dev/null || true');

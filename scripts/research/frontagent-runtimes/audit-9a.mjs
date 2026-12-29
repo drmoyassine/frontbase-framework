@@ -39,10 +39,21 @@ const banks=[
     ['audio recording','jazz','pop','Set levels','Connect headphones','recording audio','recording sound'],
     ['produce delivery','stone','wood','Inspect crates','Count boxes','delivering produce','vegetable deliveries'],
     ['outdoor camping','lake','river','Clear ground','Pitch tent','camping outdoors','camp setup'],
+    // 9I held-out pairs. Keep IDs and questions stable across implementations.
+    ['projector setup','atlas','orion','Align lens','Attach cable','setting up projectors','installing projection equipment'],
+    ['orchard pruning','plum','pear','Sharpen shears','Tag branches','pruning an orchard','trimming fruit trees'],
+    ['textile inspection','indigo','coral','Measure width','Check stitching','inspecting textiles','examining fabrics'],
+    ['choir practice','palm','oak','Warm voices','Tune piano','practicing choir music','choir rehearsals'],
+    ['warehouse relocation','polar','solar','Label shelves','Map aisles','moving a warehouse','relocating warehouse stock'],
+    ['trail mapping','alpine','coastal','Mark junctions','Verify coordinates','mapping walking trails','plotting hiking routes'],
+    ['camera rental','maple','birch','Record serial','Inspect lens','renting a camera','borrowing cameras'],
+    ['tournament registration','rook','pawn','Collect entries','Assign teams','registering for a tournament','tournament signups'],
+    ['ceramic glazing','amber','pearl','Mix pigment','Clean surface','glazing ceramics','applying pottery glaze'],
+    ['radio broadcast','lunar','stellar','Test microphone','Cue intro','broadcasting radio','radio transmission'],
 ];
 export function cases(i) {
     const [subject,a,b,left,right,near,far]=banks[i];
-    const ask=s=>i<16?'What is the first action for '+s+'? Copy only the action, verbatim.'
+    const ask=s=>i>=26?'Which action comes first for '+s+'? Return the exact action only.':i<16?'What is the first action for '+s+'? Copy only the action, verbatim.'
         :i%2?'How do I start '+s+'? Reply with just the action verbatim.'
         :'What comes first for '+s+'? Return the exact action only.';
     const exact=ask(a+' '+subject);
@@ -57,9 +68,9 @@ export function cases(i) {
     ].map(([kind,q,index])=>({kind,q,index,answer:[left,right][index]}));
 }
 
-export async function fixture({bounded=false,discovery,allocation}={}) {
+export async function fixture({bounded=false,discovery,binding,allocation}={}) {
     assert(!process.env.FRONTBASE_TEST_POSTGRES_URL,'Use only disposable SQLite');
-    const app=await application(undefined,discovery);
+    const app=await application(binding,discovery);
     const f=await libraryFixture();
     const close=async()=>{app.close();await f.db.dispose();};
     try {
