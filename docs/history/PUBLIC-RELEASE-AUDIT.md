@@ -1,3 +1,7 @@
+Team dashboard consolidated 2026-12-29. Visitors & Users owns Team and redirects the Settings link. Cloud retains its existing invitation process. On self-hosted installations the legacy form reported delivery without sending mail or supporting acceptance. The UI now reports this gap. Self-hosted onboarding remains open pending a separately tested sign-in flow. No privileges were changed.
+
+[Serving read reuse](../evidence/live-serving-request-reuse.md) tested on the isolated pin 2026-12-29. Serial workspace checks and builds passed. Live layout, traffic, Cloud team, authorization, tenant and four conformance mutation checks passed. The conformance report measured 252/334 with one blocked fixture. Fourteen UI checks passed with an extended timeout after one five-second timeout. Isolated Chromium passed seven tabs, the old link, app/team separation and 390/1440 widths. No external delivery or hosted Vercel check.
+
 Contextual help implemented for visitor analytics 2026-12-29. The contributor checklist covers new and changed surfaces. Serial workspace check and build, six dashboard tests and isolated Chromium checks passed on the pin, including hover, keyboard focus, Escape, tap and narrow viewport bounds. Other screens remain incremental.
 
 Visitors & Users traffic segmentation implemented and tested 2026-12-29. Serial workspace check and build, five dashboard tests, traffic and isolation fixtures and the renderer passed. Compare all requests, detected bots and remaining requests across the dashboard. Preserve monitor-only policy.

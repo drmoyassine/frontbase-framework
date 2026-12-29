@@ -1,7 +1,7 @@
 /**
  * SettingsPanel
  * 
- * Dashboard settings page with tabs for General, Team & Emails, and Privacy.
+ * Team and privacy links now open Visitors & Users.
  * Edge Infrastructure tabs have been moved to /edge (EdgeInfrastructurePanel).
  * 
  * Supports deep linking via URL search params:
@@ -15,25 +15,21 @@ import { FrontbaseId } from './settings/shared/FrontbaseId';
 import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
 import { useAuthStore } from '@/stores/auth';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users } from 'lucide-react';
 import { LanguagesSettings } from './settings/shared/LanguagesSettings';
 
 import { SiteSettingsForm } from './settings/shared/SiteSettingsForm';
 import { BookingSiteAppearance } from './settings/shared/BookingSiteAppearance';
-import { AdminInviteForm } from './settings/shared/AdminInviteForm';
 import { EdgeAPIKeysForm } from './settings/shared/EdgeAPIKeysForm';
 import { EdgeProvidersSection } from './settings/shared/EdgeProvidersSection';
 import { SecuritySettingsForm } from './settings/shared/SecuritySettingsForm';
 import { PlanUsageSection } from './settings/shared/PlanUsageSection';
-import { TenantTeamPanel } from './settings/shared/TenantTeamPanel';
 import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'workspace', 'plan', 'team', 'edge-keys', 'frontbase-id', 'accounts', 'security']
-  : ['general', 'team', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
+  ? ['general', 'workspace', 'plan', 'edge-keys', 'frontbase-id', 'accounts', 'security']
+  : ['general', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
@@ -49,7 +45,7 @@ export const SettingsPanel: React.FC = () => {
   };
 
   if (rawTab === 'translations') { const next = new URLSearchParams(searchParams); next.set('tab','general'); next.set('section','translations'); return <Navigate replace to={'/settings?'+next.toString()} />; }
-  if (rawTab === 'privacy') return <Navigate replace to={'/users?'+searchParams.toString()} />;
+  if (rawTab === 'privacy' || rawTab === 'team') return <Navigate replace to={'/users?'+searchParams.toString()} />;
   if (rawTab === 'template') return <Navigate replace to="/data-studio/saved-views" />;
   if (rawTab === 'keys' || rawTab === 'frontagent') {
     const next = new URLSearchParams(searchParams);
@@ -73,7 +69,6 @@ export const SettingsPanel: React.FC = () => {
           <TabsTrigger value="general">General</TabsTrigger>
           {CLOUD && !master && <TabsTrigger value="workspace">Workspace & Projects</TabsTrigger>}
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
-          <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
           <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
@@ -95,28 +90,6 @@ export const SettingsPanel: React.FC = () => {
             <PlanUsageSection />
           </TabsContent>
         )}
-
-        {/* Team Tab */}
-        <TabsContent value="team" className="space-y-6 mt-6">
-          {CLOUD ? (
-            <TenantTeamPanel />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Team Management
-                </CardTitle>
-                <CardDescription>
-                  Invite colleagues to collaborate on this project.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <AdminInviteForm />
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
 
         <TabsContent value="edge-keys" className="space-y-6 mt-6">
           <EdgeAPIKeysForm withCard />
