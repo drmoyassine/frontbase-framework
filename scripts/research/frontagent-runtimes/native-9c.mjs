@@ -39,7 +39,7 @@ try{
         if(r.rankMs!==undefined)assert.equal(r.embeddings?.status,'ready');
         if(['explicit','paraphrase','mixed'].includes(r.kind)){
             assert.equal(r.embeddings?.hits+r.embeddings?.requested,3);
-            assert.equal(r.inputs.length,Number(r.pass));
+            assert.equal(r.inputs.length,r.kind==='mixed'?0:Number(r.pass));
         }
         assert(!r.use||r.expected===r.use.topic);
         rows.push([r.destination,r.i,r.kind,r.expected,r.use?.topic??null,r.embeddings?.hits??null,

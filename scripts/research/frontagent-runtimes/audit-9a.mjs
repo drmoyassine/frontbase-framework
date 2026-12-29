@@ -10,7 +10,7 @@ import {publishCase,stream} from '../../../packages/backend/test/discovery-cases
 import {runHostedWorkspaceHarness} from '../../../packages/backend/dist/api/routes/workspace-harness.js';
 import {runBrowserAgentTurn} from '../../../packages/agent/dist/browser-turn.js';
 import {nanoModel} from '../../../packages/agent/dist/browser-models.js';
-import {chooseGuidance, WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
+import {chooseGuidance, splitGuidance, WORKSPACE_DEFAULT_PROMPT} from '../../../packages/agent/dist/control-plane/index.js';
 
 const banks=[
     ['equipment returns','north','south','Check seals','Inspect straps','returning borrowed equipment','equipment drop off'],
@@ -57,7 +57,7 @@ export function cases(i) {
     ].map(([kind,q,index])=>({kind,q,index,answer:[left,right][index]}));
 }
 
-export async function fixture({bounded=false,discovery}={}) {
+export async function fixture({bounded=false,discovery,allocation}={}) {
     assert(!process.env.FRONTBASE_TEST_POSTGRES_URL,'Use only disposable SQLite');
     const app=await application(undefined,discovery);
     const f=await libraryFixture();
@@ -73,7 +73,7 @@ export async function fixture({bounded=false,discovery}={}) {
             : process.env.FB_AUDIT_PROMPT==='copy' ? WORKSPACE_DEFAULT_PROMPT+
               ' For an exact action request, copy the text after Action: from the supplied evidence. Stop at the end of that line. Never invent page names.'
             : WORKSPACE_DEFAULT_PROMPT,
-            tools:['pages_list'],skills:[skill],context:{budget:4096,compact:true,historyTurns:1},
+            tools:['pages_list'],skills:[skill],context:{budget:4096,compact:true,historyTurns:1,...(allocation && {allocation})},
             generation:{temperature:0,topP:null,maxOutputTokens:64},loop:{mode:'smart',maxModelPasses:2,
                 maxToolSteps:1,turnBudgetMs:45000,browserThreads:6,thinking:'off',writePolicy:'deny'}};
         assert(tools.some(t=>t.name==='pages_update'));
@@ -149,6 +149,15 @@ export function check(i,c,trace){
     }
     const raw=JSON.stringify(trace.inputs);
     assert.doesNotMatch(raw,/Obsolete policy|Mira|XYZ-6138|Earlier private|PRIVATE_MARKER/);
+    if(c.kind==='mixed'){
+        // Explicit evidence-only harness. Never score a refusal as a two-step success.
+        assert.equal(trace.inputs.length,0);
+        assert.equal(trace.use,undefined);
+        assert.equal(trace.text,splitGuidance);
+        trace.outcome='separate-requests';
+        trace.pass=true;
+        return;
+    }
     const allowed=c.index===undefined?undefined:['alpha','beta'][c.index]+i;
     const actual=trace.use?.topic;
     const answers=banks[i].slice(3,5);
@@ -201,7 +210,11 @@ export async function capture({embeddings,ids,destinations=['browser','docker','
                             assert.equal(req.method,'GET');
                             return Response.json({...f.registry,profile});
                         },inferenceDestination:destination,toolCalling:true});
-                await result.text();
+                const body=await result.text();
+                if(c.kind==='mixed'){
+                    const lines=body.split('\n').filter(l=>l.startsWith('data: {')).map(l=>JSON.parse(l.slice(6)));
+                    trace.text=lines.filter(x=>x.type==='text-delta').map(x=>x.delta).join('');
+                }
                 check(i,c,trace);
                 traces.push(trace);
             }

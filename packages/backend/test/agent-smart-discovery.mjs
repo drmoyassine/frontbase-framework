@@ -87,3 +87,56 @@ assert.equal(await browserGuidance({...binding,prepare:async()=>false},draft,nul
 assert.deepEqual([...selectedNames([{name:'other',similarity:1},{name:'a',similarity:0.6},
     {name:'b',similarity:2},{name:'c',similarity:Infinity},{name:'d',similarity:0.3}],['a','b','c','d'])],['a']);
 console.log('Smart discovery assignment, grants, visibility, query reuse, ambiguity and withdrawals passed');
+
+const {composeWorkspaceRead,planContext,fitChatContext}=await import('../../agent/dist/control-plane/index.js');
+const {canComposeRead,WORKSPACE_DEFAULT_PROMPT}=await import('../../agent/dist/control-plane/index.js');
+assert(canComposeRead(WORKSPACE_DEFAULT_PROMPT,draft.loop));
+assert(!canComposeRead('Require a custom reply',draft.loop));
+assert(!canComposeRead(WORKSPACE_DEFAULT_PROMPT,{...draft.loop,toolGuidance:'First confirm the scope'}));
+const pageTool={...tools[0],write:false};
+const paired=(query,entries=[pageTool])=>discoverSmartTurn(binding,query,draft.loop,skills,entries,signal);
+const question='What is the first action for north depot? Also list my pages.';
+const mixed=await paired(question);
+assert.equal(mixed.combined,'list');
+const raw=JSON.stringify({success:true,total:1,data:[{title:'Garden',notes:'private'}]});
+assert.equal(await composeWorkspaceRead(mixed.memory,mixed.combined,async()=>raw,signal),'Action: Check seal\n\nPages: Garden');
+const count=await paired('Count my pages and then what is the first action for north depot?');
+assert.equal(count.combined,'count');
+assert.match(await composeWorkspaceRead(count.memory,count.combined,async()=>raw,signal),/Pages: 1$/);
+for(const entries of [[],tools,[{...pageTool,write:true}],[pageTool,pageTool]])
+    assert((await paired(question,entries)).clarification);
+for(const suffix of [' except drafts',' and delete one',' from another tenant'])
+    assert(!(await paired(question+suffix)).combined);
+for(const result of [null,'{}','{"success":true,"total":2,"data":[]}'])
+    await assert.rejects(composeWorkspaceRead(mixed.memory,'list',async()=>result,signal));
+const abort=new AbortController();
+await assert.rejects(composeWorkspaceRead(mixed.memory,'list',async()=>{abort.abort();return raw},abort.signal));
+await assert.rejects(composeWorkspaceRead(mixed.memory,'list',async()=>{skill.stamp='different';return raw},signal));
+skill.stamp='updated';
+await assert.rejects(composeWorkspaceRead(mixed.memory,'list',async()=>{skill.qualifiers[0]='east';return raw;},signal));
+skill.qualifiers[0]='south';
+let availableCards=[card,skill];
+const changePool=await discoverSmartTurn({...binding,catalog:async()=>availableCards},question,draft.loop,skills,[pageTool],signal);
+await assert.rejects(composeWorkspaceRead(changePool.memory,'list',async()=>{availableCards=[card];return raw;},signal));
+await assert.rejects(composeWorkspaceRead({...mixed.memory,guidance:{...mixed.memory.guidance,prepare:async()=>false}},
+    'list',async()=>assert.fail('Dispatched after refusal'),signal),/Guidance/);
+for(const allocation of [{mode:'smart'},{mode:'custom',sections:{recent:{max:500},working:{min:90}}}]){
+    const limits={window:4096,output:800,toolsActive:true,allocation};
+    const pressure=n=>planContext([{section:'recent',tokens:n}],limits);
+    assert.equal(pressure(2457).pressure,false);
+    assert.equal(pressure(2458).pressure,true);
+    assert.equal(pressure(2458).ceiling,2696);
+    assert.equal(planContext([],{window:4096,output:64}).ceiling,3072);
+    const items=[{section:'core',tokens:340,protected:true},{section:'working',tokens:110,coversHistory:true},
+        {section:'retrieved',tokens:180,protected:true},{section:'application',tokens:128},
+        {section:'tools',tokens:150},...Array.from({length:12},()=>({section:'recent',tokens:212}))];
+    const plan=planContext(items,limits);
+    assert(plan.compacted && plan.kept.slice(0,5).every(Boolean) && plan.used<=2696);
+    assert(plan.sections.find(x=>x.section==='recent').reason);
+    const messages=[{role:'system',content:'Stable prefix'},{role:'user',content:'Show summary'}];
+    const fitted=await fitChatContext(messages,{...limits,fragments:[
+        {section:'working',text:'Goal: compare. Completed: reviewed.'},{section:'retrieved',text:'Check seal',required:true},
+        {section:'application',text:'Garden'}],tools:[{name:'pages_list'}]});
+    assert.equal(fitted.messages[0].content,'Stable prefix');
+    assert.match(fitted.messages.at(-1).content,/Goal: compare[\s\S]*Check seal[\s\S]*Garden/);
+}

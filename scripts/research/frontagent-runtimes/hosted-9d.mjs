@@ -37,6 +37,7 @@ const resolve=async({destination})=>{
 };
 const f=await fixture({discovery:resolve});
 const {host,auth,send}=f.app;
+await f.app.ok('/api/pages/',{name:'Grove',title:'Grove',slug:'grove'},auth);
 async function chat(q,destination){
     const messages=[{role:'user',content:'PRIVATE_MARKER'},{role:'assistant',content:'Earlier private'},{role:'user',content:q}];
     const before=host.requests.length;
@@ -44,7 +45,9 @@ async function chat(q,destination){
         await runHostedWorkspaceHarness({
             request:new Request('https://app.example.test/audit'),modelId:'fixture',
             inferenceDestination:'remote',toolCalling:true,messages,
-            dispatch:req=>send(new URL(req.url).pathname,null,auth),
+            identity:{owner:'primary',tenant:'fixture',model:'fixture',source:'fixture'},
+            dispatch:async req=>send(new URL(req.url).pathname,req.method==='POST'?(req.body?await req.json():{}):null,
+                {...auth,'x-frontbase-routing-tag':req.headers.get('x-frontbase-routing-tag')??''}),
             discovery:()=>resolve({destination}),complete:async(url,init)=>{
                 host.requests.push(await new Request(url,init).json());
                 return stream();
@@ -91,7 +94,7 @@ try{
             const result=await chat(sample.q,destination);
             const raw=JSON.stringify(result.inputs);
             assert.equal(result.status,200);
-            const expected=j<4?cards[sample.index].topic:null;
+            const expected=j<4||j===16?cards[sample.index].topic:null;
             assert(report?.status==='ready',destination+' '+i+' '+j);
             const q=guidanceSubject(sample.q);
             const labels=cards.map(c=>c.appliesWhen);
@@ -103,7 +106,12 @@ try{
                 cards[first].qualifiers.every(w=>q.toLowerCase().split(/[^a-z0-9]+/).includes(w))?first:-1;
             if(selected!==null)assert.equal(selected,expected,'Wrong source');
             assert.doesNotMatch(raw,/PRIVATE_MARKER|Earlier private|Obsolete policy/);
-            if(expected){
+            if(j===16){
+                assert.equal(result.inputs.length,0);
+                assert.equal(selected,expected);
+                assert(result.response.includes(sample.answer) && result.response.includes('Grove'),destination+' combined');
+                assert(!result.response.includes(samples[1].answer));
+            }else if(expected){
                 assert.equal(result.inputs.length,1);
                 assert(raw.includes(sample.answer));
                 assert(!result.inputs[0].tools?.length);

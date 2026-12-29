@@ -1,5 +1,5 @@
 import { hostedConversation, routedResponse, type RouteIdentity } from './workspace-continuation.js';
-import { discoverSmartTurn, discoverHostedEntries, smartDiscoveryEnabled, inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
+import { canComposeRead, splitGuidance, composeWorkspaceRead, discoverSmartTurn, discoverHostedEntries, smartDiscoveryEnabled, inspectionHeader, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, routeWorkspaceTurn,WORKSPACE_MAX_TURN_MS, resolveWorkspaceTurn, workspaceGrants, resolveWorkspaceInstructions, type InstructionSource, type WorkspacePromptBlock, workspaceReadResult, workspaceHandoffAllowed, relevantEntries, workspaceContextSuffix, workingTurn, type FrontbaseWorkspaceDraft } from '@frontbase/agent/control-plane';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import {
     harnessTurnBudget, runWorkspaceHarnessTurn, workspaceCompatibleModel, workspaceModel,
@@ -162,6 +162,23 @@ export async function runHostedWorkspaceHarness(options: {
                     discovery=await discoverSmartTurn(granted,scope.query,scope.loop,scope.skills,scope.grants,signal);
                     if(discovery?.clarification)
                         return routedResponse({kind:'ask',reason:'guidance',text:discovery.clarification});
+                    if(discovery?.combined){
+                        if(!canComposeRead(settings.profile.systemPrompt,scope.loop))
+                            return routedResponse({kind:'ask',reason:'guidance',text:splitGuidance});
+                        if(!options.toolCalling || !options.identity?.owner)
+                            return routedResponse({kind:'deny',reason:'pages_list',text:'The page read is unavailable.'});
+                        const text=await composeWorkspaceRead(discovery.memory,discovery.combined,async abort=>{
+                            const result=await dispatch(new Request(new URL(profilePath+'/tool',request.url),{
+                                method:'POST',headers,signal:abort,body:JSON.stringify({name:'pages_list',args:{}}),
+                            }));
+                            if(!result.ok)throw Error('Page read failed.');
+                            const value=(await result.json() as {result:string}).result;
+                            await verifyRead(abort);
+                            return value;
+                        },signal);
+                        signal.throwIfAborted();
+                        return routedResponse({kind:'read',reason:'pages_list',text});
+                    }
                     if(discovery?.memory)binding=discovery.memory;
                     else selectedEntries=await discoverHostedEntries(discovery,scope.query,scope.grants,scope.skills,scope.loop);
                     signal.throwIfAborted();

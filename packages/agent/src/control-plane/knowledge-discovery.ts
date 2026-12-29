@@ -113,13 +113,17 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
     if (cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return deny();
     // A stale competitor can change the winner or the ambiguity margin. Reject the
     // pool rather than retrying with a smaller set. Check serially to bound DB work.
+    // A host may reuse and mutate card objects between reads. Pin scalar
+    // identities before authorization so a change cannot update both sides.
+    const identity=(c:KnowledgeCard)=>JSON.stringify([c.topic,c.stamp,c.revision,c.kind,c.skillId,c.appliesWhen,c.qualifiers]);
+    const versions=new Set(cards.map(identity));
     async function cleared(pool:readonly KnowledgeCard[],abort:AbortSignal) {
         for (const card of pool) {
             abort.throwIfAborted();
             if (!permissions?.matches(recipient,destination) || typeof card.authorize!=='function' ||
                 !await checked(()=>card.authorize(card,recipient,destination,abort))) return false;
         }
-        return !abort.aborted && permissions?.matches(recipient,destination) && pool.every(eligible);
+        return !abort.aborted && permissions?.matches(recipient,destination) && pool.every(c=>eligible(c) && versions.has(identity(c)));
     }
     if (!await cleared(cards,signal)) return deny();
     const labels=cards.map(c=>c.appliesWhen);
@@ -133,6 +137,7 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
         ...(report.scores && {scores:[...report.scores]})});
     const scores=report?.scores ?? await rank?.(subject||query,labels,signal);
     signal.throwIfAborted();
+    if(cards.some(c=>!versions.has(identity(c))))return deny();
     const picked=cards[chooseGuidance(subject||query,labels,scores)];
     const words=terms(subject);
     // A formatting suffix may contain another requested qualifier. Removing
@@ -162,15 +167,15 @@ export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,sk
             const current=await load(abort);
             // Do not reuse a result from a different candidate pool, or
             // silently try a lower-ranked topic on revocation or replacement.
-            if(current.length!==cards.length || cards.some(old=>!current.some(row=>
-                old.topic===row.topic && old.stamp===row.stamp && old.revision===row.revision && old.kind===row.kind &&
-                old.skillId===row.skillId && old.appliesWhen===row.appliesWhen))) return deny();
+            if(current.length!==versions.size || new Set(current.map(identity)).size!==versions.size ||
+                current.some(row=>!versions.has(identity(row))))return deny();
             const winner=current.find(row=>row.topic===topic)!;
             // The winner's read performs its own live check. Revalidate rivals too.
             if (!await cleared(current.filter(row=>row!==winner),abort)) return deny();
             const value=await checked(()=>winner.source.read(who,where,abort));
             abort.throwIfAborted();
-            return value && permissions.matches(who,where) && eligible(picked)?value:deny();
+            return value && permissions.matches(who,where) && eligible(picked) &&
+                current.every(c=>versions.has(identity(c)))?value:deny();
         },
     };
     return {recipient,destination,source,guidance:{receipt,onUse,prepare:prepare && ((signal:AbortSignal)=>prepare(picked,signal))}};

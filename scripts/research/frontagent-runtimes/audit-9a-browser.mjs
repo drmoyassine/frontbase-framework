@@ -125,7 +125,8 @@ export async function exercise(page,model){
                 }
                 if(c.kind==='pressure')assert.match(trace.error,/cannot fit the context budget/);
                 else if(trace.error && !incomplete)assert.match(trace.error,/verified guidance|403|unavailable/i);
-                if(!trace.inputs.length)assert(!trace.text && trace.error);
+                if(!trace.inputs.length && c.kind!=='mixed')assert(!trace.text && trace.error);
+                if(c.kind==='mixed')assert(!trace.error && !trace.offered);
             }
             if(i>=6){
                 const sample=samples[0];

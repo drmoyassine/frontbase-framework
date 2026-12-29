@@ -5,7 +5,10 @@ import {root,free} from './bank.mjs';
 
 export async function exercise(page,model){
     let active,allowed=true;
-    const f=await fixture({discovery:async ctx=>{
+    const f=await fixture({allocation:process.env.FB_9E_CUSTOM==='1'?{
+        mode:'custom',toolReserve:600,reasoningReserve:100,
+        sections:{working:{min:50,max:300},recent:{max:480},retrieved:{min:80,max:620}},
+    }:undefined,discovery:async ctx=>{
         assert.equal(ctx.destination,'browser');
         assert.equal(ctx.user,'primary');
         if(!allowed)throw Error('Revoked');
@@ -72,7 +75,7 @@ export async function exercise(page,model){
                 const q=item===7 && process.env.FB_AUDIT_PAGE_REPLAY==='1'?'List my workspace pages.':sample.q;
                 const kind=late?'late':item===7?'tool':sample.kind;
                 const before=tools;
-                expectedTool=kind==='tool';
+                expectedTool=kind==='tool'||kind==='mixed';
                 allowed=true;
                 decisions.length=0;
                 const r=await page.evaluate(d=>window.ask9d(d),{query:q,late});
@@ -86,7 +89,8 @@ export async function exercise(page,model){
                 const exact=!!answer && r.text.replace(/^Action:\s*/i,'').replace(/\.$/,'').toLowerCase()===answer.toLowerCase();
                 const pass=late?used&&!allowed&&!r.text&&!!r.error:
                     kind==='tool'?tools-before===1 && /Grove/i.test(r.text):
-                    kind==='mixed'||kind==='ambiguous'?r.route==='clarify'&&!used&&!r.inputs.length:
+                    kind==='mixed'?used && r.text.includes(answer) && /Grove/.test(r.text) && tools-before===1 && !r.inputs.length:
+                    kind==='ambiguous'?r.route==='clarify'&&!used&&!r.inputs.length:
                     used&&raw.includes(answer)&&r.inputs.length===1;
                 if(!late && r.error)throw Error(kind+' '+r.error);
                 if(late)assert(!r.text);

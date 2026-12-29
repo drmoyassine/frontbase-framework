@@ -1,3 +1,4 @@
+import {pairedRead,splitGuidance} from './control-plane/workspace-discovery.ts';
 import {contextPermissions} from './control-plane/context-permissions.ts';
 import {discoverKnowledge, type KnowledgeDiscovery, type KnowledgeUse} from './control-plane/knowledge-discovery.ts';
 import { ContextBudgetError, type ContextLimits, type ContextFragment } from './control-plane/context-budget.ts';
@@ -113,6 +114,15 @@ export async function runWorkspaceHarnessTurn(options: {
         const memory=await discoverKnowledge(options.knowledge,last.content,options.loop?.skillMode==='off',signal)
             .catch(()=>null);
         if (!memory || signal.aborted) return unavailable();
+        // A caller that supplied only a library cannot also attest to a
+        // workspace result. No partial model text may reach the viewer.
+        if(pairedRead(last.content)){
+            const chunks=[{type:'start'},{type:'text-start',id:'ask'},
+                {type:'text-delta',id:'ask',delta:splitGuidance},{type:'text-end',id:'ask'},
+                {type:'finish',finishReason:'stop'}];
+            return new Response(chunks.map(p=>'data: '+JSON.stringify(p)+'\n\n').join('')+'data: [DONE]\n\n',{
+                headers:{'content-type':'text/event-stream','cache-control':'no-store','x-vercel-ai-ui-message-stream':'v1'}});
+        }
         options={...options,memory,signal,messages:[last],tools:[]};
     }
     if(options.memory?.guidance){

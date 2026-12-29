@@ -7,7 +7,7 @@ import { edgeInfrastructureApi } from '@/hooks/useEdgeInfrastructure';
 import type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 import type { BrowserAgentMessage } from '@frontbase/agent/browser-turn';
 import { catalogNames } from './catalogNames';
-import { selectedNames, discoverSmartTurn, smartDiscoveryEnabled, workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
+import { canComposeRead, splitGuidance, selectedNames, composeWorkspaceRead, discoverSmartTurn, smartDiscoveryEnabled, workspacePageCountRequest, requestedWorkspaceSkill, resolveWorkspaceTurn, workspaceInstructionPlan, inspectionRoute, workspaceCalculation, workspaceInspection, type InspectionRoute, type WorkspaceInspection, workingTurn, resolveWorkspaceBranch, type ContextFragment, WORKSPACE_DEFAULT_PROMPT } from '@frontbase/agent/control-plane';
 import { browserModel, qwenModel } from '@frontbase/agent/browser-models';
 
 export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
@@ -150,6 +150,22 @@ export async function generateOnDevice(
             if(decision?.clarification){
                 report('clarify');
                 render(decision.clarification);
+                return;
+            }
+            if(decision?.combined){
+                if(!canComposeRead(saved.systemPrompt,loop)){
+                    report('clarify');
+                    render(splitGuidance);
+                    return;
+                }
+                const {available}=workspaceTurnConfig({...profile,tools:resolved.grants},[],latest.content);
+                const tool=available.find(t=>t.name==='pages_list');
+                if(!tool)throw Error('Page read unavailable.');
+                const text=await composeWorkspaceRead(decision.memory,decision.combined,s=>tool.run({},s),signal);
+                signal.throwIfAborted();
+                report('references','none',1);
+                status('Verified guidance and workspace pages');
+                render(text);
                 return;
             }
             if(decision?.memory){
@@ -325,10 +341,13 @@ export async function generateOnDevice(
             status('Using local references · tools off for this reply');
         }
     }
-    if (!notesOnly && !hasImage && !reference && !fragments.length) {
+    if (!notesOnly && !hasImage && !reference && !fragments.some(f=>f.required)) {
         const task=workingTurn(messages,live);
-        messages=task.messages;
-        fragments.push(...task.fragments);
+        // A field-only answer and an excerpt must not silently replace one another.
+        if(!fragments.length || !task.fragments.some(f=>f.fieldRead)){
+            messages=task.messages;
+            fragments.unshift(...task.fragments);
+        }
     }
     const contextLimits={budget:live?.budget,compact:live?.compact,allocation:live?.allocation,fragments};
     const {generateWllamaWorkspaceTurn,harnessTurnBudget}=await import('./wllamaWorkspaceTurn');
