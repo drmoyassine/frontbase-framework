@@ -129,7 +129,7 @@ try{
         const deltas=events.filter(e=>e.type==='text-delta');
         const token=res.headers.get(header);
         if(token)assert(!wire.includes(token));
-        return {route:report.route,report,token,text:deltas.map(e=>e.delta).join('').trim(),
+        return {route:report.route,report,token,stop:blocked?.finishReason,text:deltas.map(e=>e.delta).join('').trim(),
             tokens:usage?.total,raw:usage?.raw,first,updates:deltas.length,ms:Math.round(performance.now()-start)};
     };
     await qualify(w,turn,pilot?2:20);

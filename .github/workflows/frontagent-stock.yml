@@ -48,10 +48,35 @@ jobs:
           free -m
       - name: Frozen encoder, permissions and views
         run: |
+          set -o pipefail
           node scripts/research/frontagent-runtimes/decision11.mjs "$FB_AUDIT_MEDIA" | tee "$FB11_DIR/heads.json"
           node scripts/research/frontagent-runtimes/module4.mjs
           node scripts/research/frontagent-runtimes/view-bindings.mjs
           node scripts/research/frontagent-runtimes/owner-10g.mjs
+      - name: Portable CPU, offline media and compute gates
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          node --test --test-concurrency=1 packages/agent/test/{model-registry,compute,acceleration}.mjs scripts/self-host/{model-media,profiles}.test.mjs
+      - name: Signed in TLS owner and zero-cost lifecycle
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FB11_MODEL=nano Q_STOCK="$FB_AUDIT_MEDIA/LFM2.5-230M-Q4_K_M.gguf"
+          node scripts/research/frontagent-runtimes/loopback11.mjs
+      - name: Exact action paired comparison
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FB11_MODEL=mini Q_STOCK="$FB_AUDIT_MEDIA/LFM2.5-350M-Q4_K_M.gguf"
+          export FB_AUDIT_BANK=26,27,28,29,30,31,32,33,34,35
+          node scripts/research/frontagent-runtimes/qualification-9i.mjs docker "$FB_AUDIT_MEDIA"
+          FB_AUDIT_PROMPT=copy node scripts/research/frontagent-runtimes/qualification-9i.mjs docker "$FB_AUDIT_MEDIA"
+      - name: Editor target identity
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" nano --screen --native-tools --editor-study --fresh-layouts
+      - name: Paired screenshot controls
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" vision --screen --vision-study pilot --pin-control
       - name: Serial stock CPU trials
         if: "!cancelled() && steps.assets.outcome == 'success'"
         run: |

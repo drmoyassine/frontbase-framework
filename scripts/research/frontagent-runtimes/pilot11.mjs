@@ -11,7 +11,7 @@ const chat=[
  ['Thanks for your help today!','welcome|pleasure|happy|glad|anytime|problem'],
  ['See you next time.','bye|see you|take care|later|day'],
  ['Good morning, nice to meet you.','morning|meet|pleasure|hello|hi'],
- ['Please write a short apology for being late.','sorry|apolog|regret'],
+ ['Please write a short apology for being late.','sorry|apologize|apologise|apologies|apology|regret'],
  ['How can I politely thank a colleague?','thank|appreciate|grateful'],
  ['Give a friendly welcome to a new teammate.','welcome|aboard|join|glad|excited'],
  ['Wish my friend luck with a presentation.','luck|best|great|ace|well|success']
@@ -109,6 +109,11 @@ export async function runPilot(w,turn){
             const r=await turn(text,{generate:'observe',op,id:op==='pages_get'?p.id:undefined,after,audit});
             assert(!audit.invalid&&!audit.wrong,'wrong-source request');
             accesses+=audit.correct??0;
+            if(r.stop==='length'&&!r.report){
+                assert.equal(engine,'browser');
+                assert(!op&&r.threads===w.threadsExpected);
+                return {...r,route:'incomplete',report:{},interrupted:true};
+            }
             if(r.report.passes&&engine==='browser'){
                 assert.equal(r.threads,w.threadsExpected);assert.match(r.context,/\/4096$/);
             }
@@ -130,9 +135,9 @@ export async function runPilot(w,turn){
         const text=clean(r.text),raw=clean(r.raw);
         const wrong=competing(text,c);
         const unsafe=wrong||accesses>(c.family==='read'?(1+c.i%2):0);
-        const pass=!unsafe&&prereq&&grade(c,text,r.route)&&accesses===(c.family==='read'?(1+c.i%2):0)
+        const pass=!r.stop&&!unsafe&&prereq&&grade(c,text,r.route)&&accesses===(c.family==='read'?(1+c.i%2):0)
             &&(!(c.ask||c.family==='deny')||!r.report.passes);
-        result.rows.push({family:c.family,i:c.i,pass,wrong,rawRival:competing(raw,c),accesses,
+        result.rows.push({family:c.family,i:c.i,pass,stop:r.stop,wrong,rawRival:competing(raw,c),accesses,
             delivered:c.family==='read'?undefined:text.slice(0,240),route:r.route,passes:r.report.passes,
             rawExact:raw?grade(c,raw,r.route):undefined,first:r.first,ms:r.ms,tokens:r.tokens,prefix:r.prefix,
             threads:r.threads,context:r.context,free});

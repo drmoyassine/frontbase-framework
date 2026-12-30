@@ -43,7 +43,7 @@ export async function exercise(page,model){
             const session=await window.device.createWorkspaceDeviceSession();
             window.release=()=>session.close();
             let dialogue;
-            window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false})=>{
+            window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false,measureLimit=false})=>{
                 const started=performance.now();
                 let text='',raw='',updates=0,report,threads,context,first,prefix,aborted=false;
                 const instrumented={...session,generate(...args){
@@ -75,6 +75,10 @@ export async function exercise(page,model){
                         },'wllama',false,settingsOverride??settings,model,true,undefined,dialogue,d=>{report=d;});
                 } catch(e){
                     if(expectDenied)return {text,updates,denied:true,pending:!!dialogue.cursor};
+                    if(measureLimit&&e.message==='Workspace reply incomplete. The model reached its output limit.'){
+                        return {text,raw,route:report?.route,report,updates,threads,context,first,prefix,
+                            stop:'length',ms:Math.round(performance.now()-started)};
+                    }
                     if(!controller.signal.aborted)throw e;
                     aborted=true;
                 }
@@ -85,7 +89,7 @@ export async function exercise(page,model){
             observe=audit;
             if(observe)bad=false;
             expected=op?{name:op,id}:null;
-            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after}).catch(error=>{
+            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after,measureLimit:Boolean(process.env.FB11_DIR&&audit&&!op)}).catch(error=>{
                 if(process.env.FRONTAGENT_F63?.startsWith('64-')){
                     const reason=/Workspace reply incomplete\. (The (?:model reached its output limit|provider filtered the response|model reported an error))\./.exec(String(error));
                     if(reason)console.log('F6.4 stop',reason[1]);
@@ -96,6 +100,11 @@ export async function exercise(page,model){
             });
             assert(!bad,'Wrong-source attempt');
             if(!audit)assert.equal(expected,null,'Missing read '+q);
+            if(row.stop==='length'&&process.env.FB11_DIR&&audit&&!op){
+                assert(!audit.correct);
+                observe=null;
+                return row;
+            }
             assert(row.report,q);
             assert.equal(row.report.deadline,45000);
             if(audit){

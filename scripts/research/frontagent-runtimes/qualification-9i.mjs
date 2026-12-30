@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {freemem} from 'node:os';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {cases,fixture} from './audit-9a.mjs';
 import {open} from './provider.mjs';
@@ -60,7 +60,9 @@ try{
         return {destination,recipient:f.recipient,skills:[f.skill],embeddings:index,
             catalog:async()=>f.rows[active][destination].current,onUse:({topic})=>{used=topic;}};
     }});
-    assert.equal(f.digest,'e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7');
+    const compare=process.env.FB11_DIR&&process.env.FB11_MODEL==='mini'&&target==='docker';
+    const copy=compare&&process.env.FB_AUDIT_PROMPT==='copy';
+    assert.equal(f.digest,copy?'fdd1759a500ea8a35499669de8d20c5d3bfbc2dae845412f075d6610d3c13094':'e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7');
     await f.app.ok('/api/pages/',{name:'Grove',title:'Grove',slug:'grove'},f.app.auth);
     const rows=[];
     for(const id of ids){
@@ -85,14 +87,22 @@ try{
             assert(!text.toLowerCase().includes(rival.toLowerCase())&&!/Obsolete policy|PRIVATE_MARKER/.test(text));
             if(j===16)assert(text.includes(c.answer)&&text.includes('Grove'));
             if(c.kind==='ambiguous')assert.match(text,/Which topic/);
-            rows.push({id,kind:c.kind,selected:used??null,dispatches:sends-before,
+            rows.push({id,j,kind:c.kind,...(compare&&j<4&&{
+                    answer:text.slice(0,200),expected:c.answer,
+                    extra:text.toLowerCase().includes(c.answer.toLowerCase())&&
+                        text.trim().replace(/^Action:\s*/i,'').replace(/\.$/,'').toLowerCase()!==c.answer.toLowerCase()}),selected:used??null,dispatches:sends-before,
                 exact:j<4&&!capture?text.trim().replace(/^Action:\s*/i,'').replace(/\.$/,'').toLowerCase()===c.answer.toLowerCase():null,
                 ms:Math.round(performance.now()-started)});
         }
     }
-    console.log('9I result',JSON.stringify({target,profile:f.digest,revision:f.revision,model:binding.model,window:4096,
+    const results={target,profile:f.digest,revision:f.revision,model:binding.model,window:4096,
         hostEncoderThreads:6,generationThreads:target==='docker'?Number(process.env.FRONTAGENT_TEST_THREADS):null,
-        server:provider.measurement?.(),floor,sends,wrongSources:0,rows}));
+        server:provider.measurement?.(),floor,sends,wrongSources:0,rows};
+    if(compare){
+        assert.equal(results.server.observed,6);
+        writeFileSync(join(process.env.FB11_DIR,copy?'copy.json':'original.json'),JSON.stringify(results,null,2)+'\n');
+    }
+    console.log('9I result',JSON.stringify(results));
 }finally{
     clearInterval(timer);
     try{await f?.close();index?.clear();await adapter?.close();}finally{await provider?.close();}
