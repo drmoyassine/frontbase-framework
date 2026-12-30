@@ -21,4 +21,10 @@ Use existing Analytics navigation. Label the data source, coverage and unit for 
 
 ## Phase 1 checkpoint · 30 December 2026
 
-[Serving results, search recommendations and approval boundaries](../evidence/agent-traffic-phase1.md). Fixed monitoring window complete. The isolated pin passed production checks. The evidence supports overlapping independent reads in controlled conditions. A sustained tail improvement remains unproven. Retain 5xx attribution and p95 as follow-ups and stop broad cache changes. Next in the roadmap is GA-0, inventory existing tags, consent and data ownership before connecting any provider.
+[Serving results, search recommendations and approval boundaries](../evidence/agent-traffic-phase1.md). Fixed monitoring window complete. The isolated pin passed production checks. The evidence supports overlapping independent reads in controlled conditions. A sustained tail improvement remains unproven. Retain 5xx attribution and p95 as follow-ups and stop broad cache changes.
+
+## Phases 2–6 · 30 December 2026
+
+[Implementation, verification and outstanding qualification](../evidence/agent-traffic-phases2-6.md). Optional Google collection and separate Google and Cloudflare reporting, native diagnostics, metadata discovery and limited review approvals are on the framework review branch. Leave the live Google destination off until the owner connects it. Reporting does not imply consent to tag visitors. ShapBot remains at 0% throttling.
+
+Next, qualify a dedicated provider connection when available and compare its scope against native counts. Test a public agent grant in a disposable project before approving live paths. Full Builder event mappings, CRM attribution, connected view delegation and automated public actions have no production proof.

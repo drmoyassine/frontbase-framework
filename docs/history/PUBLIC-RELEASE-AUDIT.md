@@ -1,3 +1,5 @@
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md) · [Phases 2–6 and production evidence](../evidence/agent-traffic-phases2-6.md). Pin 242 verified. Google and discovery off. ShapBot at 0%.
+
 2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). [Phase 1 checkpoint](../evidence/agent-traffic-phase1.md) · monitoring and bilingual serving checks complete. Performance attribution remains limited.
 
 2026-12-30 · [TM-4 follow-up](../plans/serving-and-mail.md) qualified on the isolated consumer pin. One disposable invitation and seven controlled confirmations reached the test inbox. Seven CRM receipts matched. This supersedes earlier pending delivery notes. Framework changes remain in review. Inbound routing unchanged.
