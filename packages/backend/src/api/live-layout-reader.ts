@@ -48,11 +48,15 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
  * Resolves the same current encrypted account and guarded datasource adapter as the builder. */
 export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string}):Promise<LivePageReader>{
     if(!owner)throw Error('layout_owner_required');
-    const source=await host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
-    if(!source)throw Error('live_datasource_unavailable');
-    const [config,viewScope]=await Promise.all([
-        mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config),
-        resolveDirectoryViewScope(host,owner,layout.configuration,source),
+    // Only metadata reads overlap. The adapter cannot run until the current
+    // account and every referenced view have been checked for this owner.
+    const current=host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
+    const [[source,config],viewScope]=await Promise.all([
+        current.then(async source=>{
+            if(!source)throw Error('live_datasource_unavailable');
+            return [source,await mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config)] as const;
+        }),
+        resolveDirectoryViewScope(host,owner,layout.configuration,current),
     ]);
     const detailColumns=viewScope?.selectedBindingColumns;
     const requested=previewDraft&&JSON.stringify(previewDraft).includes('record.columns.')?validateDetailBindings(previewDraft,detailColumns):undefined;
@@ -151,18 +155,21 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
 /** The directory adapter must resolve the same table and schema as the Builder's
  * Saved View. Reject mismatched or deleted views before executing content SQL. */
 export async function resolveDirectoryViewScope(host:LiveLayoutHost, owner:string,
-    config:LiveLayoutIndex['configuration'], source?:NonNullable<Awaited<ReturnType<SyncStore['getDatasource']>>>){
+    config:LiveLayoutIndex['configuration'], source?:NonNullable<Awaited<ReturnType<SyncStore['getDatasource']>>>|ReturnType<SyncStore['getDatasource']>){
     const references=config.detailViews;
     if(!references)return undefined;
     const roles=['institution','program','article'] as const;
     const selected=roles.filter(role=>references[role]);
     if(!selected.length)return undefined;
     const store=host.syncFor(owner);
-    source??=await store.getDatasource(config.datasourceId)??undefined;
-    if(!source || !(store.getViewScopes||store.getView))throw Error('detail_view_unavailable');
+    if(!(store.getViewScopes||store.getView))throw Error('detail_view_unavailable');
     const mappings=directorySources(config);
-    const ds=source,ids=selected.map(role=>references[role]!);
-    const views=store.getViewScopes?await store.getViewScopes(ids):await Promise.all(ids.map(id=>store.getView!(id)));
+    const ids=selected.map(role=>references[role]!);
+    const [ds,views]=await Promise.all([
+        source??store.getDatasource(config.datasourceId),
+        store.getViewScopes?store.getViewScopes(ids):Promise.all(ids.map(id=>store.getView!(id))),
+    ]);
+    if(!ds)throw Error('detail_view_unavailable');
     const plans=selected.map((role,index)=>{
         const view=store.getViewScopes?views.find(view=>view?.id===ids[index]):views[index];
         if(!view||view.datasource_id!==ds.id||view.target_table!==mappings[role].tableName

@@ -123,6 +123,7 @@ export async function renderLiveLayoutPublication(db:DbRunner,owner:string,reque
     return serveLiveLayout(db,owner,request,options);
 }
 async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response, visit?:PageInfo,pointer?:string|null):Promise<Response|null>{
+    const start=Date.now();
     const host=requestLiveLayoutHost(options.host);
     const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let close:(()=>void|Promise<void>)|undefined;
@@ -152,11 +153,13 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         let list:LiveListRequest|undefined;
         const listHeader=request.headers.get('X-Frontbase-List');
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}
+        const setup=Date.now();
         const [reader,audience]=await Promise.all([
             liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale}),
             options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
+        const lookup=Date.now();
         let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
         if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
             (await (storageRead??=configuredTranslationStorage(host,reader.translationSettings??db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
@@ -179,22 +182,43 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect+url.search);
             return new Response(null,{status:301,headers});
         }
-        const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,active.loadLayout,options.previewDraft);
+        // Start page settings only after a verified route and template have been
+        // selected. Related records and lists can now load in parallel. Recheck
+        // keys after projection and never reuse a snapshot across requests.
+        const keysFor=(layout:PageLayoutData)=>{
+            const menuHash=(layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
+            return ['project','frontend_copy:active:v1',...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
+                ...(layout.root?.bookingForX?[BOOKING_PALETTE_KEY]:[]),
+                ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])];
+        };
+        const brandingCheck=options.hideBranding;
+        const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        const loadSettings=(keys:string[])=>Promise.all([
+            livePageSettings(db,owner,keys), eagerBranding ? brandingCheck() : undefined,
+        ]);
+        let pending:{keys:string[];result:ReturnType<typeof loadSettings>}|undefined;
+        const load=active.loadLayout;
+        const readLayout:LoadLiveLayout|undefined=load && !options.prepared && !options.previewDraft && !surface &&
+            !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline') ? async page=>{
+            const artifact=await load(page);
+            const keys=keysFor(artifact.layout);
+            pending={keys,result:loadSettings(keys)};
+            // Record resolution can fail before this promise is awaited.
+            void pending.result.catch(()=>{});
+            return artifact;
+        } : load;
+        const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,readLayout,options.previewDraft);
+        const presentation=Date.now();
         if(!resolved)return new Response(request.method==='HEAD'?null:'Not found',{status:404,headers});
         const template = { layout: resolved.authored };
         const displayPlan = options.previewDraft ? compileDisplaySurfacePlan(resolved.authored)
             : resolved.displayPlan ?? liveDisplayPlan(publication as Parameters<typeof liveDisplayPlan>[0], resolved.sourcePageId);
-        const menuHash=(resolved.page.layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
-        const brandingCheck=options.hideBranding;
-        const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
-        const [settings,hidden]=await Promise.all([
-            livePageSettings(db,owner,['project','frontend_copy:active:v1',...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
-                ...(resolved.page.layout.root?.bookingForX? [BOOKING_PALETTE_KEY] : []),
-                ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])]),
-            eagerBranding ? brandingCheck() : undefined,
-        ]);
+        const keys=keysFor(resolved.page.layout);
+        const [settings,hidden]=await (pending && keys.length===pending.keys.length && keys.every((key,i)=>key===pending!.keys[i])
+            ? pending.result : loadSettings(keys));
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false,displayPlan)).layout;
+        const translation=Date.now();
         let localizedFields:LiveDisplayField[]|undefined;
         let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
         const institutionFields=locale!==sourceLocale?directorySources(publication.configuration).institution.fieldMapping:undefined;
@@ -207,6 +231,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             translationStorage=storage;
             layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
         }
+        const translated=Date.now();
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){
             const detailRole=resolved.context.collection==='institutions'?'institution':resolved.context.collection==='programs'?'program':undefined;
@@ -364,6 +389,10 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             }
             return labels;
         }
+        // Form preparation is nested inside render. Measure the union of its
+        // intervals, so concurrent forms never count the same elapsed time twice.
+        let forms=0,formStart=0,inFlight=0;
+        const render=Date.now();
         const html = await renderResolvedPageDocument(page, request, {
             manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: hidden===undefined?brandingCheck:async()=>hidden,
             interpolations: displayPlanInterpolations(displayPlan),
@@ -372,6 +401,8 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
+                    if(!inFlight++)formStart=Date.now();
+                    try {
                     if (form.offlineDraft?.inboxOnly) {
                         if (options.prepared || options.previewDraft || !options.inquiry || form.submission?.workflow) return;
                         return {inboxOnly:true as const,choices:{}};
@@ -423,9 +454,21 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                         revision:active.pointer.hash, locale, formId, collection:identity(resolved.context.collection),
                         recordId:identity(resolved.context.recordId), parentId:identity(resolved.context.parentId)}, form,choices);
                     return fields.length?{ticket,choices}:ticket;
+                    } finally {
+                        if(!--inFlight)forms+=Date.now()-formStart;
+                    }
                 }
                 : undefined,
         }, audienceConditionUser(audience));
+        // Only successful anonymous public documents expose coarse elapsed
+        // durations. No identifiers, SQL, paths, status flags or provider CPU.
+        if(visit && request.method==='GET' && !url.search && !audience.authenticated && !audience.userId &&
+            !audience.contactType && !audience.permissionLevel && !options.previewPalette && !options.previewSeoIdentity &&
+            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token','X-Frontbase-Offline'].some(h=>request.headers.has(h))){
+            const elapsed={publication:setup-start,source:lookup-setup,records:presentation-lookup,settings:translation-presentation,
+                locale:translated-translation,prepare:render-translated,forms,render:Date.now()-render-forms};
+            headers.set('Server-Timing',Object.entries(elapsed).map(([name,ms])=>name+';dur='+Math.max(0,Math.round(ms/10)*10)).join(', '));
+        }
         if(visit){
             const fixed=publication.staticPages.find(p=>p.pageId===resolved.sourcePageId);
             const template=publication.templates.find(p=>p.pageId===resolved.sourcePageId);

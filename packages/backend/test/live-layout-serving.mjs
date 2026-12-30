@@ -223,6 +223,21 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
  assert.equal(program.status,200);
  assert.match(await program.text(),/Program one/);
  assert.deepEqual([pointerReads,batches],[1,1]);
+ const phases=program.headers.get('Server-Timing').split(', ');
+ assert.deepEqual(phases.map(p=>p.split(';')[0]),['publication','source','records','settings','locale','prepare','forms','render']);
+ for(const phase of phases)assert.match(phase,/^[a-z]+;dur=(0|[1-9][0-9]*0)$/);
+ for(const headers of [{Cookie:'test=1'},{Authorization:'test'},{'X-Preview-Token':'test'}]){
+   const privateDoc=await renderLiveLayoutPublication(counted,'one',new Request(publicRequest(),{headers}),monitored);
+   assert.equal(privateDoc.status,200);
+   assert.equal(privateDoc.headers.has('Server-Timing'),false);
+ }
+ const badSettings={...db,query:async(sql,params=[])=>{
+   if(params.includes('project'))throw Error('unavailable');
+   return db.query(sql,params);
+ }};
+ const failed=await renderLiveLayoutPublication(badSettings,'one',publicRequest(),monitored);
+ assert.equal(failed.status,503,'parallel settings failures still stop the response');
+ assert.equal(failed.headers.has('Server-Timing'),false);
  assert.equal(await renderLiveLayoutPublication(counted,'missing',publicRequest(),monitored),null);
  const failedBatch={...db,query:async(sql,params=[])=>{
    if(params.includes('traffic:config'))throw Error('analytics unavailable');
@@ -399,6 +414,30 @@ const versionedHost={...host,syncFor:owner=>({
  assert.equal((await request.json()).p_operation,'read-current-many');
  return Response.json([]);
 }};
+{
+ // Require overlap without relying on elapsed time or a fast CI scheduler.
+ let sourceRead=false,viewRead=false;
+ const overlapping={...versionedHost,syncFor:owner=>{
+    const original=versionedHost.syncFor(owner);
+    return {
+        getDatasource:async id=>{
+            sourceRead=true;
+            await Promise.resolve();
+            assert.equal(viewRead,true,'start independent metadata reads together');
+            return original.getDatasource(id);
+        },
+        getView:async id=>{
+            viewRead=true;
+            return original.getView(id);
+        },
+    };
+ }};
+ const rendered=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/program/'),
+    {...options,host:overlapping,prepared:{pointer:{hash:versionedHash,generation:2},...versionedRelease}});
+ assert.equal(sourceRead,true);
+ assert.equal(rendered.status,200);
+ assert.match(await rendered.text(),/Program one/);
+}
 const versionedOptions={...options,host:versionedHost,prepared:{pointer:{hash:versionedHash,generation:2},...versionedRelease},
  liveQuery:async(owner,binding,query)=>{
     exploreQueries.push(query);
