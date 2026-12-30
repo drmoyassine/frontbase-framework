@@ -18,3 +18,29 @@ Approved on 30 December 2026. Execute A and B concurrently on the isolated consu
 ## Release evidence
 
 Run serial workspace checks and build, focused tests and applicable security gates. Stage at zero traffic, compare bindings, release hashes and rollback point, then verify English and Arabic pages, form issuance without submission, activation and anonymous denials. Record consumer details privately. Do not change DNS, credentials or mail routing during rollout.
+
+## Operator guide
+
+Open Visitors & Users → Team → Invitation settings. Existing links and manual codes continue to use the same reservation. Self-hosted deployments should set FRONTBASE_TEAM_ORIGIN to the exact HTTPS origin that serves the dashboard and its API. The link uses /frontbase-admin/activate-team with the secret in the URL fragment. Never send a real link to a preview debugger. The invitation page uses FRONTBASE_TEAM_NAME when set and the same-origin deployment logo when available. The normal fallback is FRONTBASE_PUBLIC_ORIGIN, then the current dashboard for local manual sharing. A malformed configured origin blocks invitations.
+
+Keep provider credentials in server secrets. Explicit FRONTBASE_MAIL_PROVIDER selection applies to account and inquiry mail as well. Validate with disposable accounts before switching. Existing automatic selection keeps custom HTTPS, Cloudflare and Resend precedence. A broken explicit selection fails closed. New team delivery requires FRONTBASE_TEAM_EMAIL=1 and a valid HTTPS team origin. Set FRONTBASE_MAIL_RECIPIENTS=restricted for a restricted provider. This describes the host policy for team mail. It does not change provider permissions.
+
+| Provider | Host configuration |
+| --- | --- |
+| cloudflare | FRONTBASE_EMAIL binding and FRONTBASE_MAIL_FROM. Confirm sender, plan and binding permit delivery to intended recipients before setting FRONTBASE_MAIL_RECIPIENTS=any. |
+| resend | RESEND_API_KEY and RESEND_FROM on a verified sending domain. |
+| mailgun | MAILGUN_API_KEY, MAILGUN_DOMAIN, MAILGUN_REGION (us or eu), FRONTBASE_MAIL_FROM. Tracking is disabled in the request. |
+| custom | FRONTBASE_MAIL_API_URL, FRONTBASE_MAIL_API_TOKEN, FRONTBASE_MAIL_FROM. Accept bearer-authenticated HTTPS POST of from, to, subject, text and html. Return success only on acceptance. |
+
+Treat activation URLs as secrets. Disable link rewriting, click tracking and body logging on the delivery service. After a provider rejection, refresh pending invitations before retrying. A successful request confirms acceptance only. Verify inbox arrival, the intended domain, single use, expiry and revocation separately. If the dashboard still uses cached code, reload it before creating another invitation. Roll back to a build retaining role enforcement. Clear email reservations under owner control before downgrading to versions that only understand code and link methods.
+
+## Performance interpretation
+
+Anonymous HTML GETs without query strings or private headers can include coarse Server-Timing buckets for publication, source, records, settings, locale, prepare, forms and render. Settings measures the wait still visible after overlapping reads. Forms counts the union of in-flight preparation intervals. Headers omit raw identifiers and record values. Platform clocks may stop between I/O boundaries, so zero is not proof of zero work. Use provider analytics for CPU. Do not cache a full page containing a live ticket.
+
+## Verification · 30 December 2026
+
+- Serial pnpm workspace check and build passed on the isolated pin. Rebuilt backend and Worker and repeated backend type checking after narrowing provider middleware to its own routes. Compare the 17 implementation, test and generated files on the review branch against the pin. The review checkout itself was not independently qualified.
+- Team and membership UI 22/22. Built Worker disposable accounts passed activation, sign-in, replay rejection, wrong-host rejection, provider rejection rollback and removal. D1, mobile browser, MFA, role checks, live layout, translation, visitor traffic and synthetic mail provider tests passed. No live recipients or form submissions.
+- Auth guard 4/4, tenant matrix 175/175, provider and relay mutations 16/16 and 26/26, fixture mutations 4/4. Compatibility measured 252/334 with zero violations. The remaining operations comprised 31 disabled integrations, 50 expected refusals and one blocked fixture.
+- Paired delayed reads in a controlled fixture reduced warm elapsed time from 134 to 100 ms in English and 154 to 133 ms in Arabic (six measurements per case after warmup). First requests were 129 to 121 ms and 170 to 138 ms respectively. These synthetic results do not establish a production speedup. Continue monitoring at zero throttle. Investigate any recurring 5xx with request-specific traces and compare production timing by route and locale.

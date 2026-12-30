@@ -1,3 +1,5 @@
+2026-12-30 · [Transactional mail and public serving](../plans/serving-and-mail.md). Configure the self-hosted invitation origin independently from passkey and recovery origins. Only a trusted host can select delivery and credentials. Require explicit owner action and provider opt-in for email invitations. Limit public timing to anonymous aggregate phases. Reuse settings only within one request.
+
 2026-12-29 · [Team access](../plans/team-onboarding.md) uses private activation links or separately shared codes for local installations. Owners manage membership. Enforce grants at request time, retain the existing Cloud contract and keep published app accounts separate.
 
 2026-12-29 · [Optional Google integration](../plans/google-analytics.md) adds provider reporting to native Visitors & Users analytics. Keep a shared event contract, consent before optional delivery, explicit source labels and separate operational measurements. Self-hosting stays independent of Google.

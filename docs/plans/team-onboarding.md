@@ -8,7 +8,7 @@ Approved 29 December 2026. Keep published app identities and dashboard collabora
 | TM-1 | Owner retains control. Administrator manages the workspace. Editor drafts and publishes. Contributor drafts. Analyst reads aggregate traffic. Viewer reads pages. Custom uses explicit grants. Enforce on the server, including Builder and Workspace Agent. Deny unsupported delegation. Invalidate sessions on change or removal. |
 | TM-2 | Private one-use expiring invitations with server-side revocation. Require the invited account and a new password. No plaintext token at rest or in request URLs. Test concurrent redemption, replay, expiry, malformed credentials, duplicate emails and revocation. |
 | TM-3 | List members and pending invitations, select roles, add by private link or manual activation, change access and remove collaborators. Preserve the owner. Test desktop and mobile, sign-in, allowed work and negative cases with disposable identities. |
-| TM-4 | Separately configure transactional delivery. Confirm provider acceptance and delivery independently. |
+| TM-4 | Follow [serving and mail](serving-and-mail.md) for the public activation origin, provider selection and owner-initiated invitations. Confirm provider acceptance and delivery independently. |
 | TM-5 | Optional Google sign-in with verified account linking and explicit membership. |
 | TM-6 | Broader independent adapter, recovery, audit and isolation qualification. Security checks for each preceding stage remain mandatory. |
 

@@ -1,4 +1,4 @@
-2026-12-30 · Claimed [serving and transactional delivery](../plans/serving-and-mail.md) for isolated review. No automatic mail or traffic policy changes.
+2026-12-30 · [Serving and transactional delivery](../plans/serving-and-mail.md) implemented and tested on the isolated pin for review. Production monitoring and controlled inbox qualification remain open. No automatic mail or traffic policy changes.
 
 [Self-hosted team onboarding](../plans/team-onboarding.md) supersedes the unavailable state below. Review branch only. TM-4 through TM-6 remain open.
 
