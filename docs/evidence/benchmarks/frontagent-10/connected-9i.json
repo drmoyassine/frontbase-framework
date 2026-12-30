@@ -1,0 +1,20 @@
+{
+  "stage": "passed",
+  "checks": 70,
+  "streamed": 40,
+  "exact": 40,
+  "mixed": 10,
+  "clarified": 20,
+  "revoked": 10,
+  "wrongSource": 0,
+  "denied": 2,
+  "dispatches": 41,
+  "interruptions": 1,
+  "conflicts": 1,
+  "window": 4096,
+  "minAvailableMiB": 2662,
+  "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+  "revision": 2,
+  "commit": "6c75344358d25b5c0d66c4fbe3629f92448587ce",
+  "serviceRemoved": true
+}

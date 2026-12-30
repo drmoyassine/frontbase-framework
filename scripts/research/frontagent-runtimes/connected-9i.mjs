@@ -8,17 +8,20 @@ import {root} from './bank.mjs';
 import {createEmbeddingIndex,openNativeMiniLM,streamWorkspaceHarnessReply} from '../../../packages/agent/dist/control-plane/index.js';
 import {composeServices} from '../../../examples/cf-full/src/docker-services.js';
 
-export async function connected(media, onStage=()=>{}) {
+export async function connected(media, onStage=()=>{}, profile='qwen') {
     const stats={checks:0,streamed:0,exact:0,mixed:0,clarified:0,revoked:0,wrongSource:0,denied:0,dispatches:0,interruptions:0,conflicts:0};
     const guard=()=>{
         const available=Math.floor(Number(readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)[1])/1024);
         stats.minAvailableMiB=Math.min(available,stats.minAvailableMiB??Infinity);
         assert(available>2048,'low host memory');
     };
-    const {workspaceAI:docker}=composeServices({FRONTBASE_GARAGE_REPLICAS:'0',FRONTBASE_REDIS_REPLICAS:'0',FRONTAGENT_CONTEXT:'4096'});
+    const {workspaceAI:docker}=composeServices({FRONTAGENT_PROFILE:profile,FRONTBASE_GARAGE_REPLICAS:'0',FRONTBASE_REDIS_REPLICAS:'0',FRONTAGENT_CONTEXT:'4096'});
     const props=await fetch('http://frontagent:8080/props',{redirect:'error',signal:AbortSignal.timeout(5000)}).then(r=>r.json());
     assert.equal(props.default_generation_settings.n_ctx,4096);
     stats.window=4096;
+    stats.model=docker.model;
+    stats.latency=[];
+    stats.misses=[];
     const native=createRequire(new URL('../../../packages/liteparse/package.json',import.meta.url));
     const browser=createRequire(new URL('../../../packages/console/package.json',import.meta.url));
     guard();
@@ -74,6 +77,7 @@ export async function connected(media, onStage=()=>{}) {
                 rival=bank[c.index===0?1:0].answer;
                 const signal=AbortSignal.timeout(50000);
                 onStage({id,j,...stats});
+                const start=performance.now();
                 const response=await send(root+'chat',body(c.q),auth,'POST',signal);
                 if(!authorized){
                     assert.equal(response.status,403,'removed grant');
@@ -83,8 +87,8 @@ export async function connected(media, onStage=()=>{}) {
                     continue;
                 }
                 assert.equal(response.status,200);
-                let text='';
-                await streamWorkspaceHarnessReply(response,signal,value=>{text=value;});
+                let text='',firstMs;
+                await streamWorkspaceHarnessReply(response,signal,value=>{if(value)firstMs??=Math.round(performance.now()-start);text=value;});
                 assert.equal(modelCalls,Number(j<4));
                 if(selection!==(c.index===undefined?undefined:(c.index?'beta':'alpha')+id)
                     || text.toLowerCase().includes(rival.toLowerCase()))stats.wrongSource++;
@@ -93,7 +97,9 @@ export async function connected(media, onStage=()=>{}) {
                 if(j<4){
                     assert(text.trim());
                     stats.streamed++;
+                    stats.latency.push({firstMs,totalMs:Math.round(performance.now()-start)});
                     if(text.trim().replace(/^Action:\s*/i,'').replace(/\.$/,'').toLowerCase()===c.answer.toLowerCase())stats.exact++;
+                    else stats.misses.push({id,j,containsAnswer:text.toLowerCase().includes(c.answer.toLowerCase()),reply:text.slice(0,80)});
                 }else if(j===16){
                     assert(text.includes(c.answer)&&text.includes('Grove'));
                     stats.mixed++;

@@ -184,8 +184,27 @@ credentials together. The database holds custom bucket settings.
 
 ## Hosted FrontAgent
 
-Select **FrontAgent · Docker Hosted · Qwen3.5-0.8B** in **AI Agents → Workspace agent → Settings** to
-use the VPS model in Workspace Agent. The browser model is still available.
+The source Compose stack defaults to **Qwen3.5-0.8B**. In `.env`, choose one
+`FRONTAGENT_PROFILE` for the app and the model server. Accepted IDs are
+`nano`, `mini`, `vision` and `qwen`. Recreate both services together after a
+change and reselect the Docker model in **AI Agents → Workspace Agent → Settings**.
+Existing profile selections can refer to the prior model. To revert, restore
+the previous setting and matching media and recreate both services. Do not
+delete the model volume. Check the [model and hardware evidence](../evidence/frontagent-10.md)
+before enabling a different combination. The LFM profiles use Liquid's terms.
+The browser can select its own model independently.
+
+**Hardware.** The default stack uses CPU. For an isolated CUDA trial from source,
+provision a compatible local llama.cpp server image and the [offline media](offline.md).
+Set `FRONTAGENT_GPU_IMAGE` to its reviewed local digest, `FRONTAGENT_DEVICE_ID`
+to one device, `FRONTAGENT_DRIVER_REQUIREMENT` to the image's driver constraint and
+`FRONTAGENT_GPU_LAYERS` to an integer from 1 to 256. The image needs
+`/app/llama-server`, a POSIX shell, `grep`, `curl` and `sha256sum`. Check the merged
+configuration with `docker compose -f docker-compose.yml -f docker-compose.offline.yml -f docker-compose.gpu.yml config --quiet`.
+The overlay disables downloads and refuses startup without a CUDA device.
+Confirm actual offloaded layers in the server logs. Omit the GPU overlay
+and recreate the CPU service before accepting the next turn to switch back.
+No automatic replay or live GPU qualification is implied.
 Cloudflare and Vercel use the browser FrontAgent for this feature.
 
 The Frontbase web image serves the wllama and MiniLM browser assets.
@@ -213,7 +232,7 @@ Open **AI Agents → Workspace agent** as an administrator. To toggle the editor
 your account in the workspace. Enable tools individually. Tools marked
 **write** can change workspace data or run a workflow.
 
-The development checkout groups the editor into three tabs.
+The editor groups instructions, capabilities, knowledge, memory, loop, channels and settings into seven tabs.
 
 - **Prompt** starts new profiles with Persona, Objectives and Guardrails. Edit the tool-use and conversational guidance in Guardrails. Existing single-text prompts open as one section. Use **Duplicate section** or **Add block** to create more sections. The toolbar supports paragraphs, headings 1–6, bulleted and numbered lists, highlighting, undo and redo. **Edit source** shows the underlying text. You can rename every text block. Drag its handle, use the up and down buttons or focus the handle and press **Space**, an arrow key and **Space**. **Escape** cancels a drag.
 - **Loop** shows how the model receives a tool result and decides again. Select a step to inspect it. Set the preferred tool format, maximum calls and overall turn deadline. Blank limits follow runtime defaults.
