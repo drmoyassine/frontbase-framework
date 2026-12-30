@@ -44,3 +44,13 @@ Anonymous HTML GETs without query strings or private headers can include coarse 
 - Team and membership UI 22/22. Built Worker disposable accounts passed activation, sign-in, replay rejection, wrong-host rejection, provider rejection rollback and removal. D1, mobile browser, MFA, role checks, live layout, translation, visitor traffic and synthetic mail provider tests passed. No live recipients or form submissions.
 - Auth guard 4/4, tenant matrix 175/175, provider and relay mutations 16/16 and 26/26, fixture mutations 4/4. Compatibility measured 252/334 with zero violations. The remaining operations comprised 31 disabled integrations, 50 expected refusals and one blocked fixture.
 - Paired delayed reads in a controlled fixture reduced warm elapsed time from 134 to 100 ms in English and 154 to 133 ms in Arabic (six measurements per case after warmup). First requests were 129 to 121 ms and 170 to 138 ms respectively. These synthetic results do not establish a production speedup. Continue monitoring at zero throttle. Investigate any recurring 5xx with request-specific traces and compare production timing by route and locale.
+
+## TM-4 follow-up · implementation order
+
+1. Fix private-link activation. Verify the token before returning the invited address. Keep a reload-safe token in this tab only, erase on success or expiry and show recovery guidance for missing or invalid links. Offer manual entry, replacement links and explicit email resend with owner authorization, preserving scope, expiry, one-use and revocation.
+2. Inspect native Cloudflare sending eligibility and sender DNS separately from inbound routing. Preserve existing inbound mail, site traffic policy and credentials.
+3. Restrict sending to the approved sender. Confirm delivery in a controlled mailbox before enabling automatic team mail. Preserve the rollback version. Explicitly record any provider or access blocker.
+4. Default new invitations to email only on hosts that opted in and qualified delivery. Retain private links and codes. Never auto-send pending invitations.
+5. Qualify all seven form placements with controlled recipients. Distinguish submitted, CRM committed, provider accepted and message received. Avoid duplicates, non-test recipients and unapproved side effects. Record aggregate outcomes only.
+
+Inbound routing and a shared inbox stay outside this release.
