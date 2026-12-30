@@ -1,0 +1,20 @@
+# Agent and bot intelligence
+
+Approved direction · 30 December 2026. Frontbase connects application behavior to optional edge and search evidence. Keep a useful first-party dashboard on every supported host. Existing [Visitors & Users](visitors-users.md), [Google integration](google-analytics.md), [public serving](serving-and-mail.md) and [Module 12](frontagent-module-12.md) remain the implementation references. This sequence replaces the proposed parallel VU-8–13 expansion. No new provider or endpoint is enabled by this plan.
+
+## Delivery order
+
+1. **Measure and improve serving.** Close the fixed 24-hour window. Separate direct edge traffic, Worker invocations, rendered layouts and consented visits. Benchmark a small bilingual panel of program, parent, article and control paths with one client. Compare first observations and repeats, elapsed phases and CPU separately. Investigate errors, high redirect volume and redundant database work. Require fresh source and translation reads, tenant isolation, independent form tickets, real 404s and metadata parity. No crawler throttling during evaluation. Stop tuning when benefits disappear. Save aggregate results and rollback instructions.
+2. **Connect Google.** Follow GA-0–7 for consent-aware tags and event deduplication, optional GA4 and Search Console access and conversion attribution. Demonstrate revocation, denied consent, provider outage and disconnected mode before activation.
+3. **Connect Cloudflare.** Provide an optional read-only adapter for edge status, traffic, Worker CPU, failures and supported bot signals. Show permission gaps, sampling, time window and reporting delay. Keep any rule-writing grant separate. Never call reporting APIs during rendering.
+4. **Extend native analysis.** Combine application route families, latency, workflow outcomes and consented conversions with available provider evidence. Separate self-reported crawler claims, independently verified agents and unknown clients. Estimate cost or intent only with disclosed assumptions, attribution confidence and a comparison baseline. Compare against manually classified synthetic and held-out events. Never equate crawling with citation, a sale or an identifiable user.
+5. **Offer agent interoperability.** Follow Module 12 after its prerequisites. Publish only owner-approved structured capabilities with equivalent access boundaries, rate controls and revocation. Verify HTML remains available without agent participation. Test a cooperative client, crawler fallback and unauthorized requests.
+6. **Recommend and optionally automate.** Let authorized agents explain evidence and propose actions with expected impact, cost, expiry, audit trail and rollback. Auto-approve only within owner-defined, scoped limits. Default to observation. Exercise simulation, denial, emergency stop, rollback and expired approval. Never infer policy authority from a crawler name.
+
+## Search and AI discovery checks
+
+Deliver the same meaningful HTML, accessible headings and links to people and crawlers. Verify canonical and localized alternate targets, language, indexability, social metadata and structured data against visible facts. Check redirects for unnecessary hops, preserve deliberate exclusions and keep sitemaps current. Prioritize evidence-backed advice. Never generate unsupported claims or guarantee AI inclusion. A search optimization suggestion grants no right to publish or change access.
+
+## Boundaries
+
+Use existing Analytics navigation. Label the data source, coverage and unit for every comparison. Do not add counts across providers. Native tracking respects consent and retention. No raw user-agent strings, credentials, identifiers or visitor-level histories in monitoring exports. Isolate the consumer pin from framework main and package releases. Record a phase result before advancing.

@@ -1,3 +1,5 @@
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Extend optional Google and Cloudflare reporting with native application evidence, then agent interoperability and policy-bound automation. Keep access decisions independent from crawler identification.
+
 [TM-4 invitation recovery](../plans/team-onboarding.md). Honor the host's explicit email opt-in as the initial invitation method. Require owner confirmation on replacement and preserve the original role, tenant and recipient. Use independently verified outbound sending infrastructure. Inbound routing is a separate decision.
 
 2026-12-30 · [Transactional mail and public serving](../plans/serving-and-mail.md). Configure the self-hosted invitation origin independently from passkey and recovery origins. Only a trusted host can select delivery and credentials. Require explicit owner action and provider opt-in for email invitations. Limit public timing to anonymous aggregate phases. Reuse settings only within one request.
