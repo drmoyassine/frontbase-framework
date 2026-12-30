@@ -29,7 +29,12 @@ import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
 import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+import {publicationHash} from './publication-hash.js';
 import {trackLayout,type TrafficOptions,type PageInfo} from './visitor-traffic.js';
+// Hints belong to an immutable, verified publication (runner + owner + revision).
+// Store only bounded digests and the names of settings to read. No route,
+// credential, page text, ticket or settings value crosses requests.
+const settingsHints=new WeakMap<LiveLayoutIndex,Map<string,string[]>>();
 export interface LiveLayoutServingOptions{
     traffic?: TrafficOptions;
     hideBranding?: () => Promise<boolean>;
@@ -182,9 +187,9 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect+url.search);
             return new Response(null,{status:301,headers});
         }
-        // Start page settings only after a verified route and template have been
-        // selected. Related records and lists can now load in parallel. Recheck
-        // keys after projection and never reuse a snapshot across requests.
+        // A prior successful anonymous render can predict the key set while
+        // the live route resolves. Always recheck after selecting the template
+        // and again after projection. A hint never determines routing or access.
         const keysFor=(layout:PageLayoutData)=>{
             const menuHash=(layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
             return ['project','frontend_copy:active:v1',...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
@@ -193,18 +198,31 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         };
         const brandingCheck=options.hideBranding;
         const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        let brandingRead:Promise<boolean>|undefined;
         const loadSettings=(keys:string[])=>Promise.all([
-            livePageSettings(db,owner,keys), eagerBranding ? brandingCheck() : undefined,
+            livePageSettings(db,owner,keys), eagerBranding ? (brandingRead??=brandingCheck()) : undefined,
         ]);
         let pending:{keys:string[];result:ReturnType<typeof loadSettings>}|undefined;
         const load=active.loadLayout;
-        const readLayout:LoadLiveLayout|undefined=load && !options.prepared && !options.previewDraft && !surface &&
-            !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline') ? async page=>{
-            const artifact=await load(page);
-            const keys=keysFor(artifact.layout);
+        const eager=load && !options.prepared && !options.previewDraft && !surface &&
+            !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        const publicTiming=visit && request.method==='GET' && !url.search && !audience.authenticated && !audience.userId &&
+            !audience.contactType && !audience.permissionLevel && !options.previewPalette && !options.previewSeoIdentity &&
+            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token','X-Frontbase-Offline'].some(h=>request.headers.has(h));
+        const hint=eager && publicTiming && url.pathname.length<=512 && Object.isFrozen(publication)
+            ? await publicationHash([owner,locale,url.pathname]) : undefined;
+        const matches=(a:string[],b:string[])=>a.length===b.length && a.every((key,i)=>key===b[i]);
+        function startRead(keys:string[]){
+            if(pending && matches(keys,pending.keys))return;
             pending={keys,result:loadSettings(keys)};
-            // Record resolution can fail before this promise is awaited.
+            // An unavailable or reclassified route can discard this read.
             void pending.result.catch(()=>{});
+        }
+        const predicted=hint && settingsHints.get(publication)?.get(hint);
+        if(predicted)startRead(predicted);
+        const readLayout:LoadLiveLayout|undefined=eager ? async page=>{
+            const artifact=await load(page);
+            startRead(keysFor(artifact.layout));
             return artifact;
         } : load;
         const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,readLayout,options.previewDraft);
@@ -214,7 +232,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const displayPlan = options.previewDraft ? compileDisplaySurfacePlan(resolved.authored)
             : resolved.displayPlan ?? liveDisplayPlan(publication as Parameters<typeof liveDisplayPlan>[0], resolved.sourcePageId);
         const keys=keysFor(resolved.page.layout);
-        const [settings,hidden]=await (pending && keys.length===pending.keys.length && keys.every((key,i)=>key===pending!.keys[i])
+        const [settings,hidden]=await (pending && matches(keys,pending.keys)
             ? pending.result : loadSettings(keys));
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false,displayPlan)).layout;
@@ -460,11 +478,15 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 }
                 : undefined,
         }, audienceConditionUser(audience));
-        // Only successful anonymous public documents expose coarse elapsed
-        // durations. No identifiers, SQL, paths, status flags or provider CPU.
-        if(visit && request.method==='GET' && !url.search && !audience.authenticated && !audience.userId &&
-            !audience.contactType && !audience.permissionLevel && !options.previewPalette && !options.previewSeoIdentity &&
-            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token','X-Frontbase-Offline'].some(h=>request.headers.has(h))){
+        if(hint && robots==='index, follow'){
+            const hints=settingsHints.get(publication)??new Map<string,string[]>();
+            hints.delete(hint);
+            if(hints.size>=512)hints.delete(hints.keys().next().value!);
+            hints.set(hint,keys);
+            settingsHints.set(publication,hints);
+        }
+        // Only anonymous public responses expose coarse elapsed durations.
+        if(publicTiming){
             const elapsed={publication:setup-start,source:lookup-setup,records:presentation-lookup,settings:translation-presentation,
                 locale:translated-translation,prepare:render-translated,forms,render:Date.now()-render-forms};
             headers.set('Server-Timing',Object.entries(elapsed).map(([name,ms])=>name+';dur='+Math.max(0,Math.round(ms/10)*10)).join(', '));

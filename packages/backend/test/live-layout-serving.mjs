@@ -214,8 +214,9 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
  const pointerKey='live_layout:active:v1';
  const publicRequest=()=>new Request('https://live.example/program/');
  const monitored={...options,traffic:{secret:'fixture'},hideBranding:async()=>false};
- let pointerReads=0, batches=0;
+ let pointerReads=0, batches=0, settingsReads=0, rejectSettings=false;
  const counted={...db,query:async(sql,params=[])=>{
+   if(params.includes('project')){settingsReads++;if(rejectSettings)throw Error('settings offline');}
    if(params.includes(pointerKey)){pointerReads++;if(params.includes('traffic:config'))batches++;}
    return db.query(sql,params);
  }};
@@ -223,6 +224,31 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
  assert.equal(program.status,200);
  assert.match(await program.text(),/Program one/);
  assert.deepEqual([pointerReads,batches],[1,1]);
+ assert.equal(settingsReads,1);
+ const repeated=await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored);
+ assert.equal(repeated.status,200);
+ assert.equal(settingsReads,2,'warm render reads current settings once');
+ rejectSettings=true;
+ assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,503,'warm hints must not serve stale settings');
+ rejectSettings=false;
+ assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,200,'a failed read does not poison a request');
+ assert.equal(settingsReads,4);
+ // Warm paths must still respect removal. A rejected speculative read
+ // must neither replace the 404 nor escape as an unhandled rejection.
+ await db.exec("UPDATE programs SET path='/moved/' WHERE id=1");
+ try{
+   rejectSettings=true;
+   assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,404);
+   assert.equal(settingsReads,5,'warm public path starts settings before route resolution');
+   for(const headers of [{Cookie:'test=1'},{Authorization:'test'},{'X-Preview-Token':'test'}]){
+     const res=await renderLiveLayoutPublication(counted,'one',new Request(publicRequest(),{headers}),monitored);
+     assert.equal(res.status,404);
+   }
+   assert.equal(settingsReads,5,'sensitive requests do not speculate');
+ }finally{
+   await db.exec("UPDATE programs SET path='/program/' WHERE id=1");
+   rejectSettings=false;
+ }
  const phases=program.headers.get('Server-Timing').split(', ');
  assert.deepEqual(phases.map(p=>p.split(';')[0]),['publication','source','records','settings','locale','prepare','forms','render']);
  for(const phase of phases)assert.match(phase,/^[a-z]+;dur=(0|[1-9][0-9]*0)$/);
