@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { s3BucketSelection } from '../dist/api/s3-bucket-selection.js';
 import { S3Strategy } from '../dist/api/routes/edge-providers/strategies/s3.js';
 import { createStorageClientResolver } from '../dist/api/routes/storage.js';
 import { registerEdgeProvidersRoutes } from '../dist/api/routes/edge-providers.js';
@@ -15,8 +16,22 @@ assert.equal(calls[0].url, 'https://s3.example.com/images');
 assert.equal(calls[0].init.method, 'HEAD');
 assert.equal(calls[0].init.redirect, 'manual');
 calls = [];
-assert.equal((await new S3Strategy(transport).test({ ...credentials, bucket_selection: 'images, assets, images' })).success, true);
-assert.deepEqual(calls.map(({ url }) => url), ['https://s3.example.com/images', 'https://s3.example.com/assets']);
+const selection = 'images, assets, images';
+assert.deepEqual(s3BucketSelection(selection), ['images', 'assets']);
+assert.equal((await new S3Strategy(transport).test({ ...credentials, bucket_selection: selection })).success, true);
+// Probes run concurrently. Check the exact requests, including multiplicity,
+// independently of the order in which request signing finishes.
+function assertBucketProbes(probes) {
+  assert.deepEqual(probes.map(({ url, init }) => [url, init.method, init.redirect])
+    .sort(([a], [b]) => a.localeCompare(b)), [
+    ['https://s3.example.com/assets', 'HEAD', 'manual'],
+    ['https://s3.example.com/images', 'HEAD', 'manual'],
+  ]);
+}
+assertBucketProbes(calls);
+assertBucketProbes([...calls].reverse());
+assert.throws(() => assertBucketProbes([...calls, calls[0]]), assert.AssertionError);
+assert.throws(() => assertBucketProbes([calls[0], calls[0]]), assert.AssertionError);
 calls = [];
 assert.equal((await new S3Strategy(transport).test({ ...credentials, bucket_selection: '../wrong' })).success, false);
 assert.equal(calls.length, 0);
