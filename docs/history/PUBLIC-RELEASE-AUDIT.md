@@ -1,3 +1,5 @@
+2026-12-30 · Claimed [serving and transactional delivery](../plans/serving-and-mail.md) for isolated review. No automatic mail or traffic policy changes.
+
 [Self-hosted team onboarding](../plans/team-onboarding.md) supersedes the unavailable state below. Review branch only. TM-4 through TM-6 remain open.
 
 Team dashboard consolidated 2026-12-29. Visitors & Users owns Team and redirects the Settings link. Cloud retains its existing invitation process. On self-hosted installations the legacy form reported delivery without sending mail or supporting acceptance. The UI now reports this gap. Self-hosted onboarding remains open pending a separately tested sign-in flow. No privileges were changed.
