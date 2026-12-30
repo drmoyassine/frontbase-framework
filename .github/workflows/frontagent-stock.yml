@@ -6,6 +6,9 @@ on:
       - .github/workflows/frontagent-stock.yml
       - scripts/research/frontagent-runtimes/**
       - scripts/test-frontagent-profiles.mjs
+      - packages/agent/src/control-plane/workspace-requests.ts
+      - packages/agent/test/explicit-read.mjs
+      - scripts/test-offline-workspace.mjs
 permissions:
   contents: read
 concurrency:
@@ -37,6 +40,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: pnpm -r check
+      - name: Read routing and permission gates
+        run: |
+          node --test packages/agent/test/explicit-read.mjs
+          node scripts/research/frontagent-runtimes/f61-parity.mjs
+          pnpm --filter @frontbase/console exec vitest run src/components/agent/system1Read.test.ts src/components/agent/deviceInference.test.ts src/components/agent/frontagentTools.test.ts src/components/agent/visitorTools.test.ts --maxWorkers=1 --no-file-parallelism
+          node packages/backend/test/workspace-review-fields-mutation.mjs
+          node packages/backend/test/workspace-agent-profiles.mjs
+          node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --effects --report="$RUNNER_TEMP/probe.json"
+          node packages/backend/test/conformance-fixture-mutation.mjs
       - name: Prepare isolated CPU engines
         id: assets
         run: |
@@ -114,22 +126,23 @@ jobs:
         if: "!cancelled() && steps.assets.outcome == 'success'"
         run: |
           misses=0
+          export CHROME_EXE="$(command -v google-chrome)"
           for id in nano mini vision qwen; do
             node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" "$id" --visitor --repair || misses=1
           done
           exit $misses
-      - name: Browser CPU six-thread engine measurements
+      - name: Scoped evidence browser CPU six-thread engine measurements
         if: "!cancelled() && steps.assets.outcome == 'success'"
         run: |
           set -o pipefail
           for id in nano mini vision qwen; do
             echo "Hardware stress probe $id"
-            timeout --kill-after=10s 120s node scripts/research/frontagent-runtimes/browser-portability.mjs "$FB_AUDIT_MEDIA" "$id" cpu | tee "$FB11_DIR/cpu-$id.json" || {
+            timeout --kill-after=10s 120s node scripts/research/frontagent-runtimes/browser-portability.mjs "$FB_AUDIT_MEDIA" "$id" cpu --scoped | tee "$FB11_DIR/cpu-$id.json" || {
               code=$?
               if [ "$code" != 124 ]; then exit "$code"; fi
               echo "::warning::Six-worker $id exceeded the 120s probe budget on this host"
               echo '{"unsupported":"Six-worker timeout"}' > "$FB11_DIR/cpu-$id.json"
-              break
+              continue
             }
           done
       - name: Keep synthetic measurements only

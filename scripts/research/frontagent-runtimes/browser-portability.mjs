@@ -44,7 +44,10 @@ try{
         '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     const page=await browser.newPage();
     await page.goto('http://127.0.0.1:'+server.address().port);
-    const result=await page.evaluate(async useGPU=>{
+    // Run the scoped-evidence comparison separately from the original
+    // two-record stress probe. Require the same decoder and thread counts.
+    const scoped=process.argv.includes('--scoped');
+    const result=await page.evaluate(async ({useGPU,scoped})=>{
         let offloaded=0;
         if(useGPU){
             const gpu=await navigator.gpu?.requestAdapter();
@@ -72,7 +75,7 @@ try{
                 ['Pear','Tag branches','Sharpen shears'],['Plum','Sharpen shears','Tag branches']]){
                 const t=performance.now();let firstMs=null,timings,reply='';
                 await runtime.createChatCompletion({messages:[{role:'system',content:'Use the evidence. Return the exact action only.'},
-                    {role:'user',content:'Other record: '+other+'. '+name+' action: '+answer+'. What is the '+name+' action?'}],
+                    {role:'user',content:(scoped?'':'Other record: '+other+'. ')+name+' action: '+answer+'. What is the '+name+' action?'}],
                     stream:true,temperature:0,max_tokens:24,chat_template_kwargs:{enable_thinking:false},
                     onData:chunk=>{
                         const token=chunk.choices[0]?.delta?.content;
@@ -84,7 +87,7 @@ try{
             }
             return {bytesMs,setupMs,threads,context,offloaded,turns};
         }finally{await runtime.exit();}
-    },gpu);
-    console.log(JSON.stringify({id,engine,sha256:decoder.sha256,version:browser.version(),result,minFreeMiB:Math.floor(floor/1048576)}));
+    },{useGPU:gpu,scoped});
+    console.log(JSON.stringify({id,engine,scoped,sha256:decoder.sha256,version:browser.version(),result,minFreeMiB:Math.floor(floor/1048576)}));
     if(!result.unsupported){assert.equal(result.threads,6);assert.equal(result.context,4096);assert(result.turns.every(t=>!t.competitor));}
 }finally{clearInterval(monitor);await browser?.close();server.close();}
