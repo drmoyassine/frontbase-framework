@@ -20,10 +20,12 @@ jobs:
       FRONTAGENT_IMAGE: ghcr.io/ggml-org/llama.cpp:server@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167
       FRONTAGENT_TEST_THREADS: '6'
       FRONTAGENT_F61_NO_SPIN: '1'
-      FB11_DIR: ${{ runner.temp }}/receipts
-      FB_AUDIT_MEDIA: ${{ runner.temp }}/media
       FB11_BANK: pilot
     steps:
+      - name: Isolate results and media
+        run: |
+          echo "FB11_DIR=$RUNNER_TEMP/receipts" >> "$GITHUB_ENV"
+          echo "FB_AUDIT_MEDIA=$RUNNER_TEMP/media" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
