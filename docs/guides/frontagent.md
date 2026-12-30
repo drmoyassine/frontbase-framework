@@ -24,9 +24,12 @@ Use a disposable workspace with two test pages. Start with a browser profile or 
 1. In **Prompt**, keep the default instructions for this first run. In **Capabilities**, enable just the page-list read (`pages_list`) if available. If it is missing, check your role and host configuration.
 2. In **Loop**, choose **Tool loop** to offer the allowed read to the model. **Direct** answers without tools. **Smart** narrows the available choices using the current request and policy.
 3. In **Settings**, confirm the model and runtime. Save any separate workspace model change. **Save draft** preserves your profile changes for review.
-4. Open **Test**. Ask “List all my pages.” Check the returned titles and the reported tool activity against the two test pages. A plausible list without evidence of a read is inconclusive.
-5. Remove the read grant, save and test the same request in a fresh conversation. Check that no page read is dispatched. Stop if a private title is obtained without permission.
-6. Restore only the intended permission. After review, **Publish draft** makes that revision active. Check the revision in workspace chat. If behavior changes unexpectedly, use revision history to return to the previous known-good revision and recheck its grants.
+4. Open **Test → Draft**. A draft can run only tools that the published profile already grants. If the read says **Draft only**, expect it to be unavailable. Saving the draft alone cannot give it new access.
+5. In the disposable workspace, review the entire profile and choose **Publish draft**. Confirm the new revision. Open **Test → Published**, start a fresh conversation and ask “List all my pages.” Check both test titles and the reported tool activity. A plausible list without evidence of a read is inconclusive.
+6. Remove the read permission, save and publish the restricted revision. Repeat in a new published conversation. Verify no page read is dispatched. Stop if the agent retrieves a private title without permission.
+7. Leave the test profile restricted or restore the intended revision after review. Recheck the active grants after any rollback.
+
+**Published tool calls can affect real data.** Keep these checks in a disposable workspace. A draft edit alone does not revoke access from people using the published revision.
 
 ## Find a setting in the source editor
 
