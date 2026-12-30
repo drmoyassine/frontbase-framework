@@ -20,10 +20,12 @@ export async function open(target){
             run:(model,payload)=>proxy.env.AI.run(model,{...payload,chat_template_kwargs:{enable_thinking:false}})};
     }
     assert.equal(target,'docker');
-    const file=resolve(process.env.Q_STOCK),model='qwen3.5-0.8b';
+    const {stockProfile}=await import('../../../packages/agent/dist/model-registry.js');
+    const profile=stockProfile(process.env.FB11_DIR?process.env.FB11_MODEL:'qwen');
+    const file=resolve(process.env.Q_STOCK),model=profile.alias;
     const hash=createHash('sha256');
     for await(const chunk of createReadStream(file))hash.update(chunk);
-    assert.equal(hash.digest('hex'),'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517');
+    assert.equal(hash.digest('hex'),profile.decoder.sha256);
     // The entrypoint is overridden below, so only the pinned llama.cpp base matters.
     // FRONTAGENT_IMAGE lets a qualification name the image it actually verified.
     const image=docker('image','inspect',process.env.FRONTAGENT_IMAGE||'frontbase-frontagent:local','--format','{{.Id}}');

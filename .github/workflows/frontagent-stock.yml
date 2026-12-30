@@ -1,0 +1,62 @@
+name: FrontAgent stock qualification
+on:
+  push:
+    branches: [codex/frontagent-11-plan]
+    paths:
+      - .github/workflows/frontagent-stock.yml
+      - scripts/research/frontagent-runtimes/**
+      - scripts/test-frontagent-profiles.mjs
+permissions:
+  contents: read
+concurrency:
+  group: stock-qualification
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.repository == 'drmoyassine/frontbase-framework' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      FRONTAGENT_IMAGE: ghcr.io/ggml-org/llama.cpp:server@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167
+      FRONTAGENT_TEST_THREADS: '6'
+      FRONTAGENT_F61_NO_SPIN: '1'
+      FB11_DIR: ${{ runner.temp }}/receipts
+      FB_AUDIT_MEDIA: ${{ runner.temp }}/media
+      FB11_BANK: pilot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm -r check
+      - name: Prepare isolated CPU engines
+        run: |
+          mkdir -p "$FB11_DIR" "$FB_AUDIT_MEDIA"
+          pnpm --filter @frontbase/example-cf-full exec playwright install --with-deps chromium
+          docker pull "$FRONTAGENT_IMAGE"
+          node scripts/research/frontagent-runtimes/media11.mjs --fetch
+          nproc
+          free -m
+      - name: Serial stock CPU trials
+        run: |
+          set -eu
+          for id in qwen mini nano vision; do
+            export FB11_MODEL="$id"
+            export Q_STOCK="$(node --input-type=module -e "import{stockProfile}from './packages/agent/dist/model-registry.js';console.log(process.env.FB_AUDIT_MEDIA+'/'+stockProfile(process.env.FB11_MODEL).decoder.name)")"
+            FB11_ENGINE=browser node scripts/test-frontagent-profiles.mjs "$FB_AUDIT_MEDIA" --catalog --system1 --runtimes "$id"
+            FB11_ENGINE=docker node scripts/research/frontagent-runtimes/hosted.mjs docker
+          done
+      - name: Keep synthetic measurements only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: stock-receipts
+          path: ${{ runner.temp }}/receipts/*.json
+          if-no-files-found: warn
+          retention-days: 5
