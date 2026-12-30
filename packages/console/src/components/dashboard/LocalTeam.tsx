@@ -164,7 +164,7 @@ function TeamManager(){
   function open(member?:Member){
     setRole(member?.role??'team_viewer');
     setEmail(member?.email??'');
-    setMethod('link');
+    setMethod(canEmail?'email':'link');
     fail('');
     show(member??'new');
   }
@@ -173,7 +173,7 @@ function TeamManager(){
     reveal(undefined);
     fail('');
   }
-  async function change(path:string,body:object){
+  async function change(path:string,body:object,delivery=method){
     if(busy)return;
     fail('');
     setBusy(true);
@@ -182,7 +182,7 @@ function TeamManager(){
       if(path==='/invite'){
         const unavailable='The invitation could not be confirmed. Check pending invitations before retrying.';
         if(!Number.isFinite(Date.parse(result?.expiresAt)))throw Error(unavailable);
-        if(method==='email'){
+        if(delivery==='email'){
           if(result.sent!==true)throw Error(unavailable);
           reveal({sent:true,expiresAt:result.expiresAt});
         }else{
@@ -198,6 +198,14 @@ function TeamManager(){
     }
     finally{setBusy(false);}
   }
+  function replace(item:Invitation,delivery:'email'|'link'){
+    const prompt=delivery==='email'?'Email a new invitation to ':'Generate a new private link for ';
+    if(!window.confirm(prompt+item.email+'? This replaces the previous invitation.'))return;
+    setEmail(item.email);
+    setRole(item.role);
+    setMethod(delivery);
+    void change('/invite',{email:item.email,role:item.role,method:delivery,replaceId:item.id},delivery);
+  }
   const errorMessage=error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>;
   return <div className="space-y-4">
     {!dialog && errorMessage}
@@ -206,7 +214,7 @@ function TeamManager(){
       <section className="divide-y rounded-xl border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 p-4">
           <h4 className="font-semibold">Team members ({team.members.length})</h4>
-          <ControlHint text="Choose a role and how to share a single-use invitation. A private link is selected by default.">
+          <ControlHint text="Choose a role and how to share a single-use invitation. Email is selected when delivery is enabled.">
             <Button disabled={busy} onClick={()=>open()}><UserPlus aria-hidden/>Add member</Button>
           </ControlHint>
         </div>
@@ -227,13 +235,18 @@ function TeamManager(){
             <p className="break-all font-medium">{item.email}</p>
             <p className="text-muted-foreground">{roleName(item.role)} · {item.method==='email'?'Email invitation':item.method==='link'?'Private link':'Activation code'} · Expires {new Date(item.expiresAt).toLocaleString()}</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          {canEmail&&<Button variant="outline" size="sm" disabled={busy} onClick={()=>replace(item,'email')}>
+            {item.method==='email'?'Resend invitation':'Send by email'}</Button>}
+          <Button variant="outline" size="sm" disabled={busy||!activation} onClick={()=>replace(item,'link')}>Regenerate private link</Button>
           <Button variant="outline" size="sm" disabled={busy} aria-label={'Revoke invitation for '+item.email}
             onClick={()=>{if(window.confirm('Revoke the invitation for '+item.email+'?'))void change('/revoke',{id:item.id});}}>Revoke</Button>
+          </div>
         </div>)}
       </section>
       <MailSetup mail={team.mail} activation={activation}/>
     </>}
-    <Dialog open={Boolean(dialog)} onOpenChange={value=>{if(!value&&!busy)close();}}>
+    <Dialog open={Boolean(dialog||created)} onOpenChange={value=>{if(!value&&!busy)close();}}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
         <DialogHeader>
           <DialogTitle>{created?.sent?'Invitation accepted by provider':created?'Invitation ready':editing?'Manage access':'Add member'}</DialogTitle>
@@ -249,7 +262,7 @@ function TeamManager(){
             <CopyField label="Activation page" value={created.activation}/>
             <CopyField label="Activation code" value={created.code}/>
           </>}
-          <p className="text-sm text-muted-foreground">Single use. Expires {new Date(created.expiresAt).toLocaleString()}.{!created.sent&&' Copy it now. Once closed, you can only revoke and replace it.'}</p>
+          <p className="text-sm text-muted-foreground">Single use. Expires {new Date(created.expiresAt).toLocaleString()}.{!created.sent&&' Copy it now. You can regenerate it from Pending invitations.'}</p>
           <Button onClick={close}>Done</Button>
         </>:<form className="space-y-4" onSubmit={e=>{
           e.preventDefault();

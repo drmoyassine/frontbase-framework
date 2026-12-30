@@ -36,6 +36,26 @@ export function publicActivation(app:App,db:DbRunner,now:()=>string,teamOrigin?:
             return c.json({detail:'Use the dashboard on this site.'},403);
         await next();
     });
+    // A link is a bearer credential. Only a matching, live reservation can
+    // disclose an address. Manual codes still require the owner-supplied email.
+    app.post('/api/team/invitation',async c=>{
+        if((teamOrigin!==undefined||adminOrigin!==undefined)&&
+            !allowed.includes(new URL(c.req.url).origin+'/frontbase-admin/activate-team'))
+            return c.json(bad,403);
+        const input=activation.pick({code:true}).strict().safeParse(await c.req.json().catch(()=>null));
+        if(!input.success)return c.json(bad,400);
+        const {code}=input.data;
+        const tenant=code.startsWith('r')?'_root':'_default';
+        const proof=await digest(code);
+        const [row]=await db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key LIKE ? AND value LIKE ? LIMIT 1',
+            [tenant,prefix+'%','%'+proof+'%']);
+        if(!row)return c.json(bad,400);
+        const item=pending.parse(JSON.parse(String(row.value)));
+        if(item.digest!==proof||item.method==='code'||row.key!==await keyFor(item.email))return c.json(bad,400);
+        if(Date.parse(item.expiresAt)<=Date.parse(now()))return c.json(bad,410);
+        if((await db.query('SELECT id FROM users WHERE LOWER(email)=?',[item.email])).length)return c.json(bad,400);
+        return c.json({email:item.email,expiresAt:item.expiresAt});
+    });
     app.post('/api/team/activate',async c=>{
         if((teamOrigin!==undefined||adminOrigin!==undefined)&&
             !allowed.includes(new URL(c.req.url).origin+'/frontbase-admin/activate-team'))
@@ -109,7 +129,7 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
     app.post('/api/team/invite',async c=>{
         const tenant=c.get('tenant');
         if(!owner(tenant,c.get('principal').user))return c.json({detail:'Owner access required.'},403);
-        const input=invite.safeParse(await c.req.json().catch(()=>null));
+        const input=invite.extend({replaceId:member.shape.id.optional()}).strict().safeParse(await c.req.json().catch(()=>null));
         if(!input.success)return c.json({detail:'Choose a valid address and role.'},422);
         const stamp=now();
         if(teamOrigin!==undefined&&!activationUrl)
@@ -117,16 +137,26 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
         const deliver=input.data.method==='email';
         if(deliver&&mail.state!=='ready')return c.json({detail:'Email invitations are unavailable. Use a private link or activation code.'},409);
         const key=await keyFor(input.data.email);
-        for(const {row,item} of await reservations(tenant)){
+        const {replaceId,...details}=input.data;
+        const existing=await reservations(tenant);
+        const old=replaceId?existing.find(({item})=>item.id===replaceId):undefined;
+        if(replaceId&&(!old||old.item.email!==details.email||old.item.role!==details.role||
+            Date.parse(old.item.expiresAt)<=Date.parse(stamp)))return c.json({detail:'Invitation changed. Refresh the team list.'},409);
+        for(const {row,item} of existing){
             if(Date.parse(item.expiresAt)<=Date.parse(stamp))
                 await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,row.key,row.value]);
         }
         const code=(tenant==='_root'?'r':'d')+hex(crypto.getRandomValues(new Uint8Array(16)));
         const expiresAt=new Date(Date.parse(stamp)+86400000).toISOString();
-        const record={...input.data,id:'tm-'+crypto.randomUUID(),digest:await digest(code),expiresAt};
+        const record={...details,id:'tm-'+crypto.randomUUID(),digest:await digest(code),expiresAt};
         const limit=(await limits(tenant))?.team_members;
         const cap=typeof limit==='number' && limit>=0?limit:2147483647;
-        const inserted=await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) SELECT ?,?,?,? '+
+        // A replacement consumes the same seat. A racing click, revocation or
+        // completed activation must invalidate this comparison.
+        const inserted=old?await db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=? '+
+            'AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email)=?)',
+            [JSON.stringify(record),stamp,tenant,key,old.row.value,details.email]):
+            await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) SELECT ?,?,?,? '+
             'WHERE NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email)=?) AND '+
             '(SELECT COUNT(*) FROM users WHERE tenant_slug=?)+(SELECT COUNT(*) FROM settings WHERE tenant_slug=? AND key LIKE ?) < ? '+
             'ON CONFLICT DO NOTHING',[tenant,key,JSON.stringify(record),stamp,input.data.email,tenant,tenant,prefix+'%',cap]);
@@ -142,7 +172,9 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
                 });
             }catch{
                 // Remove only this reservation. An ambiguous provider timeout must not leave an unused live link.
-                await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,JSON.stringify(record)]);
+                if(old)await db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=? AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email)=?)',
+                    [old.row.value,now(),tenant,key,JSON.stringify(record),details.email]);
+                else await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,JSON.stringify(record)]);
                 return c.json({detail:'Email acceptance could not be confirmed. Check the member list before retrying.'},502);
             }
             return c.json({sent:true,expiresAt},201);

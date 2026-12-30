@@ -59,7 +59,11 @@ try{
  await join.goto(link,{waitUntil:'domcontentloaded'});
  await join.getByText('Private invitation loaded').waitFor();
  assert(!join.url().includes('#'));
- await join.locator('input[name=email]').fill(email2);
+ assert.equal(await join.locator('input[name=email]').inputValue(),email2);
+ await join.reload();
+ await join.getByText('Private invitation loaded').waitFor();
+ assert.equal(await join.locator('input[name=email]').inputValue(),email2);
+ assert.equal(await join.getByLabel('Activation code',{exact:true}).count(),0);
  await join.locator('input[name=password]').fill(pw);
  await join.locator('input[name=confirm]').fill(pw);
  await join.getByRole('button',{name:'Activate account'}).click();

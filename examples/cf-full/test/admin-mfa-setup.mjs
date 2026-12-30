@@ -93,7 +93,21 @@ try {
         const link=messages[1].text.split('\n')[1];
         assert(link.startsWith(url+'#'));
         assert(messages[1].html.includes('href="'+link+'"'));
-        const activationCode=new URL(link).hash.slice(1);
+        const inspectInvitation=code=>worker.fetch(new Request('https://workspace.example/api/team/invitation',{
+            method:'POST',headers:{origin:'https://workspace.example','content-type':'application/json'},
+            body:JSON.stringify({code})
+        }),env,ctx);
+        const oldCode=new URL(link).hash.slice(1);
+        const original=await inspectInvitation(oldCode);
+        assert.equal(original.status,200);
+        assert.match(original.headers.get('cache-control'),/no-store/);
+        assert.equal((await original.json()).email,invitation.email);
+        const replaceId=(await readTeam()).pending[0].id;
+        assert.equal((await send({...invitation,replaceId})).status,201);
+        assert.equal((await inspectInvitation(oldCode)).status,400);
+        assert.equal(messages.length,3);
+        const activationCode=new URL(messages[2].text.split('\n')[1]).hash.slice(1);
+        assert.equal((await inspectInvitation(activationCode)).status,200);
         assert(!JSON.stringify(await readTeam()).includes(activationCode));
         const activate=()=>worker.fetch(new Request('https://workspace.example/api/team/activate',{
             method:'POST',headers:{origin:'https://workspace.example','content-type':'application/json'},
@@ -110,6 +124,7 @@ try {
         const oauth=await worker.fetch(new Request(alternate+'/api/provider-oauth/status',{headers:{cookie:session}}),env,ctx);
         assert.equal(oauth.status,403);
         assert.equal((await activate()).status,201);
+        assert.equal((await inspectInvitation(activationCode)).status,400);
         const login=await worker.fetch(new Request(alternate+'/api/auth/login',{
             method:'POST',headers:{origin:alternate,'content-type':'application/json'},
             body:JSON.stringify({email:invitation.email,password})

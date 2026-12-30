@@ -109,8 +109,7 @@ it('sends email only on explicit request and reports provider acceptance separat
   const api=mount({activationUrl:publicUrl,mail:{provider:'mailgun',state:'ready'}},{sent:true,expiresAt:'2030-01-01'});
   fireEvent.click(await screen.findByText('Add member'));
   change('Email address','link@example.test');
-  expect((screen.getByLabelText('Private link') as HTMLInputElement).checked).toBe(true);
-  fireEvent.click(screen.getByLabelText('Email invitation'));
+  expect((screen.getByLabelText('Email invitation') as HTMLInputElement).checked).toBe(true);
   expect(api).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByText('Send invitation'));
   await screen.findByText('Invitation accepted by provider');
@@ -159,16 +158,17 @@ it('removes the activation fragment and submits only matching credentials',async
     constructor(private form:HTMLFormElement){}
     get(name:string){return (this.form.elements.namedItem(name) as HTMLInputElement).value;}
   });
-  const api=vi.fn(async()=>Response.json({success:true}));
+  const api=vi.fn(async(path:string)=>Response.json(path==='/api/team/invitation'?{email:'test@example.test',expiresAt:new Date(Date.now()+60000).toISOString()}:{success:true}));
   vi.stubGlobal('fetch',api);
   render(<React.StrictMode><ActivateTeam/></React.StrictMode>);
   expect(clean).toHaveBeenCalledWith(window.history.state,'',window.location.pathname);
   expect(location.hash).toBe('');
-  change('Email address','test@example.test');
+  expect((await screen.findByLabelText('Email address') as HTMLInputElement).value).toBe('test@example.test');
+  expect(screen.queryByLabelText('Activation code')).toBeNull();
   change('New password','disposable-secret');
   change('Confirm password','other-secret');
   fireEvent.click(screen.getByText('Activate account'));
-  expect(api).not.toHaveBeenCalled();
+  expect(api.mock.calls.some(([p])=>p==='/api/team/activate')).toBe(false);
   change('Confirm password','disposable-secret');
   fireEvent.click(screen.getByText('Activate account'));
   await screen.findByText('Account activated');
@@ -177,4 +177,26 @@ it('removes the activation fragment and submits only matching credentials',async
     method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
     body:JSON.stringify({email:'test@example.test',code:'single-use',password:'disposable-secret'}),
   }));
+});
+
+it('keeps manual entry behind a choice when no private link is present',()=>{
+  window.location.hash='';
+  render(<ActivateTeam/>);
+  expect(screen.queryByLabelText('Activation code')).toBeNull();
+  fireEvent.click(screen.getByText('Have an activation code?'));
+  expect(screen.getByLabelText('Activation code')).toBeTruthy();
+});
+it('explains expired links without showing the password form',async()=>{
+  window.location.hash='#expired';
+  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({},{status:410})));
+  render(<ActivateTeam/>);
+  expect((await screen.findByRole('alert')).textContent).toContain('expired');
+  expect(screen.queryByLabelText('New password')).toBeNull();
+});
+it('requests an explicit replacement of the same invitation',async()=>{
+  vi.stubGlobal('confirm',()=>true);
+  const api=mount({activationUrl:publicUrl});
+  fireEvent.click(await screen.findByText('Regenerate private link'));
+  expect((await screen.findByRole('textbox',{name:'Private link'}) as HTMLInputElement).value).toBe(publicUrl+'#private-invitation');
+  expect(JSON.parse(String(api.mock.calls[1][1].body))).toEqual({email:'invited@example.test',role:'team_editor',method:'link',replaceId:'wait'});
 });
