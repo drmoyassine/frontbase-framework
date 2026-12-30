@@ -54,3 +54,19 @@ Anonymous HTML GETs without query strings or private headers can include coarse 
 5. Qualify all seven form placements with controlled recipients. Distinguish submitted, CRM committed, provider accepted and message received. Avoid duplicates, non-test recipients and unapproved side effects. Record aggregate outcomes only.
 
 Inbound routing and a shared inbox stay outside this release.
+
+## TM-4 follow-up results · 30 December 2026
+
+All five steps completed on an isolated consumer deployment. These results supersede the earlier provider and submission holds above. Eight implementation and test files matched the review commit 5876b1dd by Git blob. The deployment was built and tested from the consumer pin. No merge to main or framework-wide activation.
+
+1. A valid private link checks the invitation and fills the invited address. Manual code entry is a fallback. Same-tab recovery uses a short-lived key. An expired or replaced link requires a fresh invitation. Owners can replace or resend an invitation, with rollback on provider rejection. Treat links as credentials.
+2. Confirmed native Cloudflare sending eligibility and a verified sending subdomain. Inbound MX stayed unchanged. A separate authenticated test message reached the controlled inbox before promotion.
+3. Replaced the single-recipient binding with a restriction to one authorized sender. Verified the staged version against the active version, then checked 14 bilingual pages and 20 other checks. Traffic throttling stayed at zero.
+4. Owner-initiated email was selected by default on the opted-in host. One Viewer invitation reached the controlled inbox with the public custom-domain activation link. Revoked it before redemption. No existing invitation was resent. Actual activation and sign-in were exercised in isolation only.
+5. Submitted one English test per placement, using distinct aliases on one controlled Gmail inbox. Four inquiries (standalone, article, institution and program), two consultation bookings and one application without files all succeeded. Seven distinct receipt IDs matched the confirmations and the CRM communications. Verified the seven contacts, linked activities, organization and source paths, two appointment payloads and one pre-submission application with correct program, institution and intake. Both test bookings were cancelled and verified. Synthetic CRM records were retained. All eight operational messages passed SPF, DKIM and DMARC. This test does not qualify every mailbox provider, attachment processing or localized submission path.
+
+### Verification boundaries
+
+Serial workspace checks and builds passed on the pin. Team UI passed 25/25. Local team API passed 151 checks plus concurrency and policy coverage. The built Worker exercised provider acceptance, rejection, resend, invalidation, mobile reload, redemption, MFA and independent sign-in with disposable identities. Team invites, authorization, transactional mail, form protections and retry suites passed. Tenant matrix 175/175. Conformance measured 252/334 with zero violations, one blocked, 31 disabled and 50 expected denials. All four fixture mutations were detected. A redundant subprocess replay timed out. The standalone gate passed after restoration.
+
+The dashboard showed a separate data-binding warning in the institution template preview. The live program list loaded. Investigate preview context independently. Consumer-specific receipts and rollback identifiers remain in private release control.

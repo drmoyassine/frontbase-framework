@@ -1,4 +1,4 @@
-Claimed [invitation recovery, native outbound sending and seven-form qualification](../plans/serving-and-mail.md). Inbound routing unchanged.
+2026-12-30 · [TM-4 follow-up](../plans/serving-and-mail.md) qualified on the isolated consumer pin. One disposable invitation and seven controlled confirmations reached the test inbox. Seven CRM receipts matched. This supersedes earlier pending delivery notes. Framework changes remain in review. Inbound routing unchanged.
 
 2026-12-30 · [Serving and transactional delivery](../plans/serving-and-mail.md) implemented and tested on the isolated pin for review. Production monitoring and controlled inbox qualification remain open. No automatic mail or traffic policy changes.
 
