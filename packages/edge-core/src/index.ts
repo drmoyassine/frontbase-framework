@@ -1,3 +1,4 @@
+export {googleDestination,buildAnalyticsHead} from './google-analytics.js';
 /**
  * @frontbase/edge-core — the Chimera Engine (M1.1, in extraction).
  *

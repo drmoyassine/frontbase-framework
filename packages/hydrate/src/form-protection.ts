@@ -71,7 +71,13 @@ export async function submitForm(form: HTMLFormElement, token: string | null): P
     const data = new FormData(form);
     if (token) data.set('cf-turnstile-response', token);
     const body = form.enctype === 'multipart/form-data' ? data : new URLSearchParams(Array.from(data, ([key, value]) => [key, String(value)]));
-    return fetch(form.action, { method: 'POST', body, headers: { Accept: 'text/plain' } });
+    const response=await fetch(form.action, { method: 'POST', body, headers: { Accept: 'text/plain' } });
+    // Count only confirmed same-origin receipts. Never read form fields for analytics.
+    if(response.ok && !response.redirected && response.url===location.origin+'/api/public/inquiries'){
+        const outcome=response.headers.get('X-Frontbase-Outcome');
+        if(outcome)window.dispatchEvent(new CustomEvent('frontbase:receipt:v1',{detail:outcome}));
+    }
+    return response;
 }
 
 export function showFormSubmitError(status: HTMLElement, error: unknown) {

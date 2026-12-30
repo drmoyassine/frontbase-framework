@@ -41,6 +41,7 @@ import { registerVariablesRoutes } from './routes/variables.js';
 import {detailViewBindingColumns} from './directory-configuration.js';
 import {SiteConfigurationStore} from './site-configuration-store.js';
 import { registerMetaRoutes } from './routes/meta.js';
+import { registerReports } from './traffic-reports.js';
 import { registerTraffic } from './visitor-traffic.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
@@ -94,6 +95,7 @@ import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
 import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
+import {registerDiscovery} from './traffic-operations.js';
 import {registerFrontAgentVisitors} from './routes/frontagent-visitors.js';
 import {createOfflineRoutes} from './routes/offline.js';
 import { createRemoteAgentPersonas, type AgentControlPlaneConfig } from './remote-agent-personas.js';
@@ -606,6 +608,10 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
+    registerDiscovery(app,runner,deps.requestTenant??(async()=>deps.cloudMode?undefined:'_root'),(owner,request)=>
+        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,
+            host:{syncFor:syncStoreFor,accountConfigFor,externalFetch},liveQuery:publishedLiveQuery(input=>app.fetch(input)),
+            resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true)}));
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
         deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined, deps.cloudMode ? undefined : deps.visitorModelFetch);
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
@@ -714,6 +720,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         }
         : undefined;
     registerTraffic(app, runner, now);
+    registerReports(app, runner, secretCipher, externalFetch);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

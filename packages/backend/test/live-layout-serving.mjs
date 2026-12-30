@@ -198,6 +198,14 @@ await (await import('./published-inquiry.fixture.mjs')).verifyPublishedInquiry({
 await (await import('./native-forms.fixture.mjs')).verifyNativeForms({plan,options});
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
+{
+ const project=async(url,headers={})=>renderLiveLayoutPublication(db,'one',new Request('https://live.example'+url,{headers}),{...options,discoveryOnly:true});
+ const doc=await (await project('/first/')).json();
+ assert.deepEqual(Object.keys(doc).sort(),['canonical','description','locale','title']);
+ assert.match(doc.title,/First title/);
+ assert.equal((await project('/first/',{cookie:'private=1'})).status,404);
+ assert.equal((await project('/no-such-article/')).status,404);
+}
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
 {
  const measured=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/?private=avoid'),{...options,traffic:{secret:'test-only'}});

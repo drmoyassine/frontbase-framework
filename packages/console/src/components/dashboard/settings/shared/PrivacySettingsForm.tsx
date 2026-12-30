@@ -264,7 +264,7 @@ export function PrivacySettingsForm({ withCard = false }: PrivacySettingsFormPro
                                 📊 Builder Analytics
                             </Label>
                             <p className="text-sm text-muted-foreground mt-1">
-                                Inject Google Analytics / Tag Manager into your published pages.
+                                Save tag IDs here. Activate a reviewed destination separately under Google analytics consent.
                                 GTM takes precedence when both are set.
                             </p>
                         </div>
@@ -294,7 +294,7 @@ export function PrivacySettingsForm({ withCard = false }: PrivacySettingsFormPro
                                     className="max-w-[260px]"
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Loads GA4 (and other tags) via Tag Manager.
+                                    Configure GA4 inside the container. Never include personal data or unapproved tags.
                                 </p>
                             </div>
                         </div>

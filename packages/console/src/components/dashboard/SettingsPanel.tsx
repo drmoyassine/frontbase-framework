@@ -10,6 +10,7 @@
  *   /settings?tab=privacy
  */
 
+import {ReportingConnections} from './TrafficIntelligence';
 import React from 'react';
 import { FrontbaseId } from './settings/shared/FrontbaseId';
 import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
@@ -100,6 +101,7 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
+          <ReportingConnections/>
           <EdgeProvidersSection />
         </TabsContent>
 

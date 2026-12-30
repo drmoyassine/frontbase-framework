@@ -1,3 +1,4 @@
+import {type Finding,Findings,ProviderReport,Operations} from './TrafficIntelligence';
 import React, {useState} from 'react';
 import {Activity, ArrowDown, ArrowUp, AlertCircle, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
 import {ControlHint, HelpLabel} from '@/components/ui/context-help';
@@ -6,7 +7,7 @@ import {getApiBase} from '@/lib/edition';
 
 type Rule={name:string; bot:string; prefix:string; action:string; percent:number; retry:number; expires:string|null};
 type Goal={name:string; path:string};
-type Policy={days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
+type Policy={approvedGoogleTag?:string;days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
 type Version={revision:number;actor:string;at:string;policy:Policy};
 type Visit={id:string;account:string;page:string;device:string;channel:string;locale:string;at:string};
 type Scope='all'|'remaining'|'bots';
@@ -18,10 +19,11 @@ function savedScope():Scope{
   }catch{/* Storage is optional. */}
   return 'all';
 }
-type Segment={requests:number;views:number;crawlers:number;errors:number;limited:number;clientErrors:number;counts:Record<string,[string,number][]>};
+type Segment={findings?:Finding[];requests:number;views:number;crawlers:number;errors:number;limited:number;clientErrors:number;counts:Record<string,[string,number][]>};
 type Report={
+  findings?:Finding[];
   segments?:Record<'remaining'|'bots',Segment>;clientErrors?:number;
-  state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
+  destination?:string;state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
   requests:number;views:number;crawlers:number;errors:number;limited:number;partial:boolean;truncated:boolean;
   counts:Record<string,[string,number][]>;visits:Visit[];funnel:(Goal&{reached:number;completed:number})[];
   candidates:{bot:string;page:string;count:number}[];
@@ -48,6 +50,11 @@ const help:Record<string,string>={
   'Page responses':'Requests that returned a page with HTTP 200. A successful response does not confirm that someone read the page.',
   'Client errors (4xx)':'Requests the site could not fulfill, such as a missing page (404), a refused request (403) or a rate limit (429).',
   'Server errors':'HTTP 500–599 responses recorded by the page renderer. Failures before rendering may appear only in provider reports.',
+  Intelligence:'Evidence from this traffic selection. Suggestions do not change public behavior.',
+  Providers:'Read Google or Cloudflare reports separately from Frontbase layout counts.',
+  'Crawler requests by page':'Reported crawler and page template. These are unverified claims.',
+  'Slow crawler requests':'Claimed crawler requests taking at least a second of elapsed time.',
+  'Errors by page':'Client and server responses grouped by template and status.',
   Overview:'Compare daily volume, requested pages, response codes and time spent preparing pages.',
   Audience:'See device, language and country for requests in this selection. A single visitor can make many requests.',
   Acquisition:'See which sites referred requests. A crawler following another link on this site can count as same-site navigation.',
@@ -122,7 +129,7 @@ const groups:Record<string,[string,string][]>={
   Acquisition:[['channel','Referrer category'],['internal','Same-site referrals by agent']],
   Behavior:[['page','Pages and templates'],['slow','Renders of one second or longer']],
   Crawlers:[['bot','User-agent claims'],['failures','Errors by agent and status']],
-  Conversions:[]
+  Conversions:[],Intelligence:[['crawlerPages','Crawler requests by page'],['slowCrawlers','Slow crawler requests'],['problemPages','Errors by page']],Providers:[]
 };
 
 export function Traffic({tab}:{tab:string}){
@@ -155,6 +162,12 @@ export function Traffic({tab}:{tab:string}){
     {dirty&&<Button variant="outline" onClick={()=>change(data.state.policy)}>Discard</Button>}
     {error&&<span role="alert">{error}</span>}<span role="status">{message}</span></div>;
   if(tab==='privacy')return <section className={box}>
+    <h3 className="font-semibold">Google analytics consent</h3>
+    <p className={hint}>Save a measurement or container ID above and refresh this page. Tag Manager takes precedence. Review your container and disable automatic event collection before activation. Advertising consent stays denied.</p>
+    <label className="flex items-center gap-2"><input type="checkbox" disabled={!data.destination&&!p.approvedGoogleTag}
+      checked={Boolean(p.approvedGoogleTag && p.approvedGoogleTag===data.destination)}
+      onChange={e=>update({approvedGoogleTag:e.target.checked?data.destination:undefined})}/>
+      Request Google consent for {data.destination||'a saved Google destination'}</label>
     <h3 className="font-semibold">First-party analytics</h3>
     <p className={hint}>Anonymous layout counts run without cookies. Visit history also needs cookie tracking enabled and saved above. Visitors must opt in on HTTPS. Global Privacy Control and Do Not Track prevent individual logging.</p>
     <label className="block">Retention in days (1–30)<input className={input+' max-w-28'} type="number" value={p.days} min={1} max={30} onChange={e=>update({days:+e.target.value})}/></label>
@@ -227,6 +240,12 @@ export function Traffic({tab}:{tab:string}){
       <span className="mt-2 block text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</span></HelpLabel>)}</div>
     <p className={hint}>Bot detection uses the reported user agent. Excluding known bots leaves unclassified requests, which can include automation. Counts cover published layouts. Page responses are HTTP 200. Render time is elapsed time.</p>
     <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><ControlHint key={s} text={help[s]}><Button variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button></ControlHint>)}</div>
+    {view==='Intelligence'&&<>
+      <p className={hint}>Based on this selection. No verified bot identity or AI citations can be inferred from request headers.</p>
+      {!!stats.findings?.length?<Findings items={stats.findings}/>:<p className={hint}>No recommendations for this selection.</p>}
+      {scope==='all'?<Operations/>:<p className={hint}>Select All traffic to review or simulate the site policy.</p>}
+    </>}
+    {view==='Providers'&&(scope==='all'?<ProviderReport key={days} days={days}/>:<p className={hint}>Select All traffic for provider reports. Native bot filters do not apply to external reports.</p>)}
     {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(stats.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
     {view==='Acquisition'&&<p className={hint}>Same-site means the request referred from another page on this site. It includes navigation and crawlers following links. It does not identify staff. Direct / unknown includes requests with no referrer.</p>}
     {view==='Audience'&&scope!=='bots'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}

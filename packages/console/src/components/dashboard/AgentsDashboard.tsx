@@ -1,3 +1,4 @@
+import {Operations} from './TrafficIntelligence';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight, Bot, KeyRound, MessagesSquare, Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -102,6 +103,7 @@ export function AgentsDashboard() {
                     {visitors && <Button asChild><Link to={visitorPath('new')}><Plus />Create agent</Link></Button>}
                 </div>
             </header>
+            {admin&&<Operations publication/>}
             <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 280px),1fr))' }}>
                 <AgentCard workspace name={registry.data?.revisions?.draft?.name || registry.data?.profile?.name || 'Workspace Agent'}
                     to={home + '?view=workspace'} revision={registry.data?.revisions}

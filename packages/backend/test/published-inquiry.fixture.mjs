@@ -96,6 +96,9 @@ export async function verifyPublishedInquiry({plan,options}) {
     assert.equal((await statuses()).length,0);
     const responses=await Promise.all([submit(ticket),submit(ticket)]);
     assert.deepEqual(responses.map(r=>r.status),[200,200]);
+    const outcomes=responses.map(r=>r.headers.get('X-Frontbase-Outcome'));
+    assert.match(outcomes[0],/^generate_lead\.[a-f0-9]{64}$/);
+    assert.equal(outcomes[0],outcomes[1]);
     assert.equal(deliveries.length,1);
     assert.equal(deliveries[0].source.recordId,'1');
     assert.equal(deliveries[0].source.collection,'institutions');

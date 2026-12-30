@@ -50,6 +50,8 @@ export interface LiveLayoutServingOptions{
     previewSeoIdentity?:string;
     /** Internal discovery lookup. Uses the same localized rules without rendering the document. */
     indexingOnly?:boolean;
+    /** Server-internal projection of indexable, anonymous metadata only. */
+    discoveryOnly?:boolean;
     /** Only the authenticated inline layout draft needs unbound sample values. */
     bindingEditor?:boolean;
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
@@ -334,6 +336,13 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         }
         const media=siteMedia(owner);
         const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage??media.socialImage,resolved.context.collection,publication.configuration.site.name);
+        if(options.discoveryOnly){
+            if(robots!=='index, follow'||options.previewDraft||options.prepared||options.bindingEditor||surface||
+                audience.authenticated||audience.userId||audience.contactType||audience.permissionLevel||
+                request.headers.has('Authorization')||request.headers.has('Cookie')||
+                !seo.canonical.startsWith('https://'))return new Response(null,{status:404,headers});
+            return Response.json({canonical:seo.canonical,locale,title:seo.title,description:seo.description},{headers});
+        }
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
                 return new Response(null,{status:404,headers});

@@ -1,0 +1,204 @@
+import {z} from 'zod';
+import type {DbRunner} from '@frontbase/edge-infra';
+import type {Hono} from 'hono';
+import type {ConsoleAuthVars} from '../mw/auth.js';
+import type {SecretCipher} from '../db/secret-cipher.js';
+import {guardedExternalFetch,type ApiFetch} from './external-http.js';
+
+const dns=z.string().max(253).regex(/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/);
+const property=z.string().regex(/^\d{1,20}$/);
+const site=z.string().max(300).refine(s=>s.startsWith('sc-domain:')?dns.safeParse(s.slice(10)).success:
+    s.startsWith('https://')&&s.endsWith('/')&&dns.safeParse(s.slice(8,-1)).success);
+const privateValue=z.string().trim().min(8).max(4096).regex(/^[!-~]+$/);
+const google=z.object({client:z.string().max(256).regex(/^[a-z0-9-]+\.apps\.googleusercontent\.com$/),
+    secret:privateValue,property:property.optional(),site:site.optional()}).strict().refine(v=>v.property||v.site);
+const id=z.string().regex(/^[a-f0-9]{32}$/);
+const cf=z.object({token:privateValue,account:id,zone:id,host:dns,worker:z.string().regex(/^[a-zA-Z0-9_-]{1,63}$/)}).strict();
+type Google=z.infer<typeof google>&{refresh:string};
+type CF=z.infer<typeof cf>;
+type Remote=(url:string,init:RequestInit)=>Promise<any>;
+const request=(send:ApiFetch):Remote=>async(url,init)=>{
+    const res=await guardedExternalFetch(send,url,{...init,signal:AbortSignal.timeout(10000),redirect:'error'});
+    if(!res.ok)throw Error(res.status===429?'quota':res.status===401||res.status===403?'denied':'unavailable');
+    const raw=await res.text();
+    if(raw.length>500000)throw Error('limit');
+    return JSON.parse(raw);
+};
+const post=(token:string,body:object):RequestInit=>({method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});
+const tokenUrl='https://oauth2.googleapis.com/token';
+const googleToken=async(send:Remote,g:z.infer<typeof google>,args:Record<string,string>)=>{
+    const v=await send(tokenUrl,{method:'POST',body:new URLSearchParams({client_id:g.client,client_secret:g.secret,...args})});
+    return {token:privateValue.parse(v.access_token),refresh:v.refresh_token};
+};
+type Line=[string,number];
+const clean=(s:unknown)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').slice(0,120);
+const num=(v:unknown)=>{const n=Number(v);if(!Number.isFinite(n))throw Error('invalid');return n};
+export async function googleReport(send:Remote,g:Google,kind:string,days:number,path?:string){
+    const {token}=await googleToken(send,g,{refresh_token:g.refresh,grant_type:'refresh_token'});
+    const rows:Line[]=[];
+    if(kind==='search'||kind==='inspection'){
+        if(!g.site)throw Error('denied');
+        if(kind==='inspection'){
+            if(!path||!/^\/(?:[\w-]+\/)*$/.test(path)||path.length>240)throw Error('invalid');
+            const base=g.site.startsWith('sc-domain:')?'https://'+g.site.slice(10):g.site.slice(0,-1);
+            const r=await send('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
+                post(token,{siteUrl:g.site,inspectionUrl:base+path}));
+            const i=r.inspectionResult.indexStatusResult;
+            return {rows,scope:[i.verdict,i.coverageState,i.indexingState].map(clean).join(' · '),note:'Last indexed state. No crawl requested.'};
+        }
+        const date=(ago:number)=>new Date(Date.now()-ago*86400000).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'});
+        const startDate=date(days+2),endDate=date(3);
+        const root='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(g.site)+'/searchAnalytics/query';
+        for(const dimension of ['page','query']){
+            const result=await send(root,post(token,{startDate,endDate,dimensions:[dimension],rowLimit:10}));
+            for(const item of result.rows??[]){
+                const name=dimension==='page'?new URL(item.keys[0]).pathname:clean(item.keys[0]);
+                rows.push([clean(name)+' · '+num(item.impressions)+' impressions · '+(num(item.ctr)*100).toFixed(1)+'% CTR · pos '+num(item.position).toFixed(1)+' · clicks',num(item.clicks)]);
+            }
+        }
+        return {rows,scope:g.site,note:startDate+' – '+endDate+' Pacific time. Top pages and queries separately. Private queries and recent data may be omitted.'};
+    }
+    if(!g.property)throw Error('denied');
+    const live=kind==='realtime',ads=kind==='ads';
+    const metrics=live?['activeUsers']:ads?['advertiserAdCost','advertiserAdClicks']:['sessions','engagedSessions','activeUsers','newUsers','keyEvents'];
+    const dims=live?['deviceCategory']:ads?['sessionGoogleAdsCampaignName']:['sessionDefaultChannelGroup'];
+    const r=await send('https://analyticsdata.googleapis.com/v1beta/properties/'+g.property+':'+(live?'runRealtimeReport':'runReport'),
+        post(token,{metrics:metrics.map(name=>({name})),dimensions:dims.map(name=>({name})),limit:'12',
+        ...(!live&&{dateRanges:[{startDate:days+'daysAgo',endDate:'yesterday'}]})}));
+    for(const item of r.rows??[])metrics.forEach((name,i)=>rows.push([clean(item.dimensionValues[0].value)+' · '+name,num(item.metricValues[i].value)]));
+    return {rows,scope:'GA4 property '+g.property,note:(live?'Last 30 minutes':days+' completed days · '+clean(r.metadata?.timeZone||'property time')+' · top 12 groups')+
+        (ads?' · '+clean(r.metadata?.currencyCode||'currency unavailable')+' · linked Ads data':'')+
+        (r.metadata?.subjectToThresholding?' · Thresholds apply':'')+(r.metadata?.samplingMetadatas?' · Sampled':'')};
+}
+
+export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()){
+    const c=cf.parse(input);
+    const end=new Date(now).toISOString().slice(0,19)+'Z',start=new Date(now-days*86400000).toISOString().slice(0,19)+'Z';
+    const window='datetime_geq:"'+start+'",datetime_lt:"'+end+'"';
+    const filter=window+',clientRequestHTTPHost:"'+c.host+'",requestSource:"eyeball"';
+    const zones=['all','ShapBot','GPTBot','ClaudeBot','Googlebot','Bingbot'].map(name=>name+
+        ':httpRequestsAdaptiveGroups(limit:50,filter:{'+filter+(name==='all'?'':',userAgent_like:"%'+name+'%"')+'}){dimensions{edgeResponseStatus}count}').join(' ');
+    const run='workersInvocationsAdaptive(limit:100,filter:{'+window+',scriptName:"'+c.worker+'"}){dimensions{scriptVersion status}sum{requests errors subrequests}quantiles{cpuTimeP95 wallTimeP95}}';
+    const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+zones+'}}}';
+    const res=await send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
+    if(res.errors?.length||!res.data?.viewer?.accounts?.[0]||!res.data.viewer.zones?.[0])throw Error('denied');
+    const rows:Line[]=[],zone=res.data.viewer.zones[0],runs=res.data.viewer.accounts[0].runs;
+    let partial=runs.length>=100;
+    for(const [key,group] of Object.entries(zone) as [string,any[]][]){
+        partial ||=group.length>=50;
+        if(key==='all')for(const r of group)rows.push(['HTTP '+num(r.dimensions.edgeResponseStatus),num(r.count)]);
+        else rows.push([clean(key)+' · claimed requests',group.reduce((sum,r)=>sum+num(r.count),0)]);
+    }
+    for(const run of runs){
+        const name=clean(run.dimensions.scriptVersion).slice(0,8)+' · '+clean(run.dimensions.status)+' · ';
+        for(const metric of ['requests','errors','subrequests'])rows.push([name+metric,num(run.sum[metric])]);
+        for(const [metric,key] of [['cpuTimeP95','CPU'],['wallTimeP95','Wall']] as const){
+            const v=run.quantiles?.[metric];if(v!=null)rows.push([name+key+' p95 ms',num(v)/1000]);
+        }
+    }
+    return {rows,scope:c.host+' · '+c.worker,note:start+' – '+end+'. Sampled edge estimates. Crawler strings can overlap. Worker totals include all hosts. Recent data may lag.'+(partial?' Group limit reached.':'')};
+}
+
+// Encrypted, tenant-bound credentials. Never expose a transport token in the console response.
+export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch){
+    const root='/api/visitors/providers',send=request(fetcher);
+    const cache=new Map<string,{until:number;result:object}>();
+    function store(tenant:string,kind:string){
+        const key='vu:report:'+kind;
+        async function read(){
+            const [r]=await db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[tenant,key]);
+            if(!r)return null;
+            const blob=String(r.value);
+            if(!cipher.isEncrypted(blob))throw Error('denied');
+            const v=JSON.parse(await cipher.decrypt(blob));
+            if(v.tenant!==tenant||v.key!==key)throw Error('denied');
+            return {...v,blob};
+        }
+        return {read,async clear(blob:string){
+            cache.clear();
+            return 1===await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,blob]);
+        },async save(data:object){
+            const blob=await cipher.encrypt(JSON.stringify({key,tenant,data,version:crypto.randomUUID()}));
+            if(!cipher.isEncrypted(blob))throw Error('denied');
+            await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',
+                [tenant,key,blob,new Date().toISOString()]);
+            cache.clear();
+        }};
+    }
+    app.use(root+'/*',async(c,next)=>{
+        c.header('Referrer-Policy','no-referrer');
+        if(c.req.method!=='GET'&&c.req.header('origin')!==new URL(c.req.url).origin)return c.json({detail:'Origin required'},403);
+        await next();
+    });
+    app.get(root+'/status',async c=>{
+        const tenant=c.get('tenant');
+        const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
+        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host});
+    });
+    app.post(root+'/cloudflare',async c=>{
+        const parsed=cf.safeParse(await c.req.json().catch(()=>null));
+        if(!parsed.success)return c.json({detail:'Check zone, host, account and Worker.'},422);
+        try{
+            await edgeReport(send,parsed.data,1);
+            await store(c.get('tenant'),'cloudflare').save(parsed.data);
+            return c.json({connected:true});
+        }catch{return c.json({detail:'Check read permissions for zone and Worker analytics and encrypted storage.'},422)}
+    });
+    const callback=root+'/google/callback';
+    app.post(root+'/google',async c=>{
+        const parsed=google.safeParse(await c.req.json().catch(()=>null));
+        const origin=new URL(c.req.url).origin;
+        if(!parsed.success||!origin.startsWith('https://'))return c.json({detail:'Use HTTPS, a web client and a property or site.'},422);
+        const g=parsed.data,state=crypto.randomUUID(),verifier=crypto.randomUUID()+crypto.randomUUID();
+        const challenge=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+        const scopes=[g.property?'analytics.readonly':'',g.site?'webmasters.readonly':''].filter(Boolean).map(s=>'https://www.googleapis.com/auth/'+s);
+        const actor=c.get('principal')?.user as {id?:string;sub?:string};
+        if(!(actor.id??actor.sub))return c.json({detail:'Admin identity required'},403);
+        try{await store(c.get('tenant'),'pending').save({g,origin,state,verifier,actor:actor.id??actor.sub,expires:Date.now()+600000});}
+        catch{return c.json({detail:'Encrypted server storage required.'},503)}
+        return c.json({url:'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:g.client,response_type:'code',redirect_uri:origin+callback,
+            scope:scopes.join(' '),state,code_challenge:challenge,code_challenge_method:'S256',access_type:'offline',prompt:'consent'})});
+    });
+    app.get(callback,async c=>{
+        const pending=store(c.get('tenant'),'pending'),actor=c.get('principal')?.user as {id?:string;sub?:string};
+        const p=await pending.read(),a=p?.data,code=c.req.query('code');
+        if(!a||!code||a.expires<=Date.now()||a.actor!==(actor.id??actor.sub)||a.origin!==new URL(c.req.url).origin||a.state!==c.req.query('state')||!await pending.clear(p.blob))
+            return c.text('Authorization expired. Start again in Connected Accounts.',403);
+        try{
+            const v=await googleToken(send,a.g,{grant_type:'authorization_code',code,redirect_uri:a.origin+callback,code_verifier:a.verifier});
+            const cfg={...a.g,refresh:privateValue.parse(v.refresh)};
+            if(cfg.property)await googleReport(send,cfg,'analytics',1);
+            if(cfg.site)await googleReport(send,cfg,'search',1);
+            await store(c.get('tenant'),'google').save(cfg);
+            return c.redirect('/frontbase-admin/users');
+        }catch{return c.text('Connection unavailable. Check property permissions and API access.',422)}
+    });
+    app.delete(root+'/:service',async c=>{
+        const name=c.req.param('service')??'';
+        if(!['google','cloudflare'].includes(name))return c.body(null,404);
+        for(const k of name==='google'?['pending','google']:[name]){
+            const s=store(c.get('tenant'),k),v=await s.read();
+            if(v&&!await s.clear(v.blob))return c.json({detail:'Connection changed. Refresh.'},409);
+        }
+        return c.json({disconnected:true});
+    });
+    app.get(root+'/read/:kind',async c=>{
+        const kind=c.req.param('kind')??'',tenant=c.get('tenant'),days=Number(c.req.query('days')??7);
+        if(!['analytics','realtime','search','ads','inspection','cloudflare'].includes(kind)||![1,7,30].includes(days))return c.body(null,400);
+        const s=store(tenant,kind==='cloudflare'?'cloudflare':'google'),grant=await s.read();
+        if(!grant)return c.json({detail:'Connect this report in Settings → Connected Accounts.'},409);
+        const key=JSON.stringify([tenant,grant.version,days,kind,c.req.query('path')]);
+        const hit=cache.get(key);
+        if(hit&&hit.until>Date.now())return c.json(hit.result);
+        try{
+            const data=kind==='cloudflare'?await edgeReport(send,grant.data,days):await googleReport(send,grant.data,kind,days,c.req.query('path'));
+            if((await s.read())?.version!==grant.version)throw Error('denied');
+            const result={...data,at:new Date().toISOString()};
+            if(cache.size>=32)cache.delete(cache.keys().next().value!);
+            cache.set(key,{result,until:Date.now()+(kind==='realtime'?10000:60000)});
+            return c.json(result);
+        }catch(e){
+            return c.json({detail:e instanceof Error&&e.message==='quota'?'Provider quota reached. Retry later.':'Report unavailable. Check permissions, reporting period or connection.'},503);
+        }
+    });
+}

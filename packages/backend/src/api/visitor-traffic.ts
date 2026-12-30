@@ -1,5 +1,8 @@
+import {registerInsightAdmin} from './traffic-operations.js';
+import {analyze} from './traffic-analysis.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { Hono } from 'hono';
+import {buildAnalyticsHead,googleDestination} from '@frontbase/edge-core';
 import { z } from 'zod';
 import type { ConsoleAuthVars } from '../mw/auth.js';
 
@@ -14,7 +17,7 @@ const rule = z.object({
     expires:z.string().datetime().nullable(),
 }).strict();
 const policy = z.object({
-    days:z.number().int().min(1).max(30), visits:z.boolean(), link:z.boolean(),
+    approvedGoogleTag:z.string().max(28).optional(), days:z.number().int().min(1).max(30), visits:z.boolean(), link:z.boolean(),
     rules:z.array(rule).max(12), goals:z.array(z.object({name:label,path}).strict()).max(8),
 }).strict();
 type Policy = z.infer<typeof policy>;
@@ -39,7 +42,7 @@ async function load(db:DbRunner, tenant:string, extra?:Prefetch) {
     const raw=rows.find(r=>r.key===settingsKey)?.value;
     const privacy=JSON.parse(String(rows.find(r=>r.key==='privacy')?.value??'{}'));
     const state:State=raw?JSON.parse(String(raw)):initial;
-    return {state,raw,enabled:privacy.enableVisitorTracking===true,referrer:privacy.advancedVariables?.referrer?.collect!==false,
+    return {state,raw,destination:googleDestination(privacy),enabled:privacy.enableVisitorTracking===true,referrer:privacy.advancedVariables?.referrer?.collect!==false,
         bots:privacy.advancedVariables?.isBot?.collect!==false, expiry:Math.min(365,Math.max(1,Number(privacy.cookieExpiryDays)||1))};
 }
 type Config=Awaited<ReturnType<typeof load>>;
@@ -151,11 +154,15 @@ export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts
             if(status===429)headers.set('Retry-After',String(selected(p.rules,bot,page,start)!.retry));
             return new Response(status===429?'Please retry later':'Forbidden',{status,headers});
         }
-        if(optIn){
+        const analytics=html && result.status===200 && !info.authenticated && !h.has('authorization') &&
+            h.get('sec-gpc')!=='1' && h.get('dnt')!=='1' && bot==='Unclassified' && url.protocol==='https:' && cfg.destination
+            ? buildAnalyticsHead({approvedGoogleTag:p.approvedGoogleTag,...(cfg.destination.startsWith('GTM-')?
+                {gtmContainerId:cfg.destination}:{ga4MeasurementId:cfg.destination})}) : '';
+        if(optIn||analytics){
             const headers=new Headers(result.headers);
             headers.delete('content-length');headers.set('cache-control','private, no-store');
             const content=await result.clone().text();
-            return new Response(content.replace('</body>',()=>consent(Math.min(cfg.expiry,p.days),hit.locale==='ar')+'</body>'),{headers});
+            return new Response(content.replace('</body>',()=>(optIn?consent(Math.min(cfg.expiry,p.days),hit.locale==='ar'):'')+analytics+'</body>'),{headers});
         }
     }catch{console.warn('Traffic reporting unavailable');}
     return result;
@@ -191,13 +198,18 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
                 if(hit.bot!=='Unclassified')crawlers+=n;
                 for(const dim of ['page','channel','device','locale','country','bot','status','latency'] as const)add(dim,String(hit[dim]),n);
                 add('date',date,n);
+                if(hit.bot!=='Unclassified'){
+                    add('crawlerPages',hit.bot+' · '+hit.page,n);
+                    if(hit.latency==='1 s or more')add('slowCrawlers',hit.bot+' · '+hit.page,n);
+                }
+                if(hit.status>=400)add('problemPages',hit.page+' · '+hit.status,n);
                 if(hit.status>=400)add('failures',hit.bot+' · '+hit.status,n);
                 if(hit.latency==='1 s or more')add('slow',hit.page,n);
                 if(hit.channel==='Internal')add('internal',hit.bot,n);
             },
             finish(){
                 const counts=Object.fromEntries(Object.entries(totals).map(([name,map])=>[name,rank(map)]));
-                return {requests,views,crawlers,errors,limited,clientErrors,counts};
+                return {requests,views,crawlers,errors,limited,clientErrors,counts,findings:analyze(counts,requests,errors)};
             }
         };
     }
@@ -209,8 +221,8 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         if(!summary)(hit.bot==='Unclassified'?remaining:bots).include(hit,date,n);
         if(hit.eligible&&hit.bot!=='Unclassified')candidates.push({bot:hit.bot,page:hit.page,count:n});
     }
-    const {counts,errors,crawlers,requests,views,limited,clientErrors}=all.finish();
-    const base={from,through:dayKey(now),requests,views,crawlers,errors,limited,truncated:counters.length>5000};
+    const {counts,errors,crawlers,requests,views,limited,clientErrors,findings}=all.finish();
+    const base={findings,from,through:dayKey(now),requests,views,crawlers,errors,limited,truncated:counters.length>5000};
     if(summary)return {...base,claimedAgents:counts.bot??[],statuses:counts.status??[],renderTimes:counts.latency??[],
         guidance:errors?'Investigate server errors before changing rules.':crawlers?'Compare crawler errors and slow routes before throttling.':'Monitor traffic.',
         scope:'Published layout requests. Agents are self-declared. Times are elapsed, not CPU.'};
@@ -228,7 +240,7 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         for(const goal of funnel)if(goal.path===v.page)goal.reached++;
         if(funnel[i]?.path===v.page){funnel[i]!.completed++;positions.set(v.id,i+1);}
     }
-    return {...base,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
+    return {...base,destination:cfg.destination,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
 }
 
 import {teamGrants} from './team-policy.js';
@@ -241,6 +253,7 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         if(c.req.method!=='GET'&&(c.req.header('sec-fetch-site')==='cross-site'||!c.req.header('content-type')?.startsWith('application/json')))return c.json({detail:'Invalid request'},403);
         return next();
     });
+    registerInsightAdmin(app,db,async tenant=>report(db,tenant,await load(db,tenant),Date.parse(clock()),7,true));
     for(const route of ['report','summary'])app.get(root+'/'+route,async c=>{
         const tenant=c.get('tenant'),cfg=await load(db,tenant);
         const period=Number(c.req.query('days')??7);
@@ -254,6 +267,7 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const {history,...previous}=cfg.state;
         const p=input.data.policy;
         if(input.data.revision!==previous.revision)return c.json({detail:'Settings changed. Refresh before editing.'},409);
+        if(p.approvedGoogleTag && p.approvedGoogleTag!==cfg.destination)return c.json({detail:'Refresh and approve the current saved destination.'},409);
         if(p.link&&!p.visits)return c.json({detail:'Account linking requires consented visits.'},422);
         if(p.visits&&!cfg.enabled&&!previous.policy.visits)return c.json({detail:'Enable cookie tracking in Privacy first.'},422);
         const user=c.get('principal')!.user as {id?:string;sub?:string};
