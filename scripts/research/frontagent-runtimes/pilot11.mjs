@@ -99,6 +99,7 @@ export async function runPilot(w,turn){
         threadsRequested:6,questions:sha(JSON.stringify(bank)),runner:sha(readFileSync(new URL(import.meta.url))),rows:[]};
     const save=()=>writeFileSync(join(dir,[split,engine,name].join('-')+'.json'),JSON.stringify(result,null,2)+'\n');
     for(const c of bank){
+        if(c.family==='social')console.log('Block',c.i,'of 8',engine,name);
         const free=Math.floor(freemem()/1048576);
         assert(free>=2380,'low RAM before trial');
         let accesses=0;
@@ -109,7 +110,7 @@ export async function runPilot(w,turn){
             assert(!audit.invalid&&!audit.wrong,'wrong-source request');
             accesses+=audit.correct??0;
             if(r.report.passes&&engine==='browser'){
-                assert.equal(r.threads,6);assert.match(r.context,/\/4096$/);
+                assert.equal(r.threads,w.threadsExpected);assert.match(r.context,/\/4096$/);
             }
             return r;
         }

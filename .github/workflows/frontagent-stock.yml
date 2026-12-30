@@ -38,6 +38,7 @@ jobs:
       - run: pnpm -r build
       - run: pnpm -r check
       - name: Prepare isolated CPU engines
+        id: assets
         run: |
           mkdir -p "$FB11_DIR" "$FB_AUDIT_MEDIA"
           pnpm --filter @frontbase/example-cf-full exec playwright install --with-deps chromium
@@ -45,15 +46,24 @@ jobs:
           node scripts/research/frontagent-runtimes/media11.mjs --fetch
           nproc
           free -m
+      - name: Frozen encoder, permissions and views
+        run: |
+          node scripts/research/frontagent-runtimes/decision11.mjs "$FB_AUDIT_MEDIA" | tee "$FB11_DIR/heads.json"
+          node scripts/research/frontagent-runtimes/module4.mjs
+          node scripts/research/frontagent-runtimes/view-bindings.mjs
+          node scripts/research/frontagent-runtimes/owner-10g.mjs
       - name: Serial stock CPU trials
+        if: "!cancelled() && steps.assets.outcome == 'success'"
         run: |
           set -eu
+          failures=0
           for id in qwen mini nano vision; do
             export FB11_MODEL="$id"
             export Q_STOCK="$(node --input-type=module -e "import{stockProfile}from './packages/agent/dist/model-registry.js';console.log(process.env.FB_AUDIT_MEDIA+'/'+stockProfile(process.env.FB11_MODEL).decoder.name)")"
-            FB11_ENGINE=browser node scripts/test-frontagent-profiles.mjs "$FB_AUDIT_MEDIA" --catalog --system1 --runtimes "$id"
-            FB11_ENGINE=docker node scripts/research/frontagent-runtimes/hosted.mjs docker
+            FB11_ENGINE=docker node scripts/research/frontagent-runtimes/hosted.mjs docker || failures=1
+            FB11_ENGINE=browser FB11_NATIVE_CORES=1 node scripts/test-frontagent-profiles.mjs "$FB_AUDIT_MEDIA" --catalog --system1 --runtimes "$id" || failures=1
           done
+          exit $failures
       - name: Keep synthetic measurements only
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

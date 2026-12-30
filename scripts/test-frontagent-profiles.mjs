@@ -345,7 +345,7 @@ try {
             if (runtimes && process.env.FB11_DIR) {
                 const cores=await page.evaluate(()=>navigator.hardwareConcurrency);
                 console.log('CPU cores reported by browser',cores,'requested workers 6');
-                if(cores<6){
+                if(cores<6 && process.env.FB11_NATIVE_CORES!=='1'){
                     // Match the six llama-server threads on a smaller shared CPU.
                     // This configures worker count only. Never claim six physical CPUs.
                     const devtools=await page.context().newCDPSession(page);

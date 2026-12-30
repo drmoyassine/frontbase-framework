@@ -6,6 +6,8 @@ export async function exercise(page,model){
     const app=await application();
     try {
         const w=await freeze(app,process.env.FRONTAGENT_QUAL?(await import('./independent-cases.mjs')).labels:undefined);
+        const threadsExpected=process.env.FB11_NATIVE_CORES==='1'?
+            await page.evaluate(()=>Math.min(6,navigator.hardwareConcurrency)):6;
         let observe;
         let expected=null,reads=0,bad=false,lastStatus,revoke=false,checked;
         await page.route('**'+root+'profile/verify',async route=>{
@@ -61,6 +63,7 @@ export async function exercise(page,model){
                     await window.device.generateOnDevice(instrumented,[{role:'user',content:q}],4096,false,controller.signal,
                         status=>{
                             if(status==='F61 template and IDs agree')window.f61Template=true;
+                            if(typeof status==='string'&&status.startsWith('Reading prompt on CPU'))window.lastTrialStatus=status.slice(0,55);
                             const match=/Reading prompt on CPU · (\d+) thread/.exec(status);
                             if(match)threads=Number(match[1]);
                             if(/^Prefix \d+,\d+$/.test(status))prefix=status.slice(7).split(',').map(Number);
@@ -110,7 +113,7 @@ export async function exercise(page,model){
             }
             return row;
         };
-        await qualify(w,turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
+        await qualify({...w,threadsExpected},turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
         if(model.id==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE){
             assert(await page.evaluate(()=>window.f61Template===true));
             console.log('PASS Qwen template metadata and four tokenized Docker strings');
@@ -160,7 +163,7 @@ export async function exercise(page,model){
         const res=await page.evaluate(settingsOverride=>window.probe({settingsOverride,
             q:'Which direction is opposite south?'}),current);
         assert.equal(res.report.mode,'smart');
-        assert(res.updates>0&&res.threads===6&&!bad);
+        assert(res.updates>0&&res.threads===threadsExpected&&!bad);
         console.log('PASS aborted a Direct stream, restored Smart and regenerated',res.updates);
     }finally {
         await page.evaluate(()=>window.release?.()).catch(()=>{});
