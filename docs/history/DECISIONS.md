@@ -1,3 +1,5 @@
+[TM-4 invitation recovery](../plans/team-onboarding.md). Honor the host's explicit email opt-in as the initial invitation method. Require owner confirmation on replacement and preserve the original role, tenant and recipient. Use independently verified outbound sending infrastructure. Inbound routing is a separate decision.
+
 2026-12-30 · [Transactional mail and public serving](../plans/serving-and-mail.md). Configure the self-hosted invitation origin independently from passkey and recovery origins. Only a trusted host can select delivery and credentials. Require explicit owner action and provider opt-in for email invitations. Limit public timing to anonymous aggregate phases. Reuse settings only within one request.
 
 2026-12-29 · [Team access](../plans/team-onboarding.md) uses private activation links or separately shared codes for local installations. Owners manage membership. Enforce grants at request time, retain the existing Cloud contract and keep published app accounts separate.
