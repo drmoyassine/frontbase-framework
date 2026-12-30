@@ -1,0 +1,12 @@
+# Managed Cloud only. Upload an inactive version before assigning traffic.
+# DNS, route ownership and the existing service binding are verified separately.
+name = "frontbase-community-sites"
+main = "worker.mjs"
+compatibility_date = "2026-09-07"
+workers_dev = false
+preview_urls = false
+
+[[services]]
+binding = "PUBLISHED"
+service = "frontbase-cloud-staging"
+environment = "production"

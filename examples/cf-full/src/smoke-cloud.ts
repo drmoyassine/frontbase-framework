@@ -276,10 +276,52 @@ await check('foreign host (canonical origin) still serves the operator site', as
 });
 
 console.log('── signup → live (WA3) ──');
-// MARK(wa3): POST app-host /api/auth/signup → 201 with a new slug; the new
-// host immediately renders its seeded homepage (the 15s negative-cache never
-// pins the pre-signup 404); the signup surface is APP-HOST-ONLY (404 on a
-// tenant host — the confinement check above moves here once cloudMode onboards).
+// Reproduce the hosted journey with an in-memory database. The public gateway
+// accepts only renderer responses carrying the explicit publication marker.
+const signupOwner = async (slug: string) => {
+    const host = slug + '.' + ZONE;
+    if ((await req(host, '/')).status !== 404) throw Error('occupied test address');
+    const response = await req('app.' + ZONE, '/api/auth/signup', {
+        method: 'POST', headers: {'content-type':'application/json'},
+        body: JSON.stringify({slug, email: slug+'@example.test', workspace_name: slug, password: 'test-only-owner-123'}),
+    });
+    const cookie = response.headers.get('set-cookie')?.split(';')[0];
+    if (!response.ok || !cookie) throw Error('registration failed ' + response.status);
+    const api = (path: string, method = 'GET', body?: unknown) => req('app.' + ZONE, '/api/pages/' + path, {
+        method, headers:{cookie,'content-type':'application/json'}, body:JSON.stringify(body),
+    });
+    const {data} = await (await api('')).json() as {data: {id:string; isHomepage:boolean}[]};
+    if (data.length !== 1 || !data[0].isHomepage) throw Error('unexpected initial pages');
+    const path = data[0].id + '/';
+    const save = (content:string) => api(path+'layout/', 'PUT', {
+        layoutData:{root:{},content:[{id:'h',type:'Heading',props:{content,level:'h1'}}]},
+    });
+    return {host, path, api, save};
+};
+const serves = async (host:string, expected:string, excluded:string) => {
+    const r = await req(host,'/');
+    const html = await r.text();
+    return r.status === 200 && r.headers.get('x-frontbase-published-page') === 'public'
+        && html.includes(expected) && !html.includes(excluded);
+};
+await check('two new owners, separate drafts, publications and withdrawals', async () => {
+    const a = await signupOwner('lark');
+    const b = await signupOwner('moss');
+    for (const [owner, other] of [[a,b],[b,a]]) {
+        if (!await serves(owner.host,'Welcome to your new site','draft-only')) return false;
+        for (const [suffix, method] of [['','GET'],['layout/','PUT'],['publish/local/','POST'],['unpublish/local/','POST']]) {
+            const r = await owner.api(other.path+suffix,method,method==='PUT'?{layoutData:{root:{},content:[]}}:undefined);
+            if (![403,404].includes(r.status)) return false;
+        }
+        if (!(await owner.save('release-'+owner.host)).ok ||
+            !(await owner.api(owner.path+'publish/local/','POST')).ok ||
+            !(await owner.save('draft-only')).ok ||
+            !await serves(owner.host,'release-'+owner.host,'draft-only')) return false;
+    }
+    if (!(await a.api(a.path+'unpublish/local/', 'POST')).ok) return false;
+    if ((await req(a.host,'/')).headers.has('x-frontbase-published-page')) return false;
+    return serves(b.host,'release-'+b.host,'release-'+a.host);
+});
 
 console.log(failures === 0 ? `\n✅ cloud smoke passed (${checks} checks)` : `\n❌ cloud smoke FAILED: ${failures}/${checks} checks`);
 process.exit(failures === 0 ? 0 : 1);
