@@ -2,12 +2,12 @@
 
 **Status**: Implemented 2026-08-29; paid Supabase Cloud launch not yet verified · **Scope**: free tier only · **Deploy**: `pnpm run deploy:cf-full -- --mode cloud --base-domain <zone>`
 
-The framework's single worker also runs the managed cloud: public self-serve signup,
-site building in the console, publishing, and each site live at `<slug>.frontbase.dev`.
-It is one shared worker — signup provisions database rows only (tenant + owner
-+ `free` plan + homepage), and the serving worker resolves the tenant from the **Host
-header prefix alone**. No second process: the same single-worker architecture that
-serves self-host serves the cloud.
+In the managed preview, [registration](https://frontbase.app/signup) opens the trusted console at `app.frontbase.dev`.
+Each new public address uses `<slug>.frontbase.app`. The [gateway](../examples/community-sites/README.md)
+passes a validated tenant host to the application over a service binding. The renderer
+checks the active workspace and published revision. Signup provisions an identity,
+a free workspace and a starter page. The sections below describe the underlying
+single-zone renderer. The visitor gateway has a narrower [tested scope](evidence/cloud-app-publishing.md).
 
 > Paid launch requirements now follow [A-26](history/DECISIONS.md#decision-a-26-paid-cloud-launch-from-the-framework-with-supabase) and [CLOUD-LAUNCH.md](CLOUD-LAUNCH.md). This page describes the existing free-tier baseline.
 

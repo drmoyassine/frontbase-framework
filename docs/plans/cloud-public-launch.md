@@ -4,7 +4,7 @@
 
 [Public docs](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/README.md) · [Public roadmap](https://github.com/drmoyassine/frontbase-framework/blob/main/ROADMAP.md)
 
-**Decision today — hold public Cloud acquisition.** The self-hosted Developer Preview is available. The Cloud dashboard opens, but the sampled public homepages failed. Start with the publishing path. Run marketing and release preparation in parallel. Keep paid promotions off until users can publish independently and recover their accounts.
+**Decision today — hold public Cloud acquisition.** The self-hosted Developer Preview is available. The [two-owner publishing check](../evidence/cloud-app-publishing.md) passed on the live gateway. The five legacy examples are QA fixtures with no saved public snapshot and are deliberately offline. Run marketing and release preparation in parallel. Keep paid promotions off until users can publish independently and recover their accounts.
 
 ## One product promise
 
@@ -30,10 +30,10 @@ The suffix choice is confirmed. Route the signup entry to the working console si
 ### P0 · Restore publishing first — framework and Cloud operations
 
 - [ ] Pin the console, public Worker, storage schema and current routes. Reproduce on an isolated target with the production service-binding topology. Record the rollback pairing and rehearse restoration before promotion. Keep unrelated consumers, especially Study in USA, pinned.
-- [ ] Trace a synthetic request from the public Worker to the renderer. Confirm how the Cloud app resolves the `.app` hostname, active tenant, page and snapshot. The deployed app has a `.dev` base domain. Keep the public service restricted to public content. Reject unknown, reserved, suspended and malformed addresses without trying a default site.
-- [ ] Reconcile legacy homepage flags with the missing publication snapshots. Recover only a verified published revision or obtain an owner-reviewed republish. Keep uncertain content unavailable. Never adopt the current draft as the published version merely because a legacy flag is set.
-- [ ] Use one server-side name policy across registration, availability, publication and routing. Cover the minimum, maximum, invalid separators, case normalization, reserved names and simultaneous attempts at the same name. Agree the limit before advertising it. Use `demo.frontbase.app` as a four-letter illustration only. Today three letters also pass availability. Apply a four-character minimum to new claims only if adopted as a product rule.
-- [ ] Prove two independent disposable accounts can claim different names, edit, publish and open their own correct pages from a clean browser. For each, verify a private draft stays private, a republish updates the result, and unpublish removes it. Check assets and bilingual routes where offered.
+- [x] Trace a synthetic request from the public Worker to the renderer. Confirm how the Cloud app resolves the `.app` hostname, active tenant, page and snapshot. The deployed app has a `.dev` base domain. Keep the public service restricted to public content. Reject unknown, reserved, suspended and malformed addresses without trying a default site.
+- [x] Reconcile legacy homepage flags with the missing publication snapshots. Recover only a verified published revision or obtain an owner-reviewed republish. Keep uncertain content unavailable. Never adopt the current draft as the published version merely because a legacy flag is set.
+- [ ] Use one server-side name policy across registration, availability, publication and routing. Cover the minimum, maximum, invalid separators, case normalization, reserved names and simultaneous attempts at the same name. Agree the limit before advertising it. Use `acme.frontbase.app` as a four-letter illustration only. Today three letters also pass availability. Apply a four-character minimum to new claims only if adopted as a product rule.
+- [x] Prove two independent disposable accounts can claim different names, edit, publish and open their own correct pages from a clean browser. For each, verify a private draft stays private, a republish updates the result, and unpublish removes it. Check assets and bilingual routes where offered.
 - [ ] Confirm no cross-tenant records, sessions, tools, admin UI or writes on visitor hosts. Check clean 404s for unknown names and no 5xx responses. If forms or visitor sign-in are advertised, qualify them separately through the public route. The current forwarding policy limits methods and strips query data.
 - [ ] Retest every existing published URL against its approved content or a recorded owner disposition. Add a known-good and an unknown-name canary. Monitor the full publish journey in addition to API health.
 
@@ -65,7 +65,7 @@ The suffix choice is confirmed. Route the signup entry to the working console si
 
 ### Release decision
 
-**First executable task** — reproduce the public Worker failure with a known published snapshot and a missing name in isolation. Compare the same request at the public hostname and at the bound renderer. Record which layer first fails. In parallel prepare the apex signup entry and a marketing-site preview.
+**Next check** — repeat the two-owner journey through the visual Builder, including a private draft, republish and withdrawal. Rehearse rollback on an isolated gateway and establish continuous monitoring. Prepare a marketing-site preview and verify account recovery before invitations.
 
 **Evidence to retain for each gate** — date, owner, pinned deployment, expected result, observed result, private evidence link, rollback plan and disposition. Review at the end of each stage. Keep tenant names and credentials out of public reports.
 
