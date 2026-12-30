@@ -1,6 +1,6 @@
 # Install Booking for X
 
-On a clean Frontbase installation, sign in as an administrator and choose **Install Template** in Dashboard or Pages. Select **Booking for X**, review the six entries, confirm, and choose **Install**.
+On a clean Frontbase installation, sign in as an administrator. Open **Pages** and choose **Install template** from its menu. On versions with a template catalog, you can also start in **Marketplace**. Select **Booking for X**, review the six entries and confirm installation.
 
 Booking for X is the public name of the template used for Studygram's education sites. It installs Homepage, Explore and Blog pages, plus reusable Institution detail, Program detail and Blog article layouts. All six are ordinary visually editable builder documents. Shared navigation remains editable in Menus.
 

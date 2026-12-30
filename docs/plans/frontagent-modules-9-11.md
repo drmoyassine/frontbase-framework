@@ -1,8 +1,40 @@
-# FrontAgent implementation plan · Modules 9–11
+# FrontAgent implementation plan · Modules 0–11
 
-Approved direction · 27 December 2026 · 9A–9C and Loop setup merged · 9D–9I merged in #97 · 10A–10J partial qualification · 9I synthetic qualification within the limits below · Baseline [0.8.0, e0fd4e2c](https://github.com/drmoyassine/frontbase-framework/commit/e0fd4e2c2201bb076a5a2b7f0849e3933534e0b2)
+**Reviewed 30 December 2026.** [Main at 4697aabd](https://github.com/drmoyassine/frontbase-framework/commit/4697aabd737db2a3bb2cbc000ac0216e28f6ff86) includes Modules 9 and 10. [PR verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/52716067310) passed 14/14 jobs. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52718445195) verified the identical merge tree. All eleven npm latest tags still resolve to [0.8.0](../evidence/npm-0.8.0-published.json), checked 30 December. No release of 9–10 or upgrade of pinned consumers is recorded here.
+
+[Status by module](#program-status) · [Remaining work](#remaining-work-in-order) · [Module 11 work order](frontagent-training.md#proposed-sprints)
 
 **Design goal.** Keep the same published agent when changing models or hardware. Let it work independently with available resources, then coordinate with other agents only when permitted. A browser user should be able to install an agent once, work offline, and decide whether a task may ever leave the device.
+
+## Program status
+
+| Scope | What works | Boundary to preserve |
+| --- | --- | --- |
+| [0A–0E · Harness and Studio](../evidence/frontagent-9a.md) | Shared profiles, revisions, prompts, loops, inference controls and safeguards. Studio now has seven tabs for workspace and visitor agents. | A shared editor does not give visitors administrator privileges. Hosted threads and cache settings belong to the host. |
+| [1 · Semantic discovery](../evidence/frontagent-9c.md) | Browser MiniLM ranks eligible context. Module 9 adds host embeddings and reviewed guidance in supported Smart turns. | Hosts must supply assignments and adapters. A remote generation endpoint receives selected evidence only. |
+| [2 · Context, memory and learning](frontbase-memory.md) | Smart and Custom budgets, working state, linked records, verified outcomes and reviewed lessons. [Offline tests](../evidence/frontagent-offline-2k5.md) include two independent browsers and PostgreSQL. | Learning here updates evidence and approved guidance. Model weights stay fixed. Sharing requires active grants. |
+| [3 · Routing and reasoning](../evidence/frontagent-foundation-f7.md) | Routing, clarification, bounded reasoning where supported, validation and fallback. F1–F7 closed the foundation handoff. | Score policy decisions separately from generated answers. Stock Qwen is the Docker reference. Horizon Bounded remains experimental. |
+| [4 · Generative views](../evidence/frontagent-module4.md) | Approved views and bindings with validated components and safe fallback. | General-purpose UI generation and unrestricted data access remain outside scope. |
+| [5 · Visual loop](../evidence/frontagent-module5.md) | Supported graph branches, execution and diagnostics. | Only validated operations can run. |
+| [6 · Browser capabilities](../evidence/frontagent-module6.md) | Scoped tools, target checks and verified effects on supported surfaces. | Browser support varies. No unrestricted browser control. |
+| [7 · Hybrid execution](../evidence/frontagent-module7.md) | Reviewed transfers, cancellation and background receipts. Module 9 adds one guarded continuation before dispatch. | Observe interrupted interactive runs and start again with approval. Never automatically repeat an uncertain send. |
+| [8 · Multi-agent review](../evidence/framework-frontagent-reconciliation.md) | One or two pinned reviewers, expiring approvals, scheduling and field checks. [Fresh reviewer bank](../evidence/benchmarks/frontagent-f61/m8-w1-v4-prodq-20261225-score.json) scored 104/105 with one withholding and zero competing deliveries. | Bounded work on approved text. No recursive delegation or autonomous writes. |
+| [9A–9I · Context and permissions](../evidence/frontagent-9e-9i.md) | Merged in [#96](https://github.com/drmoyassine/frontbase-framework/pull/96) and [#97](https://github.com/drmoyassine/frontbase-framework/pull/97). Browser Smart passed 90/90 fresh checks. Authenticated Docker passed 40/40 exact actions. Workers AI passed 12/12 actions on a smaller sample. | Separate test populations. Mixed reads cover guidance plus a permitted page list or count. Strict callers split requests. |
+| [10A–10J · Models and compute](../evidence/frontagent-10.md) | Merged in [#98](https://github.com/drmoyassine/frontbase-framework/pull/98). Shared registry, CPU profile selection, placement, optional compute adapters, inventory and reversible pins. | Partial qualification. The dashboard lists resources. Live hardware, host integration and acceleration remain conditional. |
+| [11A–11E · Model development](frontagent-training.md) | [Stock research pass](../evidence/frontagent-11.md) on the existing models. Paired application runs, MiniLM predictors, Mini prompting, screen controls and regression replay. | Retain stock. No model promotion. A six-core independent evaluation, actual acceleration and any generator training remain separate. |
+
+Modules 0–8 closed within the [0.8.0 scope](../history/plans/framework-frontagent-final-consolidation.md). The table includes subsequent changes on main. [Earlier implementation notes](frontbase-agent-consolidation.md) retain their original dates. The [Networks research branch](https://github.com/drmoyassine/frontbase-framework/tree/codex/frontbase-networks) is a separate investigation into nearby and distributed agents.
+
+## Remaining work in order
+
+**Release boundary.** Finish integration of the existing 11A–11E evidence, the scoped parser correction and [public documentation](../README.md). Keep the four stock profiles, existing MiniLM classifier and current CPU defaults. No new capabilities or models enter this preview. The [public roadmap](../../ROADMAP.md) separates source, distribution and future work.
+
+1. **Integrate.** Review the exact patch and full PR checks. Keep the [eight-path replay](../evidence/frontagent-11.md) and original failures visible. Confirm behavior for both allowed and denied reads, isolation, cancellation and offline recovery. Investigate all source errors. Block regressions in access, incorrect deliveries, duplicate effects or recovery.
+2. **Qualify a release candidate separately.** At one revision check the eleven archives, clean installs, full starter, supported deployment paths, compatibility, migrations and rollback. Apply the [release gates](../history/PUBLIC-RELEASE-STRATEGY.md#release-gates). Publish only after separate release approval. Keep installed sites pinned.
+3. **After publication**, start [11F–11J](frontagent-training.md#post-release-work). The six-core independent CPU study, conversation and field accuracy work, and matched Horizon comparison have no bearing on publishing the unchanged stock models within their verified scope. Decide on Horizon at 11J. No automatic promotion.
+4. **When suitable hardware and a target are available**, finish the [10D trials](../evidence/frontagent-10.md#reproduce) and apply the [acceleration policy](../../packages/agent/src/acceleration.ts). Require measured GPU layers, performance, fallback, grants, cost limits, attestation, cancellation and rollback before enabling a new path. Keep unqualified paths unavailable. Use existing free resources only.
+
+**Separate follow-ups.** Keep signed-in production checks with each deployment owner, including Study in USA in the migration stream. Physical mobile storage eviction, native Windows touch, native hosted D1 capacity and hosted Vercel/Deno qualification remain separate from model research. The earlier Worker versions 220/221 and Cloudflare compatibility flag remain administrative decisions. No DNS, billing, credentials or production changes follow from this plan.
 
 ## Where this fits
 
@@ -11,7 +43,7 @@ Approved direction · 27 December 2026 · 9A–9C and Loop setup merged · 9D–
 | [Modules 0–8](../evidence/framework-frontagent-reconciliation.md) | What can the agent do today? | Reuse profiles, shared loop, memory, learning, tools, UI, graphs, browser actions, handoff and scheduling. Preserve the accepted 0.8.0 boundaries. |
 | 9 · Unified agent intelligence | What may the agent know, do and delegate? | One policy and context preparation path with tested adapters and safe recovery. |
 | 10 · Model and compute portability | Where can this agent run effectively? | Versioned model catalog, qualified execution combinations and policy-controlled placement. |
-| 11 · Model development | What errors remain after the harness and runtime are controlled? | Deferred research against frozen stock baselines. No training authorized by this plan. |
+| 11 · Model development | What errors remain after the harness and runtime are controlled? | Stock evaluation complete. Follow-up experiments are planned after release. No training authorized by this plan. |
 
 Keep agent identity and revision, intelligence profile, generation model, decision model, inference engine and compute resource independently configurable. A change of hardware keeps the agent. Delegating to another agent changes the acting identity and requires a fresh authorization decision. Neither operation implicitly grants data access.
 
@@ -122,22 +154,22 @@ Example local-first preference when explicitly allowed: qualified WebGPU → WAS
 
 ### Module 10 checkpoint
 
-[Implementation, reproduction and measurement matrix](../evidence/frontagent-10.md) · separate development branch. The four CPU Docker profiles now share the pinned registry with browser media. Authenticated synthetic VPS runs at 4K and six threads returned 31/32 exact actions and zero competing-source selections. Mini added an unrequested continuation on 2/16 expanded cases. Keep it under review. Stock Qwen remains the Docker reference.
+[Implementation, reproduction and measurement matrix](../evidence/frontagent-10.md) · merged in [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98). The four CPU Docker profiles now share the pinned registry with browser media. Authenticated synthetic VPS runs at 4K and six threads returned 31/32 exact actions and zero competing-source selections. Mini added an unrequested continuation on 2/16 expanded cases. Keep it under review. Stock Qwen remains the Docker reference.
 
-- 10A–10C have stock manifests, Docker selection, offline refusal and host-attested custom endpoint contracts. Qualify the matching Vision projector, separate image quality, restart and full browser matrix before claiming parity.
+- 10A–10C have stock manifests, Docker selection, offline refusal and host-attested custom endpoint contracts. The [image test](../evidence/frontagent-11.md) ran the matched Vision projector on selected controls in the browser and through an isolated Docker engine. Full-screen grounding, a production Docker image endpoint and parity across devices remain open.
 - 10D–10F include a real Intel WebGPU transfer, a gated browser runner, opt-in local acceleration and single-device Docker configuration. Hardware inference measurements remain open. CPU stays the default.
 - 10G–10I include host APIs, scoped endpoint and compute controls and an account-scoped dashboard inventory. Validate real owner connections, serverless and dedicated lifecycles on approved free hardware before enabling them for a deployment. Provider callbacks and placement policies remain opt-in.
 - 10J records current evidence, tests portable pins and checks rollback against current permissions. Maximum reliable context, sustained throughput and peak working sets still require measurement.
 
-## Module 11 · Deferred model development
+## Module 11 · Stock research checkpoint
 
-Extend the [training plan](frontagent-training.md). Build evaluation sets before training data. Use independent domains and deduplicate historical questions and paraphrases. Keep research opt-in and separate from stock profile delivery.
+Read the [11A–11E measurements and decision](../evidence/frontagent-11.md) before extending the [evaluation design](frontagent-training.md#11a-evaluation-design). The research branch retains stock profiles. It includes a shared parser correction for exact page reads and simple casing. The original evaluation bank is now regression material. New independent work must separate cases, subjects and wording from both previous sets.
 
-| Proposed sprint | Research question and evidence |
+| Sprint | Research question and evidence |
 | --- | --- |
-| 11A | Attribute remaining errors to retrieval, template, context, tool policy, generation or scoring. Freeze unseen English cases and stock baselines first. |
+| 11A | Freeze matched English tasks and establish the stock baseline. Trace every miss through authorization, retrieval, prompt, generation and scoring. Recommend a fix or a specific training experiment per failure family. |
 | 11B | Compare MiniLM classification heads for intent, Boolean decisions, complexity and ambiguity. Evaluate token-level NER separately from sentence embeddings. Measure calibration, latency and memory. |
-| 11C | Evaluate profile-specific tuning for exact tools, arguments, clarification, unsupported requests, permissions, retrieval and learning outcomes. Keep small-model reasoning and Qwen bounded reasoning results separate. |
+| 11C | Evaluate small, reversible generator adapters only for demonstrated gaps in exact tools, arguments, clarification, unsupported additions, evidence use and safe refusal. Keep the Qwen bounded reasoning comparison separate. |
 | 11D | Evaluate OpenUI, WebMCP, DevTools, visual grounding and multimodal extraction on unfamiliar layouts, distractors and missing targets. |
 | 11E | Compare quantization, CPU/GPU portability and training gains against stock models under equal budgets. Require licensing, lineage, independent holdouts, regression reports and a reversible version pin before proposing promotion. |
 
@@ -151,4 +183,4 @@ No training, private-data collection, additional model downloads, paid experimen
 - For each sprint record commit, configuration, reproducible commands, artifact hashes, tests, measurements, limitations and rollback. Run repository checks, builds and relevant security and mutation gates for implementation. Checkpoint separately. Keep implementation, independent qualification, publication and live deployment distinct.
 - Use the 9I qualification and matched per-device tests before attributing quality differences to hardware. Module 11 depends on stable evaluation paths, not a promise to support every GPU. Keep Study in USA authenticated QA with the WP migration stream and link its evidence when available. Existing production holds remain separate.
 
-**Next executable task.** After the [integration gates](../evidence/frontagent-10.md#integration-checks), continue with the unqualified hardware paths. Complete the 10D paired browser trials when RAM permits. Verify image startup and inputs from an existing projector and run GPU checks only on available free hardware. Keep stock Qwen3.5-0.8B Q4_K_M as the Docker reference. Horizon Bounded remains an experimental reasoning baseline pending a matched comparison on reasoning tasks. The discovery tests do not establish a reasoning advantage.
+**Next executable task.** Verify integration, then qualify the release candidate against the [release boundary](#remaining-work-in-order). Reserve independent new cases and model experiments for [post-release work](frontagent-training.md#post-release-work).

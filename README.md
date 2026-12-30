@@ -6,6 +6,8 @@ Frontbase is an open-source visual app builder and edge framework. Design pages 
 
 [![Apache-2.0 license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![npm preview](https://img.shields.io/npm/v/%40frontbase-framework%2Ffrontbase)](https://www.npmjs.com/package/@frontbase-framework/frontbase)
 
+[Documentation](docs/README.md) · [First app](docs/guides/getting-started.md) · [FrontAgent](docs/guides/frontagent.md) · [Public roadmap](ROADMAP.md)
+
 ## Try the Developer Preview
 
 ```sh
@@ -15,7 +17,7 @@ npm install
 npx frontbase deploy --target docker
 ```
 
-The 0.4.0 starter includes PostgreSQL, Redis/BullMQ, Garage and FrontAgent. Follow the generated README to retrieve your private first-admin link. Use `--interactive` on your first Docker deploy to choose services. The [same CLI](packages/frontbase/README.md) supports `--target cloudflare` and `--target vercel`.
+The full starter includes PostgreSQL, Redis/BullMQ, Garage and FrontAgent. Follow the generated README to retrieve your private first-admin link. Use `--interactive` on your first Docker deploy to choose services. The [same CLI](packages/frontbase/README.md) supports `--target cloudflare` and `--target vercel`.
 
 - [npm package and import guide](packages/frontbase/README.md)
 - [Docker self-hosting guide](docs/guides/self-host-docker.md)
@@ -32,7 +34,7 @@ Most stacks split building from serving: a builder app here, an API server there
 - **One shared engine** — server rendering and the builder canvas share the renderer and component contracts, with client hydration for interactions. Navigation uses the server first. The [offline preview in source](docs/guides/offline.md) saves eligible public pages on visit and syncs personal FrontAgent data and existing builder drafts by default. Reopening private drafts offline requires a passphrase. Shared rendering is checked by the [golden corpus](golden-corpus/README.md).
 - **Security is the architecture, not a plugin** — every console route is default-deny authenticated, API keys are stored hashed with a one-time encrypted reveal, password capabilities are expiring and single-use, cloud tenants are host-scoped (a session from tenant A is anonymous on tenant B), and cloud auth endpoints are rate limited. The isolation and failure paths are pinned by a mutation harness that proves every gate goes red when broken.
 
-Administrators can [install Booking for X](docs/guides/installing-booking-for-x.md) from Dashboard or Pages on a clean installation. It creates six visually editable drafts and shared menus; configure existing datasources before reviewed publication. Cloud/browser acceptance remains tracked separately in the [installer delivery record](docs/plans/booking-for-x-installer-20261101.md).
+Administrators can [install Booking for X](docs/guides/installing-booking-for-x.md) on a clean site. Open **Pages** and use **Install template**, or choose the template in **Marketplace** when available. Review the six drafts, shared menus and data connections before publishing.
 
 [Updating deployed installations](docs/guides/updating-deployed-frontbase.md) explains Git-copy synchronization, provider rebuilds and Docker/EasyPanel updates while preserving state and secrets.
 

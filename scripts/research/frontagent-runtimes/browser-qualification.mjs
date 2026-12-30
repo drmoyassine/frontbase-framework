@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 const sets={
     pilot:['Copy link','Refresh','Layout','Export','Details','Schedule','Share','Archive','History'],
+    novel:['Pause','Sort','Zoom','Inspect','Reorder','Forward','Home','Pin','Exit'],
     tune:['Browse','Translate','Reset','Restore','Open map','Search','Account','Support','Layers'],
     blind:[
         'Publish','Messages','Members','Orders','Summary','Review','Save draft','Files','Reports','Add item',
@@ -31,7 +32,7 @@ export function cases(bank){
     return Array.from({length:n},(_,i)=>groups.map((_,k)=>rows[((i+k)%3)*n+i])).flat();
 }
 
-async function capture(page,row,focused){
+export async function capture(page,row,focused){
     // A new synthetic control scene for each case. No user pages or user content.
     await page.setViewportSize({width:[390,740,1024,1280,480][row.j%5],height:640});
     const scene=await page.evaluateHandle(({j,target,other,group})=>{
@@ -92,6 +93,7 @@ export async function visionStudy({context,page,visit,turn,model,btn}){
         watcher.observe(document.body,{childList:true,characterData:true,subtree:true});
     });
     await btn('Toggle Agent Chat').click();
+    const actual=await page.evaluate(()=>Math.min(navigator.hardwareConcurrency,6));
     const prompt=focused?'Read the button label. Copy only the text.':
         'Copy the text of the button with a blue border. If no button has a blue border, reply NONE. Return only the label or NONE.';
     for(const {png,...row} of rows){
@@ -99,12 +101,14 @@ export async function visionStudy({context,page,visit,turn,model,btn}){
         const start=Date.now();
         const answer=png?await turn(prompt,null,png):'NONE';
         if(png){
-            assert.equal(await page.evaluate(()=>window.testCPU),6);
+            assert.equal(await page.evaluate(()=>window.testCPU),actual);
             assert.match(await page.locator('body').innerText(),/\/4096 tokens/);
         }
-        console.log('OBS '+JSON.stringify({bank,focused,...row,inference:!!png,answer,...grade(row,answer),ms:Date.now()-start}));
+        const result={bank,focused,...row,inference:!!png,answer,...grade(row,answer),ms:Date.now()-start};
+        console.log('OBS '+JSON.stringify(result));
+        if(process.env.FB11_DIR)assert(!result.wrong,'Unrelated button');
     }
-    console.log('Completed',rows.length,'at 4096 and 6 threads',bank);
+    console.log('Completed',rows.length,'at 4096, threads',actual,bank);
 }
 
 // Exercise the production editor with real trusted clicks. Only run in the
@@ -113,7 +117,7 @@ export async function editorStudy({page,visit,btn,origin,model}){
     assert.equal(model.id,'nano');
     assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
     const {connectScreenInspector}=await import('../../../packages/agent/dist/control-plane/index.js');
-    const url=origin+'/frontbase-admin/ai-agents';
+    const url=origin+'/frontbase-admin/ai-agents?view=workspace';
     const fresh=process.argv.includes('--fresh-layouts');
     const defects=['opacity','inert','aria','hidden','body','display','visibility','removed','replace','summary'];
     const counts={layout:0,competing:0,missing:0};
@@ -125,8 +129,9 @@ export async function editorStudy({page,visit,btn,origin,model}){
             const height=fresh?1010-j*14:[740,900,800,960][j%4];
             await page.setViewportSize({width,height});
             if(!j || group==='missing'){
-                await visit('/ai-agents');
+                await visit('/ai-agents?view=workspace');
                 assert.equal(page.url(),url);
+                await page.getByRole('group',{name:'Editor tabs'}).getByRole('button',{name:'Capabilities',exact:true}).click();
                 await page.locator('summary').filter({hasText:'Live context'}).first().click();
                 await btn('Share with WebMCP').click();
                 await page.getByText('Shared with browser agents and Test.').waitFor({timeout:6000});
@@ -151,7 +156,22 @@ export async function editorStudy({page,visit,btn,origin,model}){
             },{group,j,fresh});
             const session=await page.evaluateHandle(connectScreenInspector,url);
             try{
-                const view=await session.evaluate(s=>s.check());
+                const view=await session.evaluate(s=>s.check()).catch(async e=>{
+                    // A read-only diagnostic after consent, limited to the synthetic editor.
+                    // Never retry an action or substitute an emulated browser.
+                    const hint=await page.evaluate(async()=>{
+                        const api=document.modelContext;
+                        const tool=(await api.getTools()).find(t=>t.name==='frontbase_screen_check');
+                        if(!tool)return 'read tool expired';
+                        try{
+                            const x=await (tool.execute?tool.execute({},{signal:AbortSignal.timeout(2000)}):
+                                api.executeTool(tool,{},{signal:AbortSignal.timeout(2000)}));
+                            return [typeof x,typeof x==='object'&&x?Object.keys(x):null];
+                        }catch(error){return [error.name,String(error.message).slice(0,180)];}
+                    });
+                    console.error('Editor read unavailable',hint);
+                    throw e;
+                });
                 assert.equal(view.width,width);
                 assert.equal(view.height,height);
                 assert.equal(view.screen,'ai-agents');

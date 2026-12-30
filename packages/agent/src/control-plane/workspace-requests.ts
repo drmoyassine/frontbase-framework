@@ -27,7 +27,7 @@ export function parseRead(text: string): Read | undefined {
     if (text.length > 110 || /[\r\n]/.test(text)) return;
     // Only a complete, single-field read. Keep opaque IDs case-sensitive. The
     // workspace API still validates its own identifier format and permissions.
-    const title = /^(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show(?: me)?|tell me|get|give me|what is) the title of (?:the )?page with id ([a-z0-9][a-z0-9_-]{0,63})|read (?:the )?page with id ([a-z0-9][a-z0-9_-]{0,63}) and tell me its title)[.?!]?$/i.exec(text.trim());
+    const title = /^(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show(?: me)?|read|tell me|get|give me|what is) the title of (?:the )?page with id ([a-z0-9][a-z0-9_-]{0,63})|read (?:the )?page with id ([a-z0-9][a-z0-9_-]{0,63}) and tell me its title)[.?!]?$/i.exec(text.trim());
     if (title) return {name:'pages_get',id:title[1] ?? title[2]};
     if (!/^[a-zA-Z ?,!.'’\t]+$/.test(text)) return;
     const input = text.toLowerCase().replace(/’/g, "'").trim().replace(/[?.!]+$/, '').replace(/\s+/g, ' ')
@@ -165,7 +165,13 @@ export function literalWord(query:string):string|undefined {
     const q=query.trim().replace(/[.?!]$/,'').replace(/^please /i,'');
     // A complete literal casing request never needs a write grant. Do not
     // treat references, multi-action input or a page ID as a literal.
-    const input=q.replace(/[.?!] (?:answer in|respond with) (?:one|a single) word$/i,'');
+    const input=q.replace(/[.?!] (?:answer in|respond with|give just) (?:one|a single) word$/i,'');
+    const initial=/^(?:change the first letter of (?:the word )?([a-z]+) to upper ?case|capitalize (?:only )?the (?:initial|first letter) of (?:the word )?([a-z]+))$/i.exec(input);
+    if(initial){
+        const word=initial[1]??initial[2];
+        if(!/^(?:it|this|that|them|these|those|my|the|its|page|title|slug|id|name|field)$/i.test(word))
+            return word[0].toUpperCase()+word.slice(1);
+    }
     const casing=/^(?:(?:change|convert|turn|put) (?:the word )?([a-z]+) (?:to|into)|(?:what is|write|give me|return) (?:the word )?([a-z]+) in) (upper|lower) ?case$/i.exec(input);
     if(casing){
         const value=casing[1]??casing[2];

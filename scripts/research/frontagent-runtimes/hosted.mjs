@@ -28,7 +28,7 @@ function observe(stream,usage){
                 if(!line.startsWith('data:'))continue;
                 try {
                     const {usage:u,timings,choices}=JSON.parse(line.slice(5));
-                    if(process.env.FRONTAGENT_F62||process.env.FRONTAGENT_QUAL)usage.raw=(usage.raw??'')+(choices?.[0]?.delta?.content??'');
+                    if(process.env.FRONTAGENT_F62||process.env.FRONTAGENT_QUAL||process.env.FB11_DIR)usage.raw=(usage.raw??'')+(choices?.[0]?.delta?.content??'');
                     const total=u?.total_tokens??(timings?.prompt_n+timings?.predicted_n);
                     if(Number.isSafeInteger(total)&&total>0)usage.total=total;
                 }catch{} // Non-JSON markers such as [DONE] have no usage.
@@ -129,7 +129,7 @@ try{
         const deltas=events.filter(e=>e.type==='text-delta');
         const token=res.headers.get(header);
         if(token)assert(!wire.includes(token));
-        return {route:report.route,report,token,text:deltas.map(e=>e.delta).join('').trim(),
+        return {route:report.route,report,token,stop:blocked?.finishReason,text:deltas.map(e=>e.delta).join('').trim(),
             tokens:usage?.total,raw:usage?.raw,first,updates:deltas.length,ms:Math.round(performance.now()-start)};
     };
     await qualify(w,turn,pilot?2:20);
@@ -217,7 +217,9 @@ try{
     await w.rollback();
     assert.equal((await turn('Calculate 48 plus 7')).text,'55');
     console.log('PASS consumed and foreign continuation, revocation, login, policy change, rollback, Direct and provider failure');
-    if(binding.hosted){
+    if(process.env.FB11_DIR){
+        console.log('FB11 server measurements',JSON.stringify(binding.measurement?.()));
+    }else if(binding.hosted){
         visitor=true;
         const {endpoint}=await publishVisitor(app,'docker');
         const messages=[{role:'user',content:'What does a compass do?'}];

@@ -6,6 +6,8 @@ export async function exercise(page,model){
     const app=await application();
     try {
         const w=await freeze(app,process.env.FRONTAGENT_QUAL?(await import('./independent-cases.mjs')).labels:undefined);
+        const threadsExpected=process.env.FB11_NATIVE_CORES==='1'?
+            await page.evaluate(()=>Math.min(6,navigator.hardwareConcurrency)):6;
         let observe;
         let expected=null,reads=0,bad=false,lastStatus,revoke=false,checked;
         await page.route('**'+root+'profile/verify',async route=>{
@@ -41,7 +43,7 @@ export async function exercise(page,model){
             const session=await window.device.createWorkspaceDeviceSession();
             window.release=()=>session.close();
             let dialogue;
-            window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false})=>{
+            window.probe=async({q,followup,cancel=false,settingsOverride,expectDenied=false,measureLimit=false})=>{
                 const started=performance.now();
                 let text='',raw='',updates=0,report,threads,context,first,prefix,aborted=false;
                 const instrumented={...session,generate(...args){
@@ -61,6 +63,7 @@ export async function exercise(page,model){
                     await window.device.generateOnDevice(instrumented,[{role:'user',content:q}],4096,false,controller.signal,
                         status=>{
                             if(status==='F61 template and IDs agree')window.f61Template=true;
+                            if(typeof status==='string'&&status.startsWith('Reading prompt on CPU'))window.lastTrialStatus=status.slice(0,55);
                             const match=/Reading prompt on CPU · (\d+) thread/.exec(status);
                             if(match)threads=Number(match[1]);
                             if(/^Prefix \d+,\d+$/.test(status))prefix=status.slice(7).split(',').map(Number);
@@ -72,6 +75,10 @@ export async function exercise(page,model){
                         },'wllama',false,settingsOverride??settings,model,true,undefined,dialogue,d=>{report=d;});
                 } catch(e){
                     if(expectDenied)return {text,updates,denied:true,pending:!!dialogue.cursor};
+                    if(measureLimit&&e.message==='Workspace reply incomplete. The model reached its output limit.'){
+                        return {text,raw,route:report?.route,report,updates,threads,context,first,prefix,
+                            stop:'length',ms:Math.round(performance.now()-started)};
+                    }
                     if(!controller.signal.aborted)throw e;
                     aborted=true;
                 }
@@ -82,7 +89,7 @@ export async function exercise(page,model){
             observe=audit;
             if(observe)bad=false;
             expected=op?{name:op,id}:null;
-            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after}).catch(error=>{
+            const row=await page.evaluate(data=>window.probe(data),{q,followup:!!after,measureLimit:Boolean(process.env.FB11_DIR&&audit&&!op)}).catch(error=>{
                 if(process.env.FRONTAGENT_F63?.startsWith('64-')){
                     const reason=/Workspace reply incomplete\. (The (?:model reached its output limit|provider filtered the response|model reported an error))\./.exec(String(error));
                     if(reason)console.log('F6.4 stop',reason[1]);
@@ -93,6 +100,11 @@ export async function exercise(page,model){
             });
             assert(!bad,'Wrong-source attempt');
             if(!audit)assert.equal(expected,null,'Missing read '+q);
+            if(row.stop==='length'&&process.env.FB11_DIR&&audit&&!op){
+                assert(!audit.correct);
+                observe=null;
+                return row;
+            }
             assert(row.report,q);
             assert.equal(row.report.deadline,45000);
             if(audit){
@@ -110,7 +122,7 @@ export async function exercise(page,model){
             }
             return row;
         };
-        await qualify(w,turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
+        await qualify({...w,threadsExpected},turn,process.env.FRONTAGENT_PILOT==='1'?2:20);
         if(model.id==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE){
             assert(await page.evaluate(()=>window.f61Template===true));
             console.log('PASS Qwen template metadata and four tokenized Docker strings');
@@ -160,7 +172,7 @@ export async function exercise(page,model){
         const res=await page.evaluate(settingsOverride=>window.probe({settingsOverride,
             q:'Which direction is opposite south?'}),current);
         assert.equal(res.report.mode,'smart');
-        assert(res.updates>0&&res.threads===6&&!bad);
+        assert(res.updates>0&&res.threads===threadsExpected&&!bad);
         console.log('PASS aborted a Direct stream, restored Smart and regenerated',res.updates);
     }finally {
         await page.evaluate(()=>window.release?.()).catch(()=>{});

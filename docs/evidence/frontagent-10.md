@@ -1,19 +1,23 @@
 # FrontAgent model and compute portability
 
-Implementation and qualification are separate. [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged after all 14 checks passed. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52620722871) passed on `c57ddbba`. [Authenticated Docker rerun](benchmarks/frontagent-10/connected-9i.json) covers the post-fix grants on revision 2. The Module 10 changes below are on a separate development branch. No consumer deployment, npm release, purchased capacity or default acceleration change.
+**Follow-up on the review branch.** See the [matched CPU and recovery report](frontagent-11.md) for the signed-in TLS endpoint, browser and Docker comparisons, projector check, raw model failure and remaining device-specific gaps. The original VPS observations below describe that earlier deployment only.
+
+Implementation and qualification are separate. [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged after all 14 checks passed. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52620722871) passed on `c57ddbba`. [Authenticated Docker rerun](benchmarks/frontagent-10/connected-9i.json) covers the post-fix grants on revision 2. Module 10 merged in [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) at `4697aabd` on 30 December 2026. No consumer deployment, npm release, purchased capacity or default acceleration change.
 
 ## Observed combinations
 
 [Raw Docker timings and results](benchmarks/frontagent-10/docker.json) from a disposable VPS application with real sign-in, published Smart revision 2, isolated SQLite data, MiniLM and native llama.cpp. Each run started its own model process with six threads and a 4,096-token context, 3.5 vCPU limit on a four-vCPU host and a read-only decoder directory. Four models ran serially. Only the temporary harness received traffic. No customer accounts or public model port. All six original containers remained healthy with unchanged IDs after the disposable service and its route were removed.
 
-| Profile | Historical browser WASM passes / 1,200 | Historical browser median ms | New Docker exact / 8 | Startup ms | First text p50 / p95 ms | Lowest sampled free VPS MiB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Nano | 1,112 | 413 | 8 | 3,005 | 1,066 / 1,540 | 2,881 |
-| Mini | 1,003 | 666 | 7 | 4,002 | 1,309 / 2,040 | 2,793 |
-| Vision text | 905 | 736 | 8 | 5,004 | 1,911 / 2,666 | 2,800 |
-| Stock Qwen | 1,157 | 1,645 | 8 | 9,006 | 2,486 / 4,167 | 2,615 |
+| Profile | Docker exact / 8 | Startup ms | First text p50 / p95 ms | Lowest sampled free VPS MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Nano | 8 | 3,005 | 1,066 / 1,540 | 2,881 |
+| Mini | 7 | 4,002 | 1,309 / 2,040 | 2,793 |
+| Vision text | 8 | 5,004 | 1,911 / 2,666 | 2,800 |
+| Stock Qwen | 8 | 9,006 | 2,486 / 4,167 | 2,615 |
 
-The [previous browser and Docker bank](frontagent-release-progress.md) measured different workloads. Do not rank hardware using these two columns. Earlier Docker Qwen scored 1,158/1,200, median 655 ms. Stock Qwen thinking was off for the new discovery test. Horizon Bounded remains a separate reasoning experiment. Startup includes the launcher, checksum verification and one-second readiness polling. The eight first-text observations include the first turn. P95 uses nearest rank. Free memory is a sampled host measurement, not a per-model working set. Maximum context, sustained throughput, prefill, decode, cache reuse and peak allocation remain unmeasured for this comparison.
+The earlier 1,200-case runs used a different workload. Keep the [original scores](benchmarks/frontagent-f61/int-independent-20261224-report.json) and [post-fix scores](benchmarks/frontagent-f61/int-independent-vfix-20261224-report.json) separate from this Docker test. The [11A plan](../plans/frontagent-training.md#11a-evaluation-design) uses the post-fix run for historical comparison. New matched inputs are needed to compare hardware.
+
+Stock Qwen thinking was off for the new discovery test. Horizon Bounded remains a separate reasoning experiment. Startup includes the launcher, checksum verification and one-second readiness polling. The eight first-text observations include the first turn. P95 uses nearest rank. Free memory is a sampled host measurement, not a per-model working set. Maximum context, sustained throughput, prefill, decode, cache reuse and peak allocation remain unmeasured for this comparison.
 
 Each Docker profile passed 4/4 clarifications, 2/2 mixed page reads and 2/2 live revocations, two identity denials, one conflicting grant and cancellation after one dispatch. The eight exact-action probes cover two paired subjects (26–27) from 9I. There were zero observed wrong-source selections. These are small repeated regression cases. They cannot establish 95% reliability on unseen tasks.
 
@@ -44,9 +48,11 @@ The first serial workspace build reached the community Vite transform and was in
 
 ## Integration checks
 
-[PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) runs the full contracts workflow on standard Ubuntu runners. The [first build](https://github.com/drmoyassine/frontbase-framework/actions/runs/52714294075) completed the workspace build and identified the stale Module 9 Vercel entry. The verified neutral rebuild changed one binding cancellation condition and three dashboard asset references. Its SHA-256 is `e1e08a0eb735b4697ed2c292981b2047fd19b24ccb4ba64b457c7cad4573c643`.
+The full contracts workflow ran on standard Ubuntu runners. The [first build](https://github.com/drmoyassine/frontbase-framework/actions/runs/52714294075) completed the workspace build and identified the stale Module 9 Vercel entry. The verified neutral rebuild changed one binding cancellation condition and three dashboard asset references. Its SHA-256 is `e1e08a0eb735b4697ed2c292981b2047fd19b24ccb4ba64b457c7cad4573c643`.
 
-Use the [checks for the final revision](https://github.com/drmoyassine/frontbase-framework/pull/98/checks) for the independent rebuild, snapshot byte comparison, eleven archive budgets, application suites and mutation results. CI also checks the Module 10 registry, placement and lifecycle, the authenticated adapter, saved receipts and AI Compute inventory. The local media fixture stays off GitHub. Hardware measurements, npm publication and consumer updates are separate.
+A subsequent run exposed an order-dependent S3 test. The corrected test checks parser order and the complete set of parallel requests without assuming arrival order. No storage behavior changed.
+
+[Final PR verification](https://github.com/drmoyassine/frontbase-framework/actions/runs/52716067310) passed 14/14 jobs at `d10c3165`, including the independent rebuild, byte comparison, eleven archive budgets, application suites, mutations and Module 10 conformance. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52718445195) confirmed the identical merge tree at `4697aabd` and reused those results. No independent second run or live hardware test is implied. Local model media stays outside GitHub.
 
 ## Reproduce
 

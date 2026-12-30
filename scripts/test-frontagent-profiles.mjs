@@ -100,7 +100,9 @@ const files = new Map([
     [miniLMAssets.tokenizer.path, resolve(models, 'mini.tokenizer.json')],
 ]);
 const audit9=discoveryBank==='9a';
-if (audit9 || (discoveryBank && process.env.FB_AUDIT_MEDIA)) {
+if (audit9 || ((discoveryBank || process.env.FB11_DIR) && process.env.FB_AUDIT_MEDIA)) {
+    if(process.env.FB11_DIR && process.env.FB_AUDIT_MEDIA)
+        files.set(visionModel.projectorPath,join(process.env.FB_AUDIT_MEDIA,visionModel.projectorUpstreamUrl.split('/').pop()));
     for(const entry of [miniLMAssets.encoder,miniLMAssets.tokenizer,nanoModel,qwenModel,miniModel,visionModel]){
         const name=entry.upstreamUrl.split('/').pop();
         if (process.env.FB_AUDIT_MEDIA) files.set(entry.path,join(process.env.FB_AUDIT_MEDIA,name));
@@ -340,6 +342,17 @@ try {
         }, 500);
         try {
             const page = await browser.newPage();
+            if (runtimes && process.env.FB11_DIR) {
+                const cores=await page.evaluate(()=>navigator.hardwareConcurrency);
+                console.log('CPU cores reported by browser',cores,'requested workers 6');
+                if(cores<6 && process.env.FB11_NATIVE_CORES!=='1'){
+                    // Match the six llama-server threads on a smaller shared CPU.
+                    // This configures worker count only. Never claim six physical CPUs.
+                    const devtools=await page.context().newCDPSession(page);
+                    await devtools.send('Emulation.setHardwareConcurrencyOverride',{hardwareConcurrency:6});
+                    console.log('Six-worker oversubscription test');
+                }
+            }
             page.on('pageerror', (err) => console.log(err.message, err.stack?.slice(0, 450)));
             page.on('console', (e) => {
                 if (e.type() === 'error') console.log(e.text().slice(0, 240));
