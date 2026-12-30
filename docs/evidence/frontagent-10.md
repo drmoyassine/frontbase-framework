@@ -42,7 +42,11 @@ The serial workspace type check passed. All six new package subpaths compiled an
 
 The first serial workspace build reached the community Vite transform and was interrupted when free RAM dropped below the 2 GiB reserve (1,720 MiB observed). A guarded retry saw at most 3,287 MiB available, below its 4,500 MiB start threshold. The live model jobs had already finished. Both temporary VPS stacks were removed. No hardware inference claim follows from the adapter tests.
 
-**Next gate.** Run `pnpm --workspace-concurrency=1 -r build` with sufficient memory and no provider overrides. Review the generated `examples/cf-full/api/cms.mjs` against HEAD and commit the neutral rebuild if needed. Run `node scripts/ci/vercel-snapshot.mjs` and `pnpm quality:packages` against that build. The committed snapshot is still from Module 9. Module 10 has no GitHub CI result. Do not promote, publish or merge on the subset above.
+## Integration checks
+
+[PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) runs the full contracts workflow on standard Ubuntu runners. The [first build](https://github.com/drmoyassine/frontbase-framework/actions/runs/52714294075) completed the workspace build and identified the stale Module 9 Vercel entry. The verified neutral rebuild changed one binding cancellation condition and three dashboard asset references. Its SHA-256 is `e1e08a0eb735b4697ed2c292981b2047fd19b24ccb4ba64b457c7cad4573c643`.
+
+Use the [checks for the final revision](https://github.com/drmoyassine/frontbase-framework/pull/98/checks) for the independent rebuild, snapshot byte comparison, eleven archive budgets, application suites and mutation results. CI also checks the Module 10 registry, placement and lifecycle, the authenticated adapter, saved receipts and AI Compute inventory. The local media fixture stays off GitHub. Hardware measurements, npm publication and consumer updates are separate.
 
 ## Reproduce
 

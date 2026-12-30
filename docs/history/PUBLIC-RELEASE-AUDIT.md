@@ -1,4 +1,4 @@
-2026-12-29 · [9I post-fix receipt and Module 10 matrix](../evidence/frontagent-10.md) · The connected Docker grant regression passed before #97 merged. Subsequent portability work remains separate. The 31/32 exact-action smoke and simulated provider controls cannot qualify automatic acceleration or deployment.
+2026-12-29 · [9I post-fix receipt and Module 10 matrix](../evidence/frontagent-10.md) · The connected Docker grant regression passed before #97 merged. [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) tracks the neutral Vercel rebuild and the portability conformance gates. The 31/32 exact-action smoke and simulated provider controls cannot qualify automatic acceleration or deployment.
 
 2026-12-29 · [Connected 9I test](../evidence/frontagent-9e-9i.md) · A disposable authenticated VPS app streamed 40/40 correct Qwen actions with zero wrong sources. Live revocations blocked 10/10. Conflicting adapter grants exposed a separate hardening opportunity covered by the PR.
 
