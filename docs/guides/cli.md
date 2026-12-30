@@ -1,30 +1,30 @@
 # Frontbase CLI
 
-`npx @frontbase/compiler <command>` — every command supports `--json` for agent
-consumption (the output shape is the `AgentOutput` from the technical spec:
-`{version, type, success, summary, issues[], recommendations[]}`; issues carry
-`file/line/code/severity/fixable/fix`).
+[Documentation](../README.md) / CLI
 
 ## `init <name>`
 
-Scaffold a new project.
+For a full application, use the public framework package. The pinned example uses the 0.8.0 Developer Preview.
 
-```bash
-npx @frontbase/compiler init my-app --pure        # engine + compiler (default)
-npx @frontbase/compiler init my-app --with-infra  # + edge-infra wiring placeholders
-npx @frontbase/compiler init my-app --full        # + builder/console placeholders
+```sh
+npx --yes --package @frontbase-framework/frontbase@0.8.0 frontbase init my-app --full
+cd my-app
+npm install
+npx frontbase deploy --target docker --dry-run
 ```
 
-Produces a buildable project: `cd my-app && pnpm install && pnpm build && pnpm test`.
+See [your first app](getting-started.md) for startup and administrator setup. The full package defaults to `--full`. For a component project use `--pure` for the engine and compiler, or `--with-infra` for infrastructure wiring. Run one variant per new folder.
+
+The following examples use the local `frontbase` executable from an installed project. Component commands require component sources and a manifest where indicated. Use `npx frontbase --help` to list the available options.
 
 ## `check [path]`
 
 Validate component schemas and TypeScript.
 
 ```bash
-npx @frontbase/compiler check            # human output
-npx @frontbase/compiler check --json     # agent JSON
-npx @frontbase/compiler check --typecheck  # also run tsc --noEmit
+npx frontbase check            # human output
+npx frontbase check --json     # agent JSON
+npx frontbase check --typecheck  # also run tsc --noEmit
 ```
 
 Reports `MISSING_SCHEMA`, `UNSUPPORTED_ZOD`, `TS####` diagnostics with precise
@@ -40,8 +40,8 @@ Diagnostic codes:
 Custom Frontbase rules (AST-driven).
 
 ```bash
-npx @frontbase/compiler lint
-npx @frontbase/compiler lint --rules FB001,FB003
+npx frontbase lint
+npx frontbase lint --rules FB001,FB003
 ```
 
 | Rule | Severity | What it catches |
@@ -55,8 +55,8 @@ npx @frontbase/compiler lint --rules FB001,FB003
 Render a page locally in a given provider mode (M1.4).
 
 ```bash
-npx @frontbase/compiler simulate src/manifest.ts --path /products --provider proxy
-npx @frontbase/compiler simulate src/manifest.ts --serve --port 3000
+npx frontbase simulate src/manifest.ts --path /products --provider proxy
+npx frontbase simulate src/manifest.ts --serve --port 3000
 ```
 
 Provider modes: `direct` (edge), `proxy` (SW's HTTP data path), `draft` (in-memory).
@@ -79,7 +79,7 @@ The same page renders byte-identically across all three.
 Emit a content-hash-versioned `sw.js` from a SW entry module.
 
 ```bash
-npx @frontbase/compiler emit-sw src/sw.ts --out dist --json
+npx frontbase emit-sw src/sw.ts --out dist --json
 ```
 
 Emits `dist/sw.<hash>.js`; the hash changes iff the bundle content changes.
@@ -87,44 +87,22 @@ Budget: < 150 KB min+gzip.
 
 ## `deploy [path]`
 
-Compose + provision + deploy the single-worker CMS. The default target
-provisions **Cloudflare**: D1, wrangler secrets, and the one-time setup link.
+In a generated full app, run these checks independently from the project folder.
 
-```bash
-npx @frontbase/compiler deploy --dry-run      # compose + routing smoke + size budget; no deploy
-npx @frontbase/compiler deploy --interactive  # login check + prompted admin creds + deploy
-npx @frontbase/compiler deploy \
-  --app-name my-app \
-  --admin-email owner@example.com --admin-password 'a real password'
+```sh
+npx frontbase deploy --target docker --dry-run
+npx frontbase deploy --target cloudflare --dry-run
+npx frontbase deploy --target vercel --dry-run
 ```
 
-Key flags: `--app-name` (app identity — drives the Worker + D1 names; if the
-name already exists on Cloudflare it redeploys in place reusing its D1, omitted
-means a fresh deployment under a generated verified-unused name),
-`--d1-database-id` (bind an existing D1 instead of creating one),
-`--admin-email`/`--admin-password` (seed the first admin — pushed as wrangler
-secrets over stdin, never argv), `--setup-link` (rotate the browser setup link).
+Docker validates Compose. Cloudflare runs local Worker validation. Vercel stages the application under `.frontbase/vercel`. See the generated README for required storage and secrets before a live deployment. On a fresh Docker project, use `--interactive` without `--dry-run` to choose services.
+
+### Framework checkout deployment
+
+The repository has additional deployment scripts for maintainers. Use [console and host deployment](console-and-deploy.md) for those flows. Prefer interactive setup or private secret inputs. Keep passwords out of command history.
 
 ### `--target vercel` / `--target deno` — dispatch to the per-host scripts
 
-The non-CF targets run the framework repo's own deploy scripts
-(`scripts/deploy-vercel.mjs` / `scripts/deploy-deno.mjs`) — the same pipeline
-(build → gates → secrets → host CLI) behind the same flag surface:
+From a framework checkout, the deployment scripts build and check `examples/cf-full`. Use `--dry-run` to run local gates before making any host changes. These scripts accept project settings and private input over stdin. See [deployment from a checkout](console-and-deploy.md#deploying-to-other-hosts-vercel-deno-deploy) for host-specific options.
 
-- `--app-name` becomes the script's `--project` (the Vercel/Deno project name);
-- `--dry-run` runs the script's build + gates only (no host calls);
-- secret-valued flags (`--admin-email`, `--admin-password`, `--admin-role`,
-  `--session-secret`, `--setup-token`) are serialized into the stdin JSON the
-  script reads via `--secrets-json` — secret values never ride argv;
-- `--deno-project-id` forwards to the Deno script;
-- the script's exit code becomes the command's exit code.
-
-CF-only options (`--d1-database-id`, `--setup-link`, `--setup-ttl-minutes`,
-`--out`, cloud mode) fail loud under a non-CF target instead of being silently
-ignored. The scripts build and gate `examples/cf-full`, so they ship with the
-framework repo, not the published CLI: dispatch works from inside a checkout
-(repo root, `examples/cf-full`, or any package dir) — outside it the command
-refuses honestly rather than fake a deploy.
-
-The scripts' own interface (env/stdin secrets, state-db validation) is covered
-in [console-and-deploy](./console-and-deploy.md#deploying-to-other-hosts-vercel-deno-deploy).
+The generated npm app has its own Vercel deployment path. Deno requires the framework checkout.

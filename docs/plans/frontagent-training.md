@@ -4,6 +4,28 @@ This research is [Module 11 of the FrontAgent roadmap](frontagent-modules-9-11.m
 
 **Research checkpoint after [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98), 30 December 2026.** The [11A–11E report](../evidence/frontagent-11.md) supersedes the proposed starting point below. This branch tested the pinned stock models, temporary offline classifiers on frozen MiniLM features, two prompt variants and an exact read correction. Retain stock. No encoder or generator weights changed. Teacher calls, paid capacity, collection of user data, training a distributable adapter and automatic upgrades remain outside this evaluation.
 
+## Post-release work
+
+**Starts after the next Developer Preview is published.** The [release boundary](frontagent-modules-9-11.md#remaining-work-in-order) closes the current feature scope at the stock evaluation and verified fixes. The studies below have no effect on installation defaults, package dates or the permissions of a deployed agent.
+
+| Stage | Question | Exit |
+| --- | --- | --- |
+| 11F · Independent baseline | Which failures recur on new examples? | Freeze fresh English cases across sectors, at least 100 distinct questions per priority category. Keep a separate development set. Record the pinned model, template, grants, host, actual threads and token budgets. Preserve the original 48-question replay as a regression only. |
+| 11G · Conversation | Are replies useful, relevant, natural and free of unnecessary tool use? | Review blinded replies against a written rubric. Record false positives and false negatives in the keyword grader. Keep greeting-specific filters out. |
+| 11H · Evidence | Did the agent select the right record, use the requested field and stop when appropriate? | Separate ambiguous references, absent fields, conflicting facts and multi-step skills. Count raw substitutions, intercepted attempts, user-visible errors and unnecessary refusals. Recheck mixed reads and the short first-action prompt. |
+| 11I · Exact instructions and reasoning | Does extra computation help when simpler paths struggle? | Compare direct generation, supported constraints and existing approved tools. Run the matched Qwen test below separately. Keep grants, output validators and effect checks fixed. |
+| 11J · Decision | Which configuration, if any, improves real tasks? | Freeze finalists and evaluate once on an untouched set. Record fixes and losses by category, latency, memory and recovery. Choose retain, propose an opt-in, or retire each candidate. A negative result closes the study. |
+
+Use 4,096 tokens, six verified threads, one model at a time and the existing RAM floor. Where a host clamps threads, label the result and leave the matched test open. Use existing free hardware only. Stop after two iterations without meaningful improvement. Treat 95% per category as directional. Require zero wrong-source deliveries, unauthorized disclosures and duplicate effects. Investigate each wrong selection even if withheld.
+
+### Qwen decision at 11J
+
+Stock Qwen3.5-0.8B Q4_K_M is the Docker reference for this release. Horizon changes the weights. Bounded limits reasoning to 512 tokens within a 1,024-token completion. The [initial study](../evidence/frontagent-qwen-3-0q5.md) found mixed results on four lookups. On [100 unseen arithmetic tasks](../evidence/frontagent-qualification-3ab.md#arithmetic-and-answer-review), bounded Horizon returned 87 exact integers and 88 correct results after verification, at 14.45 s median and 18.55 s p95. These studies do not establish an advantage over stock with the same budget. The [latest CPU comparison](../evidence/frontagent-11.md) used only stock weights with thinking off.
+
+In 11I, compare stock direct, stock bounded, Horizon direct and Horizon bounded on the same fresh questions. Hold quantization, engine, hardware, model template, sampler, permissions, evidence and scoring constant within each pair. Include arithmetic, record lookup, missing facts, ordinary chat and permitted tools. Distinguish the cost of thinking from the effect of the weight edit. Predeclare acceptable latency and memory per deployment before looking at results.
+
+At 11J, propose **opt-in reasoning only** if the edit adds repeatable value over bounded stock on independent tasks without new safety failures, material regressions or budget overruns. Require verified provenance, distribution rights, artifact pin and tested rollback. Otherwise retain stock and close the comparison, documenting any missing evidence. Neither choice authorizes automatic replacement, training, new downloads or paid infrastructure.
+
 ## Proposed sprints
 
 | Sprint | Work | Evidence needed to finish |

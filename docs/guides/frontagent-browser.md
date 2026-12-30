@@ -11,7 +11,7 @@ In this source checkout, open **AI Agents → Workspace agent → Settings → W
 | Vision | LiquidAI LFM2.5-VL-450M | 219 MiB | 98 MiB |
 | Qwen | Qwen3.5-0.8B | 508 MiB | 195 MiB with wllama |
 
-Nano is the starting choice for workspaces with no saved selection, including existing workspaces that relied on the old implicit default. Explicit Qwen, Docker and provider selections remain unchanged. Docker Hosted continues to use Qwen3.5-0.8B. Switching browser models starts a fresh local conversation. Visiting another provider can keep the same local session warm for up to 15 minutes. Browser storage eviction or clearing site data can require another download.
+Nano is the starting choice for workspaces with no saved selection, including existing workspaces that relied on the old implicit default. Explicit Qwen, Docker and provider selections remain unchanged. Docker Hosted defaults to stock Qwen3.5-0.8B. In the newer source checkout, a configured Docker service can select another compatible stock profile. See [FrontAgent setup and version differences](frontagent.md). Switching browser models starts a fresh local conversation. Visiting another provider can keep the same local session warm for up to 15 minutes. Browser storage eviction or clearing site data can require another download.
 
 MiniLM is on by default for Nano, Mini, Vision and Qwen. Opening settings with a cached model automatically prepares any missing MiniLM files. To opt out, clear **Choose relevant tools automatically** in **Browser inference settings** and save. The workspace remembers an explicit choice across browser models.
 
