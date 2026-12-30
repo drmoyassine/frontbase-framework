@@ -11,9 +11,9 @@ const directory={members:[
   {email:'owner@example.test',id:'owner',role:'master_admin',managed:false},
   {email:'viewer@example.test',id:'other',role:'team_viewer',managed:true},
 ],pending:[{id:'wait',email:'invited@example.test',expiresAt:'2030-01-01',method:'link',role:'team_editor'}]};
-function mount(){
-  const api=vi.fn(async(path:string,options:RequestInit)=>Response.json(
-    path==='/api/team'?directory:{code:'private-invitation',expiresAt:'2030-01-01'}));
+function mount(options:object={},result:object={code:'private-invitation',expiresAt:'2030-01-01'}){
+  const api=vi.fn(async(path:string,_request:RequestInit)=>Response.json(
+    path==='/api/team'?{...directory,...options}:result));
   vi.stubGlobal('fetch',api);
   render(<TooltipProvider><LocalTeam/></TooltipProvider>);
   return api;
@@ -57,6 +57,80 @@ it('separates manual codes from URLs and enforces the custom permission hierarch
   expect(code.value).toBe('private-invitation');
   expect((screen.getByLabelText('Activation page') as HTMLInputElement).value).toBe(location.origin+'/frontbase-admin/activate-team');
   expect(JSON.parse(String(api.mock.calls[1][1].body))).toEqual({role:'team_custom_a',method:'code',email:'test@example.test'});
+});
+
+const publicUrl='https://public.example.test/frontbase-admin/activate-team';
+it('uses the configured public domain for both methods, including the private fragment only on links',async()=>{
+  const api=mount({activationUrl:publicUrl});
+  fireEvent.click(await screen.findByText('Add member'));
+  expect((screen.getByLabelText('Email invitation') as HTMLInputElement).disabled).toBe(true);
+  change('Email address','link@example.test');
+  fireEvent.click(screen.getByText('Create link'));
+  expect((await screen.findByRole('textbox',{name:'Private link'}) as HTMLInputElement).value).toBe(publicUrl+'#private-invitation');
+  fireEvent.click(screen.getByText('Done'));
+  fireEvent.click(screen.getByText('Add member'));
+  change('Email address','code@example.test');
+  fireEvent.click(screen.getByLabelText('Manual activation code'));
+  fireEvent.click(screen.getByText('Generate code'));
+  expect((await screen.findByLabelText('Activation page') as HTMLInputElement).value).toBe(publicUrl);
+  expect(api.mock.calls.every(([path])=>!path.includes('private-invitation'))).toBe(true);
+});
+
+it('uses the activation address confirmed at creation if the domain has changed',async()=>{
+  mount({activationUrl:publicUrl},{code:'once',expiresAt:'2030-01-01',activationUrl:'https://new.example.test/frontbase-admin/activate-team'});
+  fireEvent.click(await screen.findByText('Add member'));
+  change('Email address','member@example.test');
+  fireEvent.click(screen.getByText('Create link'));
+  expect((await screen.findByRole('textbox',{name:'Private link'}) as HTMLInputElement).value)
+    .toBe('https://new.example.test/frontbase-admin/activate-team#once');
+});
+
+it.each(['http://public.example.test/frontbase-admin/activate-team',publicUrl+'?token=x',publicUrl+'#secret','javascript:void(0)'])('refuses an invalid explicit public address %s',async activationUrl=>{
+  const api=mount({activationUrl});
+  fireEvent.click(await screen.findByText('Add member'));
+  change('Email address','link@example.test');
+  expect((screen.getByText('Create link') as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole('alert').textContent).toContain('activation address');
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+it.each(['disabled','unconfigured','invalid','restricted'])('keeps private invitation options when mail is %s',async state=>{
+  const api=mount({activationUrl:publicUrl,mail:{provider:'cloudflare',state}});
+  fireEvent.click(await screen.findByText('Invitation settings'));
+  fireEvent.click(screen.getByText('How to configure email on the host'));
+  expect(screen.getByText('FRONTBASE_MAIL_PROVIDER')).toBeTruthy();
+  fireEvent.click(screen.getByText('Add member'));
+  expect((screen.getByLabelText('Email invitation') as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText('Private link') as HTMLInputElement).checked).toBe(true);
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+it('sends email only on explicit request and reports provider acceptance separately from delivery',async()=>{
+  const api=mount({activationUrl:publicUrl,mail:{provider:'mailgun',state:'ready'}},{sent:true,expiresAt:'2030-01-01'});
+  fireEvent.click(await screen.findByText('Add member'));
+  change('Email address','link@example.test');
+  expect((screen.getByLabelText('Private link') as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByLabelText('Email invitation'));
+  expect(api).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText('Send invitation'));
+  await screen.findByText('Invitation accepted by provider');
+  expect(screen.getByText(/has not been confirmed/)).toBeTruthy();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(JSON.parse(String(api.mock.calls[1][1].body))).toEqual({role:'team_viewer',method:'email',email:'link@example.test'});
+});
+
+it('offers private sharing after a failed provider request without sending again',async()=>{
+  const api=mount({activationUrl:publicUrl,mail:{provider:'resend',state:'ready'}});
+  fireEvent.click(await screen.findByText('Add member'));
+  change('Email address','link@example.test');
+  fireEvent.click(screen.getByLabelText('Email invitation'));
+  api.mockResolvedValueOnce(Response.json({detail:'Email unavailable.'},{status:503}));
+  fireEvent.click(screen.getByText('Send invitation'));
+  expect((await screen.findByRole('alert')).textContent).toContain('Email unavailable');
+  fireEvent.click(screen.getByLabelText('Private link'));
+  expect(screen.getByText('Create link')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(api.mock.calls.filter(([path])=>path==='/api/team/invite')).toHaveLength(1);
 });
 
 it('requires confirmation for removal and protects owner controls',async()=>{

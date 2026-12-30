@@ -6,8 +6,18 @@ import {UserStore} from '../dist/db/users.js';
 import {emptyDirectoryConfiguration} from '@frontbase/edge-core/directory/configuration';
 import {SiteConfigurationStore} from '../dist/api/site-configuration-store.js';
 import {PagesStore} from '../dist/api/pages-store.js';
+import {teamActivationUrl} from '../dist/api/email/transactional.js';
+import {teamPreview} from '../dist/api/team-preview.js';
 import {teamAllows} from '../dist/api/team-policy.js';
 
+for(const badOrigin of ['http://evil.example','https://trusted.example@evil.example','https://evil.example/path',
+    'javascript:alert(1)','https://evil.example/#token','https://evil.example?arg','https://evil.example\\bad','https://evil.example\n']) {
+    assert.equal(teamActivationUrl(badOrigin),undefined);
+}
+assert.equal(teamActivationUrl('https://SITE.example/'),'https://site.example/frontbase-admin/activate-team');
+const preview=teamPreview('<head><title>Test</title><meta property="og:image" content="old"><script src="app.js"></script></head>',
+    'https://workspace.example','Example <script>bad</script>');
+assert(!preview.includes('<script>bad')&&!preview.includes('old')&&preview.includes('Team invitation')&&preview.includes('src="app.js"'));
 const db=sqliteRunner(':memory:');
 await migrateUp(db);
 let time=Date.now();
@@ -46,6 +56,8 @@ await call('team',null,null,401);
 await call('team/invite',owner,invite,403,'https://other.invalid');
 for(const role of ['master_admin','owner','team_custom_w','team_custom_p','team_custom_rp','team_bad'])
     await call('team/invite',owner,{...invite,role},422);
+assert.deepEqual((await list()).mail,{provider:'none',state:'unconfigured'});
+await call('team/invite',owner,{...invite,method:'email'},409);
 const first=await create();
 const snapshot=await list();
 assert(!JSON.stringify(snapshot).includes(first.code));

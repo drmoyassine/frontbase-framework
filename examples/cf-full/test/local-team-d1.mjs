@@ -9,7 +9,7 @@ const {Miniflare,convertV4MiniflareOptions}=createRequire(realpathSync(join(root
 const email='operator@example.test',password=randomUUID()+'Aa1!',origin='https://fixture.example';
 const opts=convertV4MiniflareOptions({name:'vu-fixture',modulesRoot:join(root,'examples/cf-full/dist'),modules:['worker.mjs','pg-worker.mjs'].map(name=>({type:'ESModule',path:join(root,'examples/cf-full/dist',name)})),
  compatibilityDate:'2026-09-14',compatibilityFlags:['nodejs_compat'],host:'127.0.0.1',port:0,
- d1Databases:{DB:'team-disposable'},bindings:{ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:'owner',SESSION_SECRET:randomUUID()},
+ d1Databases:{DB:'team-disposable'},bindings:{FRONTBASE_TEAM_ORIGIN:'https://public.example',ADMIN_EMAIL:email,ADMIN_PASSWORD:password,ADMIN_ROLE:'owner',SESSION_SECRET:randomUUID()},
  outboundService:()=>new Response('Offline',{status:403})});
 const mf=new Miniflare({...opts,telemetry:{enabled:false}});
 try{
@@ -24,10 +24,15 @@ const owner=cookie;
 const person={email:'team@example.invalid',password:randomUUID()+'aA!'};
 const invite=await post('invite',{email:person.email,role:'team_custom_ra',method:'code'});
 assert.equal(invite.status,201);
-const {code}=await invite.json();
+const {code,activationUrl}=await invite.json();
+assert.equal(activationUrl,'https://public.example/frontbase-admin/activate-team');
 cookie='';
-assert.equal((await post('activate',{...person,code})).status,201);
-assert.equal((await post('activate',{...person,code})).status,400);
+assert.equal((await post('activate',{...person,code})).status,403,'unconfigured host denied');
+const site=new URL(activationUrl).origin;
+const activate=()=>mf.dispatchFetch(site+'/api/team/activate',{method:'POST',
+ headers:{origin:site,'content-type':'application/json'},body:JSON.stringify({...person,code})});
+assert.equal((await activate()).status,201);
+assert.equal((await activate()).status,400);
 const login=await call('auth/login','POST',person);
 assert.equal(login.status,200);
 const member=login.headers.get('set-cookie').split(';')[0];

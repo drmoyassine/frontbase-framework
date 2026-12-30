@@ -29,7 +29,15 @@ const env = {DB:db,FRONTBASE_PUBLIC_ORIGIN:origin,SESSION_SECRET:'fixture-admin-
 const mail = process.argv.includes('--mail');
 const messages = [];
 if (mail) {
-    env.FRONTBASE_EMAIL = {async send(message) { messages.push(message); }};
+    env.FRONTBASE_TEAM_ORIGIN = 'https://workspace.example/';
+    env.FRONTBASE_TEAM_NAME = 'Example Site';
+    env.FRONTBASE_TEAM_EMAIL = '1';
+    globalThis.FRONTBASE_SITE_MEDIA={logoUrl:'https://workspace.example/static/brand.png'};
+    env.FRONTBASE_MAIL_RECIPIENTS = 'any';
+    env.FRONTBASE_EMAIL = {async send(message) {
+        if(message.to==='reject@example.invalid') throw Error('secret fixture response');
+        messages.push(message);
+    }};
     env.FRONTBASE_MAIL_FROM = 'frontbase@example.com';
 }
 const ctx = {waitUntil(promise) { void promise.catch(()=>{}); },passThroughOnException() {}};
@@ -54,7 +62,62 @@ try {
         const code = messages[0].text.split('\n').at(-1);
         assert.equal((await call('/api/account/authenticator/mail/confirm/',{code},session)).status,200);
         assert.equal((await call('/api/pages/',undefined,session)).status,200);
-        console.log('Built Worker fresh install: mailbox confirmation unlock passed');
+        const readTeam=async()=>await (await call('/api/team',undefined,session)).json();
+        const team=await readTeam();
+        const url='https://workspace.example/frontbase-admin/activate-team';
+        assert.equal(team.activationUrl,url);
+        for(const host of [origin,'https://workspace.example']){
+            const response=await worker.fetch(new Request(host+'/frontbase-admin/activate-team'),env,ctx);
+            assert.equal(response.status,200);
+            assert.match(response.headers.get('cache-control'),/no-store/);
+            assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+            const preview=await response.text();
+            assert(preview.includes('content="Team invitation · Example Site"'));
+            assert(preview.includes('content="https://workspace.example/static/brand.png"'));
+            assert(!preview.includes('Build Apps Visually')&&!preview.includes(email));
+        }
+        assert.deepEqual(team.mail,{provider:'cloudflare',state:'ready'});
+        const invitation={email:'qa@example.invalid',role:'team_viewer',method:'email'};
+        const send=details=>call('/api/team/invite',details,session);
+        const rejected=await send({...invitation,email:'reject@example.invalid'});
+        assert.equal(rejected.status,502);
+        assert(!(await rejected.text()).includes('secret fixture'));
+        assert.equal((await readTeam()).pending.length,0);
+        assert.equal((await send({...invitation,origin:'https://other.example'})).status,422);
+        const created=await send(invitation);
+        assert.equal(created.status,201);
+        assert.deepEqual(Object.keys(await created.json()).sort(),['expiresAt','sent']);
+        assert.equal((await send(invitation)).status,409);
+        assert.equal(messages.length,2);
+        assert.equal(messages[1].to,invitation.email);
+        const link=messages[1].text.split('\n')[1];
+        assert(link.startsWith(url+'#'));
+        assert(messages[1].html.includes('href="'+link+'"'));
+        const activationCode=new URL(link).hash.slice(1);
+        assert(!JSON.stringify(await readTeam()).includes(activationCode));
+        const activate=()=>worker.fetch(new Request('https://workspace.example/api/team/activate',{
+            method:'POST',headers:{origin:'https://workspace.example','content-type':'application/json'},
+            body:JSON.stringify({email:invitation.email,password,code:activationCode})
+        }),env,ctx);
+        const alternate='https://workspace.example';
+        const reject=await worker.fetch(new Request('https://unknown.example/api/team/activate',{
+            method:'POST',headers:{origin:'https://unknown.example','content-type':'application/json'},
+            body:JSON.stringify({email:invitation.email,password,code:activationCode})
+        }),env,ctx);
+        assert.equal(reject.status,403);
+        const unknown=await worker.fetch(new Request('https://unknown.example/api/auth/me',{headers:{cookie:session}}),env,ctx);
+        assert.equal(unknown.status,403);
+        const oauth=await worker.fetch(new Request(alternate+'/api/provider-oauth/status',{headers:{cookie:session}}),env,ctx);
+        assert.equal(oauth.status,403);
+        assert.equal((await activate()).status,201);
+        const login=await worker.fetch(new Request(alternate+'/api/auth/login',{
+            method:'POST',headers:{origin:alternate,'content-type':'application/json'},
+            body:JSON.stringify({email:invitation.email,password})
+        }),env,ctx);
+        assert.equal(login.status,200);
+        assert.equal((await activate()).status,400);
+        assert.equal((await readTeam()).pending.length,0);
+        console.log('Built Worker mailbox confirmation, synthetic invitation, rejection cleanup and alternate host activation passed');
     } else {
         assert.equal((await call('/api/account/authenticator/mail/',{},session)).status,503);
         const options = await call('/api/account/authenticator/options/',{password},session);

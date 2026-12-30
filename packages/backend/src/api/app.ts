@@ -19,6 +19,7 @@ import { registerBucketUploadSecurityRoutes } from './routes/bucket-upload-secur
 import {writePublishedForm} from './form-record-write.js';
 import { resolveDatasourceConfig } from './credential-resolver.js';
 import { supabasePostgrestHeaders } from '@frontbase/edge-infra/supabase-http';
+import { teamActivationUrl, type TeamMail } from './email/transactional.js';
 import type { TransactionalSender } from './email/messages.js';
 import { configuredMenuAudienceResolver } from './menu-audience-host.js';
 import { renderLiveLayoutPublication } from './live-layout-serving.js';
@@ -151,6 +152,8 @@ export interface CreateApiAppDeps {
     passwordResetDelivery?: (email: string, token: string) => Promise<void>;
     accountMail?: AccountMail;
     inquiryMail?: TransactionalSender;
+    teamOrigin?: string;
+    teamMail?: TeamMail;
     /** Fixed HTTPS origin for self-hosted administrator passkeys. */
     adminPasskeyOrigin?: string;
     adminMfa?: AdminMfa;
@@ -376,6 +379,23 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
     };
+    // Direct OAuth formerly guarded the whole API via its catch-all.
+    // Preserve that host boundary and admit only an explicitly trusted team
+    // origin for workspace use. Provider callbacks retain their own origin.
+    if (!deps.providerOAuth.relay) {
+        const trusted=deps.cloudMode?undefined:teamActivationUrl(deps.teamOrigin);
+        const site=trusted?new URL(trusted).origin:undefined;
+        app.use('*',async(c,next)=>{
+            const origin=new URL(c.req.url).origin;
+            c.header('Cache-Control','no-store');
+            c.header('Referrer-Policy','no-referrer');
+            c.header('X-Content-Type-Options','nosniff');
+            c.header('X-Frame-Options','DENY');
+            c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+            if(origin!==configuration.origin && origin!==site)return c.json({error:'oauth_refused'},403);
+            return next();
+        });
+    }
     if (deps.providerOAuth.relay) {
         const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
         for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
@@ -548,7 +568,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     }
 
     const localTeam = !deps.cloudMode && deps.sessionSecret && deps.userStoreFor;
-    if(localTeam) publicActivation(app,runner,now);
+    if(localTeam) publicActivation(app,runner,now,deps.teamOrigin,deps.adminPasskeyOrigin);
     // 3. UNAUTHENTICATED auth ops only (login/logout/signup/forgot/reset/invite/
     //    accept/check-slug) — a user can't present a session to log in. The
     //    AUTHENTICATED auth ops (me + security console) are registered AFTER the
@@ -660,7 +680,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     app.use('*', contractRequestValidation());
     if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
         registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
-    if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits());
+    if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits(),deps.teamOrigin,deps.teamMail);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);

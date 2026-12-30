@@ -7,12 +7,13 @@ import {UserStore} from '../../db/users.js';
 import {PagesStore} from '../pages-store.js';
 import {SiteConfigurationStore} from '../site-configuration-store.js';
 import {privatePagesBlocked,type PlanLimits} from '../plans/gates.js';
+import {teamActivationUrl,type TeamMail} from '../email/transactional.js';
 import {teamGrants} from '../team-policy.js';
 
 type App=Hono<{Variables:ConsoleAuthVars}>;
 const email=z.string().trim().email().max(254).transform(s=>s.toLowerCase());
 const role=z.string().max(24).refine(r=>r==='admin'||!!teamGrants(r));
-const invite=z.object({email,role,method:z.enum(['link','code'])}).strict();
+const invite=z.object({email,role,method:z.enum(['link','code','email'])}).strict();
 const activation=z.object({email,code:z.string().regex(/^[rd][a-f0-9]{32}$/),password:z.string().min(12).max(128)}).strict();
 const member=z.object({id:z.string().regex(/^tm-[a-f0-9-]{36}$/),role:role.nullable()}).strict();
 const pending=z.object({...invite.shape,id:member.shape.id,expiresAt:z.string().datetime(),digest:z.string().length(64)}).strict();
@@ -24,7 +25,9 @@ const bad={detail:'The activation details are invalid or expired.'};
 const conflict={detail:'This address already has access or a pending invitation.'};
 const keyFor=async(address:string)=>prefix+await digest(address);
 
-export function publicActivation(app:App,db:DbRunner,now:()=>string) {
+export function publicActivation(app:App,db:DbRunner,now:()=>string,teamOrigin?:string,adminOrigin?:string) {
+    // Keep outstanding links on the original dashboard host redeemable.
+    const allowed=[teamOrigin,adminOrigin].map(teamActivationUrl).filter(Boolean);
     app.use('/api/team/*',bodyLimit({maxSize:4096,onError:c=>c.json({detail:'Request too large.'},413)}));
     app.use('/api/team/*',async(c,next)=>{
         c.header('Cache-Control','private, no-store');
@@ -34,6 +37,9 @@ export function publicActivation(app:App,db:DbRunner,now:()=>string) {
         await next();
     });
     app.post('/api/team/activate',async c=>{
+        if((teamOrigin!==undefined||adminOrigin!==undefined)&&
+            !allowed.includes(new URL(c.req.url).origin+'/frontbase-admin/activate-team'))
+            return c.json({detail:'Use the activation address from your invitation.'},403);
         const input=activation.safeParse(await c.req.json().catch(()=>null));
         if(!input.success)return c.json(bad,400);
         const {email:address,code,password}=input.data;
@@ -60,7 +66,13 @@ export function publicActivation(app:App,db:DbRunner,now:()=>string) {
     });
 }
 
-export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(tenant:string)=>Promise<PlanLimits|null>){
+export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(tenant:string)=>Promise<PlanLimits|null>,
+    teamOrigin?:string, transport?:TeamMail){
+    const activationUrl=teamActivationUrl(teamOrigin);
+    const mail={
+        provider:transport?.provider??'none',
+        state:transport?.status==='configured'?(activationUrl&&transport.send?'ready':'invalid'):transport?.status??'unconfigured'
+    };
     const reservations=async(tenant:string)=>{
         const rows=await db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key LIKE ?',[tenant,prefix+'%']);
         return rows.map(row=>({row,item:pending.parse(JSON.parse(String(row.value)))}));
@@ -91,7 +103,7 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
         if(!owner(tenant,c.get('principal').user))return c.json({detail:'Owner access required.'},403);
         const members=await new UserStore(db,tenant).listUsers();
         const items=await reservations(tenant);
-        return c.json({members:members.map(u=>({...u,managed:managed(u)})),
+        return c.json({activationUrl:teamOrigin===undefined?undefined:activationUrl??'',mail,members:members.map(u=>({...u,managed:managed(u)})),
             pending:items.filter(({item})=>Date.parse(item.expiresAt)>Date.parse(now())).map(({item:{id,email,role,method,expiresAt}})=>({id,email,role,method,expiresAt}))});
     });
     app.post('/api/team/invite',async c=>{
@@ -100,6 +112,10 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
         const input=invite.safeParse(await c.req.json().catch(()=>null));
         if(!input.success)return c.json({detail:'Choose a valid address and role.'},422);
         const stamp=now();
+        if(teamOrigin!==undefined&&!activationUrl)
+            return c.json({detail:'Check the configured HTTPS team origin before creating an invitation.'},503);
+        const deliver=input.data.method==='email';
+        if(deliver&&mail.state!=='ready')return c.json({detail:'Email invitations are unavailable. Use a private link or activation code.'},409);
         const key=await keyFor(input.data.email);
         for(const {row,item} of await reservations(tenant)){
             if(Date.parse(item.expiresAt)<=Date.parse(stamp))
@@ -115,7 +131,23 @@ export function registerLocalTeam(app:App,db:DbRunner,now:()=>string,limits:(ten
             '(SELECT COUNT(*) FROM users WHERE tenant_slug=?)+(SELECT COUNT(*) FROM settings WHERE tenant_slug=? AND key LIKE ?) < ? '+
             'ON CONFLICT DO NOTHING',[tenant,key,JSON.stringify(record),stamp,input.data.email,tenant,tenant,prefix+'%',cap]);
         if(inserted!==1)return c.json({...conflict,detail:conflict.detail+' Check the workspace seat limit.'},409);
-        return c.json({code,expiresAt},201);
+        if(deliver){
+            const link=activationUrl+'#'+code;
+            try{
+                await transport!.send!({
+                    to:record.email,subject:'Invitation to join '+new URL(activationUrl!).hostname,
+                    text:'You have been invited to a workspace. Set your password using this private link within 24 hours.\n'+link+
+                        '\nIf you did not expect this invitation, ignore this message.',
+                    html:'<p>You have been invited to a workspace.</p><p><a href="'+link+'">Activate your account</a> within 24 hours. Keep this link private.</p><p>If you did not expect this invitation, ignore this message.</p>'
+                });
+            }catch{
+                // Remove only this reservation. An ambiguous provider timeout must not leave an unused live link.
+                await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,JSON.stringify(record)]);
+                return c.json({detail:'Email acceptance could not be confirmed. Check the member list before retrying.'},502);
+            }
+            return c.json({sent:true,expiresAt},201);
+        }
+        return c.json({code,expiresAt,activationUrl},201);
     });
     app.post('/api/team/revoke',async c=>{
         const tenant=c.get('tenant');

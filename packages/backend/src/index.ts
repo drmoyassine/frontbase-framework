@@ -312,6 +312,7 @@ export {withFrontendEditor} from './api/frontend-editor.js';
 export {frontendSourceLocale,projectSourceFrontendCopy} from './api/routes/frontend-edit.js';
 export {publishedLiveQuery} from './api/published-live-query.js';
 export {configuredMenuAudienceResolver} from './api/menu-audience-host.js';
+export {teamPreview} from './api/team-preview.js';
 export {resolveAppMenuLayout,readPublicSiteName} from './api/menus-runtime.js';
 // A-25 Phase 4 cloud: the global plan catalog (cloud-boot seed + reads).
 export {
@@ -327,8 +328,8 @@ export {
     teamCapExceeded, privatePagesBlocked, apiAccessBlocked, startOfMonth, deploysThisMonth,
 } from './api/plans/gates.js';
 export type { PlanLimits } from './api/plans/gates.js';
-export { createTransactionalMail } from './api/email/transactional.js';
-export type { TransactionalEmailEnv } from './api/email/transactional.js';
+export { createTransactionalMail, createTeamMail } from './api/email/transactional.js';
+export type { TransactionalEmailEnv, TeamMail } from './api/email/transactional.js';
 
 // Resend delivery and legacy host constructors.
 export {
