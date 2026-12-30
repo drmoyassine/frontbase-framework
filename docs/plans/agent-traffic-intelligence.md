@@ -18,3 +18,7 @@ Deliver the same meaningful HTML, accessible headings and links to people and cr
 ## Boundaries
 
 Use existing Analytics navigation. Label the data source, coverage and unit for every comparison. Do not add counts across providers. Native tracking respects consent and retention. No raw user-agent strings, credentials, identifiers or visitor-level histories in monitoring exports. Isolate the consumer pin from framework main and package releases. Record a phase result before advancing.
+
+## Phase 1 checkpoint · 30 December 2026
+
+[Serving results, search recommendations and approval boundaries](../evidence/agent-traffic-phase1.md). Fixed monitoring window complete. The isolated pin passed production checks. The evidence supports overlapping independent reads in controlled conditions. A sustained tail improvement remains unproven. Retain 5xx attribution and p95 as follow-ups and stop broad cache changes. Next in the roadmap is GA-0, inventory existing tags, consent and data ownership before connecting any provider.

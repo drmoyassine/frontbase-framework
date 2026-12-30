@@ -1,4 +1,4 @@
-2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Claimed Phase 1 · serving measurements, search parity and bounded improvements.
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). [Phase 1 checkpoint](../evidence/agent-traffic-phase1.md) · monitoring and bilingual serving checks complete. Performance attribution remains limited.
 
 2026-12-30 · [TM-4 follow-up](../plans/serving-and-mail.md) qualified on the isolated consumer pin. One disposable invitation and seven controlled confirmations reached the test inbox. Seven CRM receipts matched. This supersedes earlier pending delivery notes. Framework changes remain in review. Inbound routing unchanged.
 

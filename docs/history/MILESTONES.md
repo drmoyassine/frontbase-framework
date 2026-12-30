@@ -1,4 +1,4 @@
-2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Six phases approved. Phase 1 active. Provider integrations, intent estimates and automated interventions remain planned.
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Six phases approved. [Phase 1 measured and tested on the isolated pin](../evidence/agent-traffic-phase1.md). Tail latency and 5xx attribution remain open. Provider integrations, intent estimates and automated interventions remain planned.
 
 2026-12-30 · [TM-4](../plans/serving-and-mail.md) implemented on the review branch and verified on the isolated consumer deployment. Private activation recovery, sender-restricted outbound delivery and seven live forms qualified. The earlier TM-4 hold below is superseded. TM-5, TM-6 and inbound mail remain separate.
 
