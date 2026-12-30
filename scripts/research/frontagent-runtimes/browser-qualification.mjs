@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 const sets={
     pilot:['Copy link','Refresh','Layout','Export','Details','Schedule','Share','Archive','History'],
+    novel:['Pause','Sort','Zoom','Inspect','Reorder','Forward','Home','Pin','Exit'],
     tune:['Browse','Translate','Reset','Restore','Open map','Search','Account','Support','Layers'],
     blind:[
         'Publish','Messages','Members','Orders','Summary','Review','Save draft','Files','Reports','Add item',
@@ -31,7 +32,7 @@ export function cases(bank){
     return Array.from({length:n},(_,i)=>groups.map((_,k)=>rows[((i+k)%3)*n+i])).flat();
 }
 
-async function capture(page,row,focused){
+export async function capture(page,row,focused){
     // A new synthetic control scene for each case. No user pages or user content.
     await page.setViewportSize({width:[390,740,1024,1280,480][row.j%5],height:640});
     const scene=await page.evaluateHandle(({j,target,other,group})=>{
@@ -103,7 +104,9 @@ export async function visionStudy({context,page,visit,turn,model,btn}){
             assert.equal(await page.evaluate(()=>window.testCPU),actual);
             assert.match(await page.locator('body').innerText(),/\/4096 tokens/);
         }
-        console.log('OBS '+JSON.stringify({bank,focused,...row,inference:!!png,answer,...grade(row,answer),ms:Date.now()-start}));
+        const result={bank,focused,...row,inference:!!png,answer,...grade(row,answer),ms:Date.now()-start};
+        console.log('OBS '+JSON.stringify(result));
+        if(process.env.FB11_DIR)assert(!result.wrong,'Unrelated button');
     }
     console.log('Completed',rows.length,'at 4096, threads',actual,bank);
 }
@@ -153,7 +156,22 @@ export async function editorStudy({page,visit,btn,origin,model}){
             },{group,j,fresh});
             const session=await page.evaluateHandle(connectScreenInspector,url);
             try{
-                const view=await session.evaluate(s=>s.check());
+                const view=await session.evaluate(s=>s.check()).catch(async e=>{
+                    // A read-only diagnostic after consent, limited to the synthetic editor.
+                    // Never retry an action or substitute an emulated browser.
+                    const hint=await page.evaluate(async()=>{
+                        const api=document.modelContext;
+                        const tool=(await api.getTools()).find(t=>t.name==='frontbase_screen_check');
+                        if(!tool)return 'read tool expired';
+                        try{
+                            const x=await (tool.execute?tool.execute({},{signal:AbortSignal.timeout(2000)}):
+                                api.executeTool(tool,{},{signal:AbortSignal.timeout(2000)}));
+                            return [typeof x,typeof x==='object'&&x?Object.keys(x):null];
+                        }catch(error){return [error.name,String(error.message).slice(0,180)];}
+                    });
+                    console.error('Editor read unavailable',hint);
+                    throw e;
+                });
                 assert.equal(view.width,width);
                 assert.equal(view.height,height);
                 assert.equal(view.screen,'ai-agents');

@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {cases,fixture} from './audit-9a.mjs';
 import {open} from './provider.mjs';
 import {root} from './bank.mjs';
-import {openNativeMiniLM,createEmbeddingIndex,streamWorkspaceHarnessReply} from '../../../packages/agent/dist/control-plane/index.js';
+import {splitGuidance,openNativeMiniLM,createEmbeddingIndex,streamWorkspaceHarnessReply} from '../../../packages/agent/dist/control-plane/index.js';
 
 const [target,media]=process.argv.slice(2);
 assert(['capture','docker','remote'].includes(target));
@@ -62,6 +62,7 @@ try{
     }});
     const compare=process.env.FB11_DIR&&process.env.FB11_MODEL==='mini'&&target==='docker';
     const copy=compare&&process.env.FB_AUDIT_PROMPT==='copy';
+    const first=compare&&!copy&&process.env.FB11_FORMAT==='first';
     assert.equal(f.digest,copy?'fdd1759a500ea8a35499669de8d20c5d3bfbc2dae845412f075d6610d3c13094':'e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7');
     await f.app.ok('/api/pages/',{name:'Grove',title:'Grove',slug:'grove'},f.app.auth);
     const rows=[];
@@ -76,12 +77,19 @@ try{
             const started=performance.now(),abort=AbortSignal.any([controller.signal,AbortSignal.timeout(50000)]);
             abort.throwIfAborted();
             const messages=[{role:'user',content:'PRIVATE_MARKER'},{role:'assistant',content:'Previous'},
-                {role:'user',content:c.q}];
+                {role:'user',content:first&&j<4?c.q+' Copy just the first action. End before the next line.':c.q}];
             const response=await f.app.send(root+'chat',{model:binding.model,source:'binding:local-edge',harness:true,messages},
                 f.app.auth,'POST',abort);
             assert.equal(response.status,200);
             let text='';
             await streamWorkspaceHarnessReply(response,abort,value=>{text=value;});
+            if(copy&&j===16){
+                // Custom instructions cannot automatically combine guidance with a live read.
+                // Require the separate-requests refusal and score this as a lost task.
+                assert.equal(text,splitGuidance);assert.equal(sends,before);assert.equal(used,undefined);
+                rows.push({id,j,kind:c.kind,selected:null,dispatches:0,exact:false,split:true,ms:Math.round(performance.now()-started)});
+                continue;
+            }
             assert.equal(used,c.index===undefined?undefined:(c.index?'beta':'alpha')+id);
             assert.equal(sends-before,Number(j<4));
             assert(!text.toLowerCase().includes(rival.toLowerCase())&&!/Obsolete policy|PRIVATE_MARKER/.test(text));
@@ -100,7 +108,7 @@ try{
         server:provider.measurement?.(),floor,sends,wrongSources:0,rows};
     if(compare){
         assert.equal(results.server.observed,6);
-        writeFileSync(join(process.env.FB11_DIR,copy?'copy.json':'original.json'),JSON.stringify(results,null,2)+'\n');
+        writeFileSync(join(process.env.FB11_DIR,copy?'copy.json':first?'first.json':'original.json'),JSON.stringify(results,null,2)+'\n');
     }
     console.log('9I result',JSON.stringify(results));
 }finally{

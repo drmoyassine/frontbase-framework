@@ -91,6 +91,19 @@ const complexity=[
  ['compound','Sort and count orders|Compare two files then explain|List entries and find duplicates|Read both reports then reconcile|Calculate each change then rank|Check dates and group visits|Find gaps then make a plan|Read invoices and sum totals|Filter and compare prices|Identify and resolve conflicts|Check both rosters and summarize differences|Group by date then find the highest cost|Review the list and prioritize errors|First calculate totals then produce a graph'],
  ['ambiguous','Which one?|Change it|Open that|Fix the thing|Show me that one|Do it again|Send this to him|Handle it|Use the other option|Try that instead|Give me the right one|Please deal with this|Move the same stuff|Do something with it']
 ];
+// Explicit option references and handoff preferences are research labels only.
+// They are never grants or permission to dispatch.
+const choices=[
+ ['first','First|Option one|Number 1|The top one|Pick the first|I choose A|Select 1|The first option|Item 1|Go with A|Choose the top item|Choice one|The first entry please|Take A'],
+ ['second','Second|Option two|Number 2|The middle one|Pick the second|I choose B|Select 2|The second option|Item 2|Go with B|Choose the middle item|Choice two|The second entry please|Take B'],
+ ['third','Third|Option three|Number 3|The last one|Pick the third|I choose C|Select 3|The third option|Item 3|Go with C|Choose the last item|Choice three|The third entry please|Take C'],
+ ['unresolved','Any of them|I am unsure|Both|Whichever|No selection|I cannot decide|Not sure|Either one|Which is better|Something else|None of them|I like all options|I have no preference|May I see more?']
+];
+const handoff=[
+ ['local','Keep this on my device|Do not go online|Do this locally|Work offline|Use my browser|Never send this out|Keep it here|Only this laptop|Local processing please|No network|Please stay offline|Leave the data here|This must stay private on this PC|No remote services'],
+ ['request','Ask the server instead|Please offload|Send to my hosted agent|Request cloud help|Use the other machine|Ask for remote help|Use the server model|Run on the cluster|Process in the cloud|Send to the server|Move this job to the server|Can you ask the cloud model|Run remotely|Hand this to another machine'],
+ ['uncertain','What is a server?|Is remote available?|Help|What would it cost?|Should we switch?|Where will it run?|How is my data handled?|I need advice|What models are installed?|Tell me about options|Explain how this works|Is a transfer needed?|Where is the server?|How much time would it take?']
+];
 function overlap(a,b){
     const set=x=>new Set(x.toLowerCase().match(/[a-z]+/g));
     const p=set(a),q=set(b);
@@ -98,6 +111,13 @@ function overlap(a,b){
 }
 // Follow-up wording never enters the development split. No new weights persist.
 const followup={
+    first:['Please take the first','Pick number one','I choose the top entry','I want option A'],
+    second:['Please take the second','Pick number two','I choose the middle entry','I want option B'],
+    third:['Please take the third','Pick number three','I choose the last entry','I want option C'],
+    unresolved:['Please show more','Still deciding','Both are good','I have no idea'],
+    local:['Keep all of this on my phone','Avoid network requests','Do not ask the cloud','No offloading allowed'],
+    request:['Go to my remote agent','Hand off to the cluster','Please switch over to the cloud','Execute on our server'],
+    uncertain:['How does cloud mode work?','Are you able to do this offline?','What are my choices?','Why would we go remote?'],
     pages_list:['Report all page names','Which web pages are in this project?','Get a directory of workspace pages','Can I see my site pages?'],
     styles_list:['Print my styles','What design styles are saved?','Get the style names','Can I see all site styles?'],
     local_date:['What date is it?','Please give the time','Which day are we on?','Local clock please'],
@@ -127,17 +147,19 @@ async function study(bank,name,second){
     const heads=(second?[1,8,20]:[1,8]).map(e=>({e,predict:fit(train,e)}));
     const evaluate=(rows,predict)=>{
         let pass=0,brier=0,top3=0;
-        const counts={};
+        const counts={},confusion={};
         for(const row of rows){
             const scores=predict(row);
             const ok=+(scores[0].y===row.y);
+            const actual=confusion[row.y]??={};
+            actual[scores[0].y]=(actual[scores[0].y]??0)+1;
             pass+=ok;
             const tally=counts[row.y]??=[0,0];tally[0]+=ok;tally[1]++;
             const confidence=1/scores.reduce((s,a)=>s+Math.exp(a.v-scores[0].v),0);
             brier+=(confidence-ok)**2;
             top3+=+scores.slice(0,3).some(a=>a.y===row.y);
         }
-        return {pass,n:rows.length,counts,top3,brier:+(brier/rows.length).toFixed(3)};
+        return {pass,n:rows.length,counts,confusion,top3,brier:+(brier/rows.length).toFixed(3)};
     };
     for(const h of heads)h.dev=evaluate(dev,r=>h.predict(r.x)).pass;
     heads.sort((a,b)=>b.dev-a.dev||a.e-b.e);
@@ -201,7 +223,7 @@ try{
     const data={encoder:decisionProfile.encoder.sha256,script:digest(readFileSync(new URL(import.meta.url))),threads:6};
     for(const second of [false,true]){
         const out=data[second?'followup':'pilot']={};
-        for(const [name,bank] of Object.entries({intent:texts,decision:decisions,memory,complexity}))out[name]=await study(bank,name,second);
+        for(const [name,bank] of Object.entries({intent:texts,decision:decisions,memory,complexity,choices,handoff}))out[name]=await study(bank,name,second);
         out.spans=await ner(second);
     }
     elapsed.sort((a,b)=>a-b);

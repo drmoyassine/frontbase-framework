@@ -4,7 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
 import {createReadStream,readFileSync} from 'node:fs';
 import {availableParallelism} from 'node:os';
-import {resolve} from 'node:path';
+import {resolve,join,dirname} from 'node:path';
 import assert from 'node:assert/strict';
 const docker=(...args)=>execFileSync('docker',args,{encoding:'utf8',windowsHide:true,timeout:45000}).trim();
 
@@ -33,14 +33,24 @@ export async function open(target){
     // Optional test-only comparison. Do not change the default server command.
     const cap=process.env.FRONTAGENT_F5_CACHE_MIB;
     if(cap)assert.equal(cap,'128');
+    let projector;
+    if(process.env.FB11_VISION==='1'){
+        assert(process.env.FB11_DIR&&profile.id==='vision'&&profile.projector);
+        projector=join(dirname(file),profile.projector.name);
+        const hash=createHash('sha256');
+        for await(const chunk of createReadStream(projector))hash.update(chunk);
+        assert.equal(hash.digest('hex'),profile.projector.sha256);
+    }
     const cpus=Math.min(6,availableParallelism());
     const threads=Number(process.env.FRONTAGENT_TEST_THREADS||cpus);
     assert(Number.isInteger(threads) && threads>=1 && threads<=6);
     const id=docker('run','--rm','--pull=never','-d','--publish','127.0.0.1::8080','--cpus',String(cpus),
         '--memory','2304m','--memory-swap','2304m','--read-only','--tmpfs','/tmp:size=48m',
         '--mount','type=bind,source='+file+',target=/models/model.gguf,readonly',
+        ...(projector?['--mount','type=bind,source='+projector+',target=/models/mmproj.gguf,readonly']:[]),
         '--entrypoint','/app/llama-server',image,'--model','/models/model.gguf','--alias',model,
         '--host','0.0.0.0','--port','8080','--threads',String(threads),'--threads-batch',String(threads),'--ctx-size','4096',
+        ...(projector?['--mmproj','/models/mmproj.gguf','--no-mmproj-offload']:[]),
         '--parallel','1','--n-gpu-layers','0','--jinja','--no-warmup',
         ...(process.env.FRONTAGENT_F61_NO_SPIN==='1'?['--poll','0','--poll-batch','0']:[]),...(cap?['--cache-ram',cap]:[]));
     assert.match(id,/^[0-9a-f]{64}$/);
