@@ -1,4 +1,4 @@
-2026-12-30 · **FrontAgent 10 and 11A–11E in progress** · Matched stock CPU qualification and bounded research on existing free hardware, with synthetic data and no release or consumer changes.
+2026-12-30 · **[FrontAgent CPU and 11A–11E research checkpoint](../evidence/frontagent-11.md)** · Review branch only. Eight application paths completed the 4K regression replay. The shared page-read correction passed 100 authenticated reads and 100 denials. Stock profiles retained. Six-core browser qualification, live GPU measurements and an independent larger sample remain open. No rollout.
 
 2026-12-30 · **[FrontAgent plan reconciled through Module 10](../plans/frontagent-modules-9-11.md#program-status)** · [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) merged at `4697aabd`. The [14 successful jobs](https://github.com/drmoyassine/frontbase-framework/actions/runs/52716067310) cover integration. Live GPU inference, image accuracy and the matched runtime matrix remain open. Next proposed work pairs 10B/10J CPU qualification with [11A stock evaluation](../plans/frontagent-training.md#11a-evaluation-design). No training, release or site upgrade.
 

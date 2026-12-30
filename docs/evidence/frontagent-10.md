@@ -1,5 +1,7 @@
 # FrontAgent model and compute portability
 
+**Follow-up on the review branch.** See the [matched CPU and recovery report](frontagent-11.md) for the signed-in TLS endpoint, browser and Docker comparisons, projector check, raw model failure and remaining device-specific gaps. The original VPS observations below describe that earlier deployment only.
+
 Implementation and qualification are separate. [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged after all 14 checks passed. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52620722871) passed on `c57ddbba`. [Authenticated Docker rerun](benchmarks/frontagent-10/connected-9i.json) covers the post-fix grants on revision 2. Module 10 merged in [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) at `4697aabd` on 30 December 2026. No consumer deployment, npm release, purchased capacity or default acceleration change.
 
 ## Observed combinations

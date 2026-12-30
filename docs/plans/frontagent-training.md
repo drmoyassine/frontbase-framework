@@ -2,7 +2,7 @@
 
 This research is [Module 11 of the FrontAgent roadmap](frontagent-modules-9-11.md). Use the qualified harness and runtime baselines from Modules 9 and 10 before attributing failures to model weights.
 
-**Proposed scope after [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98), 30 December 2026.** Start with evaluation on existing hardware and stock assets. Training, teacher calls, extra model downloads, private-data collection, paid capacity and automatic upgrades remain outside the current authorization. Keep prompting, retrieval and runtime fixes in their owning modules. A stock model that wins the comparison stays in place.
+**Research checkpoint after [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98), 30 December 2026.** The [11A–11E report](../evidence/frontagent-11.md) supersedes the proposed starting point below. This branch tested the pinned stock models, temporary offline classifiers on frozen MiniLM features, two prompt variants and an exact read correction. Retain stock. No encoder or generator weights changed. Teacher calls, paid capacity, collection of user data, training a distributable adapter and automatic upgrades remain outside this evaluation.
 
 ## Proposed sprints
 
