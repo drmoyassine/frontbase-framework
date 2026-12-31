@@ -1,4 +1,4 @@
-2026-12-31 · [Cloudflare reporting repair](../plans/unified-connected-accounts.md) claimed. Verify scope support, reconnect, fresh account lists and duplicate prevention on the isolated pin.
+2026-12-31 · [Cloudflare reporting repair](../evidence/unified-connected-accounts.md) verified on the review branch and pin 247. Owner reauthorization and live reporting checks pending.
 
 2026-12-31 · [Initial deployment and permission review](../evidence/unified-connected-accounts.md) · Verified initial setup and existing reporting controls on the review branch. Pinned rollout 246 passed. Live owner authorization remains pending.
 

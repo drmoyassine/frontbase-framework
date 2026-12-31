@@ -2,6 +2,8 @@
 
 ## Cloudflare reporting repair · 31 December 2026
 
+2026-12-31 · [Cloudflare reporting repair](../evidence/unified-connected-accounts.md) verified on the review branch and pin 247. Owner reauthorization and live reporting checks pending.
+
 1. Compare the registered OAuth client and live relay against Cloudflare's scope catalog. Add only supported analytics reads, preserve deployment scopes and redirect URIs, verify both ends and record rollback. If consent cannot cover a read, keep the existing dedicated read-only option explicit.
 2. Let an administrator reauthorize the selected connection in place. Bind callbacks to the same tenant and Cloudflare identity. Return to reporting, check both scopes on the correct resources and never replace the reporting grant on failure.
 3. Refresh the provider list after OAuth even when an earlier list is cached. Show setup status immediately without persisting consent details or triggering another authorization.
