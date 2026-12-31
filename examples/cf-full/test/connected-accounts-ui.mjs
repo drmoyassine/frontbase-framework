@@ -113,6 +113,20 @@ try{
  assert.equal(installed,1);
  await page.reload();await pick('Disconnect reporting').waitFor();
  assert.equal(installed,1,'Reload must not replay the setup choice');
+ shared=false;
+ const legacy=randomUUID();
+ await page.route('**/api/edge-providers/',r=>r.fulfill({json:[legacy,connection].map(id=>({id,name:'Linked provider',provider:'cloudflare',is_active:true,has_credentials:true}))}));
+ await go('settings?tab=accounts&report=cloudflare&connection='+connection);
+ const chooser=page.getByRole('combobox',{name:'Cloudflare connection'});
+ await chooser.waitFor();
+ assert.equal(await chooser.inputValue(),connection);
+ assert.equal(await chooser.locator('option').count(),3);
+ assert((await chooser.innerText()).includes(legacy.slice(-8)));
+ await pick('Refresh accounts').click();
+ await pick('Find sites and Workers').click();
+ await visible('Matched the published Cloudflare route.');
+ assert.equal(installed,1);
+ assert.equal(saved,1);
  console.log('PASS explicit setup, safe reload, linked and unlinked review, denied access and retest');
  console.log('PASS existing Cloudflare connection, route match, token-free submission, unlink, reconnect dialog and mobile layout');
 } catch(e){if(page)console.log(page.url(),(await page.locator('body').innerText()).slice(-550));throw e}

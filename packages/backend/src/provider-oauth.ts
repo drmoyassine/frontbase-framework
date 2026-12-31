@@ -61,7 +61,7 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
     app.use(base+'/*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");if(new URL(c.req.url).origin!==deps.origin)return c.json({error:'oauth_refused'},403);return next();});
     // Returning through a same-origin POST restores Strict session cookies. Only an authorization
     // code visits the browser; access/refresh tokens are exchanged and persisted server-side.
-    app.get(base+'/callback.js',c=>c.body("const u=new URL(location.href),p=u.pathname.split('/').at(-2),body={code:u.searchParams.get('code'),state:u.searchParams.get('state')};history.replaceState(null,'',u.pathname);fetch('/api/provider-oauth/'+p+'/finish',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(async r=>{if(!r.ok)throw Error();const v=await r.json();location.replace(v.returnPath);}).catch(()=>{document.getElementById('status').textContent='Connection could not be completed. Return to setup or Connected Accounts and reconnect.';});",200,{'content-type':'text/javascript; charset=utf-8'}));
+    app.get(base+'/callback.js',c=>c.body("const u=new URL(location.href),p=u.pathname.split('/').at(-2),body={code:u.searchParams.get('code'),state:u.searchParams.get('state')};history.replaceState(null,'',u.pathname);fetch('/api/provider-oauth/'+p+'/finish',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const v=await r.json();if(!r.ok){if(v.error==='oauth_already_connected'){document.getElementById('status').textContent='Cloudflare is already connected. Return to Connected Accounts and choose Reconnect account.';return;}throw Error();}location.replace(v.returnPath);}).catch(()=>{document.getElementById('status').textContent='Connection could not be completed. Return to setup or Connected Accounts and reconnect.';});",200,{'content-type':'text/javascript; charset=utf-8'}));
     app.get(base+'/:provider/callback',c=>{
         if(!providers.includes(c.req.param('provider') as OAuthProvider)||c.req.url.length>8192)return c.text('Connection unavailable',404);
         return c.html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect provider</title></head><body><p id="status" role="status">Completing your connection…</p><script src="/api/provider-oauth/callback.js"></script></body></html>');
@@ -147,6 +147,6 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         const accountId=await deps.store.save(actor,authorization,pending.accountId);
         return c.json({accountId,returnPath:pending.returnPath});
     });
-    app.onError((_error,c)=>c.json({error:'oauth_connection_failed'},409));
+    app.onError((error,c)=>c.json({error:error.message==='oauth_already_connected'?error.message:'oauth_connection_failed'},409));
     return app;
 }

@@ -310,7 +310,7 @@ export function EdgeProvidersSection({onAnalytics}:{onAnalytics?:(id:string)=>vo
                                             )}
                                             <div>
                                                 <div className="flex items-center gap-2">
-                                                    <h4 className="font-medium text-sm">{p.name}</h4>
+                                                    <h4 className="font-medium text-sm">{p.name}{p.provider==='cloudflare'&&<span className="text-xs text-muted-foreground"> · {p.id.slice(-8)}</span>}</h4>
                                                     {p.is_active && <Badge variant="secondary" className="bg-green-500/10 text-green-500 hover:bg-green-500/20">Connected</Badge>}
                                                     {hasCredentials && (
                                                         <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 gap-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">

@@ -10,7 +10,7 @@
     "FRONTBASE_PUBLIC_ORIGIN": "https://oauth.example.com",
     "FRONTBASE_RELAY_MODE": "public-native",
     "FRONTBASE_CLOUDFLARE_OAUTH_CLIENT_ID": "REPLACE_WITH_REGISTERED_CLIENT_ID",
-    "FRONTBASE_CLOUDFLARE_OAUTH_SCOPES": "account-settings.read d1.read d1.write workers-scripts.edit workers-kv-storage.read workers-kv-storage.write workers-scripts.metadata_read",
+    "FRONTBASE_CLOUDFLARE_OAUTH_SCOPES": "account-settings.read d1.read d1.write workers-scripts.edit workers-kv-storage.read workers-kv-storage.write workers-scripts.metadata_read account-analytics.read analytics.read",
     "FRONTBASE_VERCEL_OAUTH_CLIENT_ID": "REPLACE_WITH_REGISTERED_CLIENT_ID",
     "FRONTBASE_VERCEL_OAUTH_INTEGRATION_SLUG": "REPLACE_WITH_REGISTERED_SLUG",
     "FRONTBASE_RELAY_PRIVACY": "REPLACE_WITH_REVIEWED_NOTICE",

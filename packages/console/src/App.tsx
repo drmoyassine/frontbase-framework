@@ -83,7 +83,9 @@ const queryClient = new QueryClient({
 const sessionQueries = new Set(['cloud-access','cloud-tenant','cloud-projects','tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
   'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
 const agentQueries = new Set(['edge-agent-profiles', 'workspace-frontagent-profile', 'visitor-route-catalog']);
-const sessionOnly = (key?: readonly unknown[]) => isListResponse(key) || agentQueries.has(String(key?.[0])) ||
+// OAuth returns in a new document. Never restore an old inventory or authorization status.
+const providerQueries = new Set(['edge-providers','provider-oauth-status']);
+const sessionOnly = (key?: readonly unknown[]) => providerQueries.has(String(key?.[0])) || isListResponse(key) || agentQueries.has(String(key?.[0])) ||
   (isCloud() && sessionQueries.has(String(key?.[0])));
 
 // Create localStorage persister

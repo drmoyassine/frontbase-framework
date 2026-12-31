@@ -16,6 +16,7 @@ const blank={account:'',zone:'',worker:'',host:''};
 export function CloudflareReporting({status,initial,busy,discover,connect,review}:Props){
  const {data=[],isLoading,isError,refetch}=useEdgeProviders();
  const providers=data.filter(p=>p.provider==='cloudflare'&&p.is_active);
+ const sameNames=providers.some((p,i)=>providers.some((other,j)=>i!==j&&other.name===p.name));
  const [manual,setManual]=useState(false),[selected,pick]=useState(initial??status.connection??'');
  const source=providers.find(p=>p.id===(selected||(providers.length===1?providers[0]?.id:'')));
  const [dialog,show]=useState<'add'|'edit'>(),[pending,wait]=useState(false);
@@ -92,12 +93,15 @@ export function CloudflareReporting({status,initial,busy,discover,connect,review
       <label className="block text-sm">Cloudflare connection
        <select className={input} name="connection" required value={source?.id??''} onChange={e=>{reset();pick(e.target.value)}}>
         <option value="" disabled>Choose a connection</option>
-        {providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        {providers.map(p=><option key={p.id} value={p.id}>{p.name}{sameNames?' · '+p.id.slice(-8):''}</option>)}
        </select>
       </label>:<p className="text-sm">No active Cloudflare accounts yet.</p>}
+     {sameNames&&<p className={muted}>Multiple saved connections share a name. Match the ID ending with the provider card below. Reconnect the entry you use to keep its links.</p>}
+     {initial&&!source&&!isLoading&&<p role="alert">The selected connection is unavailable. Refresh the list or choose another connection.</p>}
      <div className="flex flex-wrap gap-2">
       {source&&<Button type="button" variant="outline" onClick={()=>void scan()}>{pending?'Checking…':inventory?'Refresh resources':'Find sites and Workers'}</Button>}
-      <Button type="button" variant="outline" onClick={()=>show('add')}>Add Cloudflare account</Button>
+      <Button type="button" variant="outline" onClick={()=>show('add')}>{providers.length?'Add a different account':'Add Cloudflare account'}</Button>
+      <Button type="button" variant="outline" onClick={()=>void refetch()}>Refresh accounts</Button>
      </div>
      {error&&<p role="alert" className="text-sm">{error}</p>}
           {source&&error&&<button type="button" className="underline text-xs" onClick={()=>{say('');setInventory({accounts:[],zones:[],workers:[],warnings:[]})}}>Enter resource details manually</button>}
@@ -135,6 +139,7 @@ export function CloudflareReporting({status,initial,busy,discover,connect,review
     </div>}
     {reviewError&&<p role="alert">{reviewError}</p>}
     <p className={muted}>Reports need Account Analytics Read and Zone Analytics Read. For discovery include Account Settings Read, Zone Read, Workers Scripts Read and Workers Routes Read. Limit access to your account and site.</p>
+    {report&&Object.values(report.checks).some(v=>v==='Check access or resource'||v==='Access denied')&&<p role="alert">Confirm the selected site. If access is missing, reconnect the same account and allow both analytics reads, then check again.</p>}
     <p className={muted}>For an API token, update its permissions in Cloudflare and check again. For OAuth, reconnect and approve the requested scopes. Only scopes configured by your host are available. A shared credential change affects all its uses.</p>
     <div className="flex flex-wrap items-center gap-3">
      {(linked||source&&!manual)&&<Button type="button" disabled={blocked} variant="outline" size="sm" onClick={()=>void checkAccess()}>{pending?'Checking…':'Check again'}</Button>}
@@ -143,7 +148,7 @@ export function CloudflareReporting({status,initial,busy,discover,connect,review
     </div>
    </div>
   </details>
-  {dialog&&<ConnectProviderDialog provider="cloudflare" open onOpenChange={o=>{if(!o)show(undefined)}}
+  {dialog&&<ConnectProviderDialog provider="cloudflare" reporting open onOpenChange={o=>{if(!o)show(undefined)}}
     editProvider={dialog==='edit'?edit:undefined} onConnected={id=>{show(undefined);reset();pick(id);void refetch()}}/>}
  </section>
 }

@@ -34,8 +34,10 @@ const VALID_TABS: string[] = CLOUD
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
-  const [analyticsTarget,chooseAnalytics]=React.useState<{id:string}>();
   const [searchParams, setSearchParams] = useSearchParams();
+  // This return hint selects a saved row only. It cannot link reports or consume setup consent.
+  const [analyticsTarget,chooseAnalytics]=React.useState<{id:string}|undefined>(()=>
+    searchParams.get('report')==='cloudflare'?{id:searchParams.get('connection')||''}:undefined);
   const master=useAuthStore(s=>s.user?.is_master);
   const rawTab = searchParams.get('tab');
   const activeTab: SettingsTab = rawTab && VALID_TABS.includes(rawTab)

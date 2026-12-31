@@ -8,7 +8,7 @@ import {providerOAuthStore} from '../dist/provider-oauth-store.js';import {Phase
 const relayOrigin='https://relay.example',origin='https://installation.example',target={origin,host:'docker',purpose:'connect'};
 const db=sqliteRunner(':memory:'),appDB=sqliteRunner(':memory:');await migrateUp(appDB);let clock=Date.now(),verified=0,exchanges=0,refuseOwner=false,establishedKey;
 const cipher=await createSecretCipher('relay-vault-fixture-key'),appCipher=await createSecretCipher('installed-app-fixture-key');
-const clients={cloudflare:{provider:'cloudflare',clientId:'private-fixture',scopes:['account:read'],redirectUri:relayOrigin+'/api/provider-oauth/cloudflare/callback'}};
+const clients={cloudflare:{provider:'cloudflare',clientId:'private-fixture',scopes:['account-settings.read','account-analytics.read','analytics.read'],redirectUri:relayOrigin+'/api/provider-oauth/cloudflare/callback'}};
 const provider=async(url,init)=>{
  assert.equal(init.redirect,'manual');
  if(String(url).endsWith('/token')){exchanges++;const p=new URLSearchParams(init.body);assert.ok(p.get('code_verifier'));return Response.json({access_token:'fixture-sensitive-provider-token',refresh_token:'fixture-sensitive-refresh-token',token_type:'bearer',expires_in:3600});}
@@ -28,10 +28,12 @@ const ordinary=await mounted.fetch(new Request('https://preview.example/api/ordi
 assert.equal(ordinary.status,200);assert.equal(ordinary.headers.get('content-security-policy'),null);
 assert.equal((await mounted.fetch(new Request('https://preview.example/api/provider-oauth/receiver-proof'))).status,403,'relay origin check stays enforced');
 const cookie=r=>r.headers.get('set-cookie').split(';')[0];
-async function flow(clientFor=client,providerName='cloudflare'){
- const start=await clientFor('/api/provider-oauth/'+providerName+'/start',{body:{returnPath:'/frontbase-admin/settings?tab=accounts'}});assert.equal(start.status,200);const clientCookie=cookie(start),url=new URL((await start.json()).url);if(establishedKey)assert.ok(!url.href.includes(establishedKey),'registration secret never enters browser URL');
+async function flow(clientFor=client,providerName='cloudflare',accountId){
+ const start=await clientFor('/api/provider-oauth/'+providerName+'/start',{body:{accountId,returnPath:'/frontbase-admin/settings?tab=accounts'}});assert.equal(start.status,200);const clientCookie=cookie(start),url=new URL((await start.json()).url);if(establishedKey)assert.ok(!url.href.includes(establishedKey),'registration secret never enters browser URL');
  const opened=await call(url.pathname+url.search);assert.equal(opened.status,200);const relayCookie=cookie(opened);assert.ok(!(await opened.text()).includes('fixture-sensitive'));
- const begin=await call('/api/provider-oauth/'+providerName+'/start',{cookie:relayCookie,headers:{'x-frontbase-relay-proof':url.searchParams.get('challenge')},body:{returnPath:'/complete'}});assert.equal(begin.status,200);const state=new URL((await begin.json()).url).searchParams.get('state'),stateCookie=cookie(begin);
+ const begin=await call('/api/provider-oauth/'+providerName+'/start',{cookie:relayCookie,headers:{'x-frontbase-relay-proof':url.searchParams.get('challenge')},body:{returnPath:'/complete'}});assert.equal(begin.status,200);const authorizationURL=new URL((await begin.json()).url);
+ if(providerName==='cloudflare')assert.equal(authorizationURL.searchParams.get('scope'),clients.cloudflare.scopes.join(' '));
+ const state=authorizationURL.searchParams.get('state'),stateCookie=cookie(begin);
  // Another isolate resumes the same durable encrypted transaction.
  relay=createProviderOAuthRelay({...deps,vault:await sqlOAuthRelayVault(db,()=>clock)});
  const finish=await call('/api/provider-oauth/'+providerName+'/finish',{cookie:relayCookie+'; '+stateCookie,body:{state,code:'test-code'}});assert.equal(finish.status,200);const text=await finish.text();assert.ok(!text.includes('fixture-sensitive'));const complete=await call(JSON.parse(text).returnPath,{cookie:relayCookie});assert.equal(complete.status,302);const ticket=new URL(complete.headers.get('location')).searchParams.get('ticket');return {ticket,clientCookie};
@@ -116,7 +118,11 @@ relay=createProviderOAuthRelay(deps);
 const registeredReceiver=createProviderRelayClient({origin,relayOrigin,target:registered,mode:'authenticated',registrationKey:establishedKey,cipher:appCipher,store,now:()=>clock,authorize:async r=>r.headers.get('x-owner')==='yes'?{tenant:'test',subject:'owner'}:null,fetch:async(input,init)=>relay.fetch(new Request(String(input),init))});
 const rc=(path,opts)=>dispatch(registeredReceiver,origin,path,opts);
 assert.equal((await call('/connect?provider=cloudflare&challenge='+'x'.repeat(43)+'&target='+encodeURIComponent(JSON.stringify(registered)))).status,409,'unregistered receiver refused before consent');
-let registeredFlow=await flow(rc);
+const repeated=await flow(rc);
+const duplicate=await rc('/api/provider-oauth/cloudflare/relay-finish',{cookie:repeated.clientCookie,body:{ticket:repeated.ticket}});
+assert.equal(duplicate.status,409);
+assert.equal((await duplicate.json()).error,'oauth_already_connected');
+let registeredFlow=await flow(rc,'cloudflare',rows[0].id);
 assert.equal((await rc('/api/provider-oauth/cloudflare/relay-finish',{cookie:registeredFlow.clientCookie,body:{ticket:registeredFlow.ticket}})).status,200,'registered receiver reconnects');
 registeredFlow=await flow(rc);
 await db.exec('UPDATE _frontbase_native_claims SET receiver_proof = ? WHERE origin = ?',['z'.repeat(43),origin]);
@@ -140,5 +146,6 @@ const pf=await flow(pc);assert.equal((await pc('/api/provider-oauth/cloudflare/r
 assert.ok(publicKey);assert.equal(await verifyReceiver({origin:publicOrigin,host:'cloudflare',purpose:'connect'},await keyDigest(publicKey)),true);
 const publicReconnect=createProviderRelayClient({origin:publicOrigin,relayOrigin,target:{origin:publicOrigin,host:'cloudflare',purpose:'connect'},mode:'authenticated',registrationKey:publicKey,cipher:appCipher,store,now:()=>clock,authorize:async r=>r.headers.get('x-owner')==='yes'?{tenant:'test',subject:'owner'}:null,fetch:async(input,init)=>relay.fetch(new Request(String(input),init))});
 const pr=(path,opts)=>dispatch(publicReconnect,publicOrigin,path,opts);
-const prf=await flow(pr);assert.equal((await pr('/api/provider-oauth/cloudflare/relay-finish',{cookie:prf.clientCookie,body:{ticket:prf.ticket}})).status,200);
+const prf=await flow(pr,'cloudflare',rows[0].id);assert.equal((await pr('/api/provider-oauth/cloudflare/relay-finish',{cookie:prf.clientCookie,body:{ticket:prf.ticket}})).status,200);
+assert.deepEqual((await accounts.listEdgeResources('provider')).filter(x=>x.provider==='cloudflare').map(x=>x.id),[rows[0].id]);
 console.log('PASS public provider-verified native installation followed by registered reconnect');

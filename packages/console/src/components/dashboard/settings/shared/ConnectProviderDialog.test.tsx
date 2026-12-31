@@ -32,6 +32,15 @@ it.each(['cloudflare','vercel','supabase'])('never flashes credential fields bef
     fireEvent.click(screen.getByRole('button',{name:`Connect to ${provider}`}));
     expect(mocks.connect).toHaveBeenCalledWith(provider,'/frontbase-admin/settings?tab=accounts',undefined);
 });
+it('returns to the selected reporting connection after renewing access', async()=>{
+    mocks.status.mockResolvedValue({providers:[{provider:'cloudflare',available:true}],connections:[]});
+    mocks.connect.mockResolvedValue(undefined);
+    const client=new QueryClient();
+    render(<QueryClientProvider client={client}><ConnectProviderDialog open reporting provider="cloudflare"
+        editProvider={{id:'oauth-setup:example',provider:'cloudflare',name:'Example'}} onOpenChange={()=>{}} /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole('button',{name:'Connect to cloudflare'}));
+    expect(mocks.connect).toHaveBeenCalledWith('cloudflare','/frontbase-admin/settings?tab=accounts&report=cloudflare&connection=oauth-setup%3Aexample','oauth-setup:example');
+});
 it('shows a retry instead of silently switching to manual credentials on a status error', async () => {
     mocks.status.mockRejectedValue(Error('offline'));
     render(<QueryClientProvider client={new QueryClient()}><ConnectProviderDialog open provider="cloudflare" onOpenChange={()=>{}} /></QueryClientProvider>);
