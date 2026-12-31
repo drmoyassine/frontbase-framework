@@ -1,5 +1,7 @@
 # Cloud publishing and platform site qualification
 
+The platform homepage integration and its pins below describe the earlier release. [Project publishing](project-engine-publishing.md) supersedes that integration and records the new operator path.
+
 31 December 2026 · Developer Preview · [Launch plan](../plans/cloud-public-launch.md) · [Site operations](../../examples/marketing/README.md)
 
 [PR #100](https://github.com/drmoyassine/frontbase-framework/pull/100) merged at `e9bc3d3d` after 14 successful checks. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/52930926566) passed. The visual publishing, platform site and recovery changes below follow that PR on `codex/cloud-visual-qualification`. The Cloud release retained the existing deployed backend except for the two authentication fixes below. The marketing and OAuth wrappers use their respective prior Worker entry points as private build inputs.

@@ -1,3 +1,5 @@
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The owner approved project-owned applications with environment-specific Edge Engine destinations. Use the same editor, registry and publishing flow for the platform website and customer sites.
+
 2026-12-31 · The owner approved managing frontbase.dev content in Builder and the website Worker in Infrastructure from the platform root workspace. Retain separate version pins for the console, website and OAuth recovery relay. Keep payments simulated during this qualification. See [site operations](../../examples/marketing/README.md).
 
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · The owner selected only `<slug>.frontbase.app` for new public workspace addresses at launch. Keep the console on `app.frontbase.dev` and preserve existing consumer domains. A future `.frontbase.site` option requires separate qualification.

@@ -1,3 +1,5 @@
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · P1–P7 deployed. [Evidence](../evidence/project-engine-publishing.md) records the remaining live signed-in master check and release limits.
+
 2026-12-31 · The [visual qualification](../evidence/cloud-visual-qualification.md) passed on two live disposable workspaces after retries. Account recovery succeeded. Both emails landed in Spam. Root-site management was tested locally and customer access was denied live. Track Worker errors, live master verification, visitor features and Stripe sandbox checks separately.
 
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · [Cloud publishing checks](../evidence/cloud-app-publishing.md) passed for two disposable accounts, reciprocal denials, signed-out reads, updates and withdrawal. The visual Builder journey, recovery delivery, payments and broader visitor features remain separate checks.
