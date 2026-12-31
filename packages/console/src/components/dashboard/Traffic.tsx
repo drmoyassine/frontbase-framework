@@ -10,12 +10,26 @@ type Goal={name:string; path:string};
 type Policy={attribution?:boolean;approvedGoogleTag?:string;days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
 type Version={revision:number;actor:string;at:string;policy:Policy};
 type Visit={id:string;account:string;page:string;device:string;channel:string;locale:string;at:string};
-type Scope='all'|'remaining'|'bots';
+const activity=['bots','automation','diagnostics','human','unclassified'] as const;
+const purpose=['training','search','retrieval','mixed'] as const;
+type Category=typeof activity[number]|typeof purpose[number];
+type Scope='all'|'remaining'|Category;
+const categories:Record<Category,{label:string;hint:string}>={
+  bots:{label:'Declared bots',hint:'The request identifies itself as a crawler. Anyone can imitate these names.'},
+  automation:{label:'Suspected automation',hint:'The request resembles a script, command-line tool or headless browser. A person may have run the tool.'},
+  diagnostics:{label:'Diagnostics',hint:'The request identifies a site audit, health check or monitoring tool.'},
+  human:{label:'Likely human',hint:'The browser reports a page navigation triggered by a user action. Automation can imitate this signal.'},
+  unclassified:{label:'Unclassified',hint:'Too little evidence to estimate activity. This includes older requests without activity signals.'},
+  training:{label:'Model training',hint:'The declared crawler collects material for model training. A request cannot confirm that the page was used.'},
+  search:{label:'Search indexing',hint:'The declared crawler supports search discovery. A fetch cannot confirm indexing or ranking.'},
+  retrieval:{label:'User-initiated retrieval',hint:'The declared agent fetches pages on demand. This does not establish who asked or whether the page was cited.'},
+  mixed:{label:'Unknown or mixed',hint:'The crawler has no clear single purpose, or the historical record lacks a purpose.'},
+};
 const audienceKey='frontbase.analytics.traffic';
 function savedScope():Scope{
   try{
     const value=sessionStorage.getItem(audienceKey);
-    if(value==='remaining'||value==='bots')return value;
+    if(value==='remaining'||(value&&Object.prototype.hasOwnProperty.call(categories,value)))return value as Scope;
   }catch{/* Storage is optional. */}
   return 'all';
 }
@@ -23,7 +37,7 @@ type Segment={findings?:Finding[];requests:number;views:number;crawlers:number;e
 type Report={
   outcomes?:{rows:[string,number][];partial:boolean};
   findings?:Finding[];
-  segments?:Record<'remaining'|'bots',Segment>;clientErrors?:number;
+  segments?:Partial<Record<Exclude<Scope,'all'>,Segment>>;clientErrors?:number;
   destination?:string;state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
   requests:number;views:number;crawlers:number;errors:number;limited:number;partial:boolean;truncated:boolean;
   counts:Record<string,[string,number][]>;visits:Visit[];funnel:(Goal&{reached:number;completed:number})[];
@@ -45,7 +59,7 @@ async function api(path:string,method='GET',body?:unknown){
 
 const help:Record<string,string>={
   'All traffic':'Every recorded layout request, including repeat visits and detected crawlers. The percentages use this total.',
-  'Exclude bots':'Hide detected crawlers throughout Analytics. Other automation can still appear. This changes the report only.',
+  'Exclude bots':'Hide declared bots only. Suspected automation, diagnostics and unclassified requests remain.',
   'Bots only':'Show requests that identify as crawlers. Names can be imitated. This filter never changes access rules.',
   Requests:'Each request to render a published page counts once. Repeat requests count again. Static assets and API calls are excluded.',
   'Page responses':'Requests that returned a page with HTTP 200. A successful response does not confirm that someone read the page.',
@@ -61,7 +75,7 @@ const help:Record<string,string>={
   Acquisition:'See which sites referred requests. A crawler following another link on this site can count as same-site navigation.',
   Behavior:'Compare the most requested pages with the pages that took at least a second to render.',
   Crawlers:'Inspect reported agent names and errors. Use Access & Rules to preview traffic controls.',
-  Conversions:'Compare consented navigation steps and retained form outcomes. Only All traffic shows receipts without a bot label.',
+  Conversions:'Select All traffic for consented navigation and retained form outcomes. These records have no request segment.',
   'Daily requests':'Requests grouped by UTC date. Today is a partial day. Each bar is relative to the busiest day shown.',
   'Pages and templates':'Dynamic records share a template. For example, /program/ includes all program detail pages. Missing means a 404 without a matched page. Other covers remaining unmatched responses.',
   'HTTP responses':'Status codes returned by the renderer. 200 means success, 4xx indicates a rejected or missing request and 5xx indicates a server error.',
@@ -72,21 +86,35 @@ const help:Record<string,string>={
   'Referrer category':'Same-site uses the same origin. Direct / unknown includes missing referrers. Referral means another site outside the named groups.',
   'Same-site referrals by agent':'Requests whose referrer had the same protocol, host and port. This can include bots following links. It does not identify employees.',
   'Renders of one second or longer':'Count of requests that took at least 1,000 ms to prepare. Compare with total requests for that template to assess frequency.',
-  'User-agent claims':'Names come from request headers. Unclassified means no recognized bot signature was found.',
+  'Requests by activity':'Each request appears once. Activity is estimated from request headers, including any crawler name.',
+  'Bot requests by purpose':'Only declared bots are counted. Their stated purposes cannot confirm use of a page, a citation or a conversion.',
+  'User-agent claims':'Names come from request headers. No bot claim means no crawler was recognized, even if other signs suggest automation.',
   'Errors by agent and status':'The reported agent paired with the HTTP error code. A 404 often indicates a broken or outdated link.',
   'Form submissions by workflow status · retained receipts':'Retained workflow results are separate from page views. They cannot confirm email delivery.',
 };
-function Breakdown({title,rows=[]}:{title:string;rows?:[string,number][]}){
+const rowHelp:Record<string,string>={
+  Missing:'No published page matched this request. The renderer returned HTTP 404.',
+  Other:'The renderer had no page label for this response.',
+  'No bot claim':help['User-agent claims'],
+  'Multiple claims':'The request named several crawlers. It counts once under unknown or mixed purpose.',
+  'Same-site navigation':help['Same-site referrals by agent'],
+  'Direct / unknown':help['Referrer category'],
+};
+function Breakdown({title,rows=[],dimension}:{title:string;rows?:[string,number][];dimension?:string}){
   const max=Math.max(1,...rows.map(r=>r[1]));
   return <section className={box}><h3 className="font-semibold"><HelpLabel label={title} text={help[title]}/></h3>
     {!rows.length&&<p className={hint}>No matching requests in this period.</p>}
-    <div className="space-y-3 max-h-80 overflow-y-auto">{rows.map(([name,count])=><div key={name}>
-      <div className="flex justify-between gap-3 pb-1 text-sm">{name==='Missing'||name==='Other'||name==='Unclassified'||name==='Same-site navigation'||name==='Direct / unknown'
-          ?<HelpLabel label={name} text={name==='Missing'?'No published page matched this request. The renderer returned HTTP 404.':name==='Other'?'The renderer had no page label for this response.':name==='Unclassified'?help['User-agent claims']:name==='Same-site navigation'?help['Same-site referrals by agent']:help['Referrer category']}/>
+    <div className="space-y-3 max-h-80 overflow-y-auto">{rows.map(([key,count])=>{
+      const category=dimension==='segment'||dimension==='purpose'?categories[key as Category]:undefined;
+      const name=category?.label??(['bot','internal','failures'].includes(dimension??'')?key.replace(/^Unclassified(?= · |$)/,'No bot claim'):key);
+      const explanation=category?.hint??(Object.prototype.hasOwnProperty.call(rowHelp,name)?rowHelp[name]:undefined);
+      return <div key={key}>
+      <div className="flex justify-between gap-3 pb-1 text-sm">{explanation
+          ?<HelpLabel label={name} text={explanation}/>
           :<span className="truncate" title={name}>{name}</span>}
         <strong className="tabular-nums">{num(count)}</strong></div>
       <div className="rounded bg-muted"><div className="rounded h-1.5 bg-primary" style={{width:100*count/max+'%'}} /></div>
-    </div>)}</div></section>;
+    </div>})}</div></section>;
 }
 
 function Visits({data,reload}:{data:Report;reload:()=>void}){
@@ -218,11 +246,23 @@ export function Traffic({tab}:{tab:string}){
         <p>{v.policy.rules.map(r=>r.name+' · '+r.action+(r.action==='throttle'?' '+r.percent+'%':'')).join(', ')||'No rules'}</p>
         <Button variant="outline" size="sm" onClick={()=>update({rules:v.policy.rules})}>Restore rules for review</Button>
       </div>)}</details></div>;
-  const scope=data.segments?selection:'all';
-  const stats=scope==='all'?data:data.segments![scope];
+  // A saved selection may be unavailable on older reporting hosts.
+  const scope=selection!=='all'&&data.segments?.[selection]?selection:'all';
+  const stats=scope==='all'?data:data.segments![scope]!;
+  const detail=scope==='all'||scope==='remaining'||scope==='bots'?null:scope;
   const trafficChoices=[
-    ['all','All traffic',data.requests],['remaining','Exclude bots',data.requests-data.crawlers],['bots','Bots only',data.crawlers],
+    ['all','All traffic',data.requests],['remaining','Exclude bots',data.segments?.remaining?.requests],['bots','Bots only',data.segments?.bots?.requests],
   ] as const;
+  const filters=[
+    ['Activity',activity.filter(k=>k!=='bots'&&data.segments?.[k])],
+    ['Declared bot purpose',purpose.filter(k=>data.segments?.[k])],
+  ] as const;
+  const share=(value:number)=>data.requests>0?(value*100/data.requests).toFixed(1)+'%':'';
+  const breakdowns=[...groups[view]];
+  if(view==='Overview'||view==='Crawlers'){
+    if(stats.counts.purpose?.length)breakdowns.unshift(['purpose','Bot requests by purpose']);
+    if(stats.counts.segment?.length)breakdowns.unshift(['segment','Requests by activity']);
+  }
   const selectScope=(key:Scope)=>{
     select(key);
     try{sessionStorage.setItem(audienceKey,key)}catch{/* Continue in memory. */}
@@ -230,18 +270,34 @@ export function Traffic({tab}:{tab:string}){
   return <>
     {period}
     {data.segments&&<div className="flex flex-wrap gap-2" role="group" aria-label="Traffic filter">
-      {trafficChoices.map(([key,label,value])=><ControlHint key={key} text={help[label]}><Button variant={scope===key?'default':'outline'}
-        aria-label={label} aria-pressed={scope===key} disabled={dirty&&key!==scope} onClick={()=>selectScope(key)} className="gap-2 tabular-nums">
-        {label}<span>{num(value)}</span>{key!=='all'&&data.requests>0&&<span className="opacity-80">{(value*100/data.requests).toFixed(1)}%</span>}
+      {trafficChoices.map(([key,label,value])=>value!==undefined&&<ControlHint key={key} text={help[label]}><Button variant={scope===key?'default':'outline'}
+        aria-label={label} aria-pressed={scope===key} disabled={dirty&&key!==scope} onClick={()=>selectScope(key)}
+        className="min-h-10 h-auto max-w-full flex-wrap gap-x-2 gap-y-0 tabular-nums">
+        {label}<span>{num(value)}</span>{key!=='all'&&data.requests>0&&<span className="opacity-80">{share(value)}</span>}
       </Button></ControlHint>)}
+      {filters.some(([,keys])=>keys.length>0)&&<ControlHint text="Select one activity or crawler purpose across native reports. This replaces the current filter and leaves access rules unchanged.">
+        <select aria-label="Activity or bot purpose" value={detail??''} disabled={dirty}
+          className={'h-10 min-w-0 max-w-full rounded-md border bg-background px-3 text-sm font-medium tabular-nums focus-visible:ring-2 focus-visible:ring-ring '+(detail?'border-primary text-primary':'')}
+          onChange={e=>selectScope(e.target.value as Scope)}>
+          <option value="" disabled>Activity or bot purpose</option>
+          {filters.map(([label,keys])=>keys.length>0&&<optgroup label={label} key={label}>
+            {keys.map(key=><option key={key} value={key}>{categories[key].label} · {num(data.segments![key]!.requests)}</option>)}
+          </optgroup>)}
+        </select>
+      </ControlHint>}
     </div>}
+    {selection!==scope&&<p role="status" className={hint}>The saved filter is unavailable for this report. Showing all traffic.</p>}
+    {data.segments&&<p role="status" className={detail?hint:'sr-only'}>
+      <strong>{detail?categories[detail].label:trafficChoices.find(([key])=>key===scope)?.[1]} · {num(stats.requests)} of {num(data.requests)} requests{data.requests>0&&' ('+share(stats.requests)+')'}</strong>
+      {detail&&' · '+categories[detail].hint}
+    </p>}
     {!data.bots&&<p role="alert">Bot detection is off. New requests remain unclassified.</p>}
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{([
       ['Requests',stats.requests,Globe2],['Page responses',stats.views,Eye],['Client errors (4xx)',stats.clientErrors??'—',AlertCircle],['Server errors',stats.errors,Activity]
     ] as const).map(([title,value,Icon])=><HelpLabel key={title} label={title+' '+(typeof value==='number'?num(value):value)} text={help[title]} className="min-w-0 rounded-xl border bg-card p-4 hover:border-muted-foreground/60">
       <span className="flex justify-between gap-2 text-sm text-muted-foreground">{title}<Icon aria-hidden className="size-4 shrink-0"/></span>
-      <span className="mt-2 block text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</span></HelpLabel>)}</div>
-    <p className={hint}>Bot detection uses the reported user agent. Excluding known bots leaves unclassified requests, which can include automation. Counts cover published layouts. Page responses are HTTP 200. Render time is elapsed time.</p>
+      <span className="mt-2 block break-words text-xl sm:text-2xl font-semibold tabular-nums">{typeof value==='number'?num(value):value}</span></HelpLabel>)}</div>
+    <p className={hint}>Counts include repeat requests for published layouts. Activity and purpose are estimates from request headers. “Exclude bots” hides declared crawlers only. Other automation can remain.</p>
     <div className="flex flex-wrap gap-2">{Object.keys(groups).map(s=><ControlHint key={s} text={help[s]}><Button variant={view===s?'default':'outline'} size="sm" disabled={dirty&&s!==view} aria-pressed={view===s} onClick={()=>{choose(s);say('')}}>{s}</Button></ControlHint>)}</div>
     {view==='Intelligence'&&<>
       <p className={hint}>Based on this selection. No verified bot identity or AI citations can be inferred from request headers.</p>
@@ -249,11 +305,13 @@ export function Traffic({tab}:{tab:string}){
       {scope==='all'?<Operations/>:<p className={hint}>Select All traffic to review or simulate the site policy.</p>}
     </>}
     {view==='Providers'&&(scope==='all'?<ProviderReport key={days} days={days}/>:<p className={hint}>Select All traffic for provider reports. Native bot filters do not apply to external reports.</p>)}
-    {view==='Crawlers'&&<p className={hint}>Self-declared names. Unclassified requests can include automation. {num(stats.limited)} rate-limited responses. Manage rules under Access & Rules.</p>}
+    {view==='Crawlers'&&<p className={hint}>Crawler names are self-declared. Requests cannot confirm indexing, training, citations or conversions. {num(stats.limited)} rate-limited responses. Access & Rules uses separate matching criteria.</p>}
     {view==='Acquisition'&&<p className={hint}>Same-site means the request referred from another page on this site. It includes navigation and crawlers following links. It does not identify staff. Direct / unknown includes requests with no referrer.</p>}
-    {view==='Audience'&&scope!=='bots'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
-    <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?stats.counts.date?.slice().sort():key==='channel'?stats.counts.channel?.map(([label,n])=>[label==='Internal'?'Same-site navigation':label,n]):stats.counts[key]}/>)}</div>
-    {view==='Conversions'&&scope!=='all'&&<p className={hint}>Workflow receipts have no bot classification. Select All traffic to see them.{scope==='bots'&&' Funnels use consented visits and exclude detected bots.'}</p>}
+    {view==='Audience'&&scope==='all'&&<p className={hint}><Users className="inline size-4"/> {new Set(data.visits.map(v=>v.id)).size} consented browsers in this sample. Anonymous requests cannot identify unique visitors.</p>}
+    {view==='Audience'&&scope!=='all'&&<p className={hint}>Request estimates cannot identify unique visitors. Select All traffic for consented browser counts.</p>}
+    <div className="grid gap-4 lg:grid-cols-2">{breakdowns.map(([key,title])=><Breakdown key={key} dimension={key} title={title}
+      rows={key==='date'?stats.counts.date?.slice().sort():key==='channel'?stats.counts.channel?.map(([label,n])=>[label==='Internal'?'Same-site navigation':label,n]):stats.counts[key]}/>)}</div>
+    {view==='Conversions'&&scope!=='all'&&<p className={hint}>Request filters cannot be applied to consented funnels, workflow receipts or CRM outcomes. Select All traffic to see them.</p>}
     {view==='Conversions'&&scope==='all'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
     {view==='Conversions'&&scope==='all'&&<section className={box}>
       <h3 className="font-semibold">CRM attribution</h3>
@@ -264,7 +322,7 @@ export function Traffic({tab}:{tab:string}){
        <ConfirmOutcome refresh={()=>{say('CRM outcome confirmed');reload()}}/>
       </>}
     </section>}
-    {view==='Conversions'&&scope!=='bots'&&<section className={box}><h3 className="font-semibold"><HelpLabel label="Page funnel" text="Each step counts consented browsers that reached it in the specified order during the selected period."/></h3>
+    {view==='Conversions'&&scope==='all'&&<section className={box}><h3 className="font-semibold"><HelpLabel label="Page funnel" text="Each step counts consented browsers that reached it in the specified order during the selected period."/></h3>
       <p className={hint}>Use the page or template labels shown in Behavior, including trailing slashes. A completion counts a consented browser reaching these steps in order within the period. Page visits alone cannot verify sales or form delivery.</p>
       {data.funnel.map((g,i)=><p key={i}>{i+1}. {g.name} · {g.reached} views · {g.completed} completed this step</p>)}
       {p.goals.map((g,i)=><div key={i} className="flex flex-wrap items-end gap-2">

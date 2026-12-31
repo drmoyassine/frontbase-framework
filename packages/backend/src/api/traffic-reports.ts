@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {classifyRequest,type Purpose} from './traffic-signals.js';
 import type {Phase2Store} from '../db/phase2-store.js';
 import {deploymentReport,discoverCloudflare,providerId,reportingSource,resourceId,workerName} from './connected-cloudflare.js';
 import type {DbRunner} from '@frontbase/edge-infra';
@@ -85,24 +86,67 @@ export async function googleReport(send:Remote,g:Google,kind:string,days:number,
         (r.metadata?.subjectToThresholding?' · Thresholds apply':'')+(r.metadata?.samplingMetadatas?' · Sampled':'')};
 }
 
+const agentLimit=2500,reducedAgentLimit=500;
+const purposes:Record<Purpose,string>={training:'Training',search:'Search',retrieval:'User-initiated retrieval',mixed:'Unknown or mixed'};
+
+// Collapse the bounded provider groups on this server. No raw agent string
+// reaches the report, its cache, storage or logs. Counts are already estimates.
+function edgeClaims(rows:Line[],agents:unknown,total:number,limit:number){
+    if(!Array.isArray(agents)||!agents.length)return ' Agent groups unavailable.';
+    const claims=new Map<string,number>(),intent=new Map<Purpose,number>();
+    let seen=0,invalid=false;
+    for(const group of agents.slice(0,limit)){
+        const agent=group?.dimensions?.userAgent,n=group?.count;
+        if(typeof agent!=='string'||!Number.isFinite(n)||n<0){invalid=true;continue}
+        seen+=n;
+        const signal=classifyRequest(agent);
+        if(signal.segment!=='bots')continue;
+        claims.set(signal.claim,(claims.get(signal.claim)??0)+n);
+        intent.set(signal.purpose,(intent.get(signal.purpose)??0)+n);
+    }
+    if(!seen&&invalid)return ' Agent groups unavailable.';
+    rows.push(['Requests in returned agent groups',seen]);
+    for(const [name,n] of claims)rows.push([name+' · claimed requests',n]);
+    for(const [purpose,n] of intent)rows.push([purposes[purpose]+' · declared bot requests',n]);
+    return ' Top agent groups only. Names and purposes describe the same requests. Multiple claims count once as mixed.'
+        +(agents.length>=limit?' Agent group limit reached.':'')
+        +(invalid||seen!==total||agents.length>=limit?' Incomplete agent coverage. Sampling and limits can produce different totals.':'');
+}
+
 export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()){
     const c=cf.parse(input);
     const end=new Date(now).toISOString().slice(0,19)+'Z',start=new Date(now-days*86400000).toISOString().slice(0,19)+'Z';
     const window='datetime_geq:"'+start+'",datetime_lt:"'+end+'"';
     const filter=window+',clientRequestHTTPHost:"'+c.host+'",requestSource:"eyeball"';
-    const zones=['all','ShapBot','GPTBot','ClaudeBot','Googlebot','Bingbot'].map(name=>name+
-        ':httpRequestsAdaptiveGroups(limit:50,filter:{'+filter+(name==='all'?'':',userAgent_like:"%'+name+'%"')+'}){dimensions{edgeResponseStatus}count}').join(' ');
+    // Keep status totals independent. Classify each returned group once instead
+    // of adding overlapping case-sensitive substring queries.
+    const statuses='all:httpRequestsAdaptiveGroups(limit:50,filter:{'+filter+'}){dimensions{edgeResponseStatus}count}';
     const run='workersInvocationsAdaptive(limit:100,filter:{'+window+',scriptName:"'+c.worker+'"}){dimensions{scriptVersion status}sum{requests errors subrequests}quantiles{cpuTimeP95 wallTimeP95}}';
-    const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+zones+'}}}';
-    const res=await send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
+    const read=(limit:number)=>{
+        const agents='agents:httpRequestsAdaptiveGroups(limit:'+limit+',orderBy:[count_DESC],filter:{'+filter+'}){dimensions{userAgent}count}';
+        const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+statuses+' '+agents+'}}}';
+        return send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
+    };
+    let limit=agentLimit;
+    const res=await read(limit).catch(error=>{
+        // Retry once on the local body cap only. Keep quota and denial failures intact.
+        if(!(error instanceof Error&&error.message==='limit'))throw error;
+        limit=reducedAgentLimit;
+        return read(limit);
+    });
     if(res.errors?.length||!Array.isArray(res.data?.viewer?.accounts?.[0]?.runs)||!Array.isArray(res.data?.viewer?.zones?.[0]?.all))throw Error('denied');
     const rows:Line[]=[],zone=res.data.viewer.zones[0],runs=res.data.viewer.accounts[0].runs;
-    let partial=runs.length>=100;
-    for(const [key,group] of Object.entries(zone) as [string,any[]][]){
-        partial ||=group.length>=50;
-        if(key==='all')for(const r of group)rows.push(['HTTP '+num(r.dimensions.edgeResponseStatus),num(r.count)]);
-        else rows.push([clean(key)+' · claimed requests',group.reduce((sum,r)=>sum+num(r.count),0)]);
+    const statusLimit=zone.all.length>=50;
+    const partial=runs.length>=100||statusLimit;
+    let total=0,errors=0;
+    for(const r of zone.all){
+        const status=num(r.dimensions.edgeResponseStatus),n=num(r.count);
+        rows.push(['HTTP '+status,n]);
+        total+=n;
+        if(status>=500&&status<600)errors+=n;
     }
+    const claims=(limit<agentLimit?' Response size limit reached. Retried with the top '+limit+' groups. Agent counts may be partial.':'')+
+        edgeClaims(rows,zone.agents,total,limit);
     for(const run of runs){
         const name=clean(run.dimensions.scriptVersion).slice(0,8)+' · '+clean(run.dimensions.status)+' · ';
         for(const metric of ['requests','errors','subrequests'])rows.push([name+metric,num(run.sum[metric])]);
@@ -110,10 +154,9 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
             const v=run.quantiles?.[metric];if(v!=null)rows.push([name+key+' p95 ms',num(v)/1000]);
         }
     }
-    const total=rows.filter(([k])=>k.startsWith('HTTP ')).reduce((s,[,v])=>s+v,0);
-    rows.push(['Edge requests · all statuses',total],['Edge responses · 5xx',rows.filter(([k])=>k.startsWith('HTTP 5')).reduce((s,[,v])=>s+v,0)]);
+    rows.push([statusLimit?'Edge requests · returned statuses':'Edge requests · all statuses',total],['Edge responses · 5xx',errors]);
     const coverage=(total?'':' No matching edge requests. Check hostname and window.')+(runs.length?'':' No matching Worker activity. Check script name and window.');
-    return {rows,scope:c.host+' · '+c.worker,note:start+' – '+end+'. Sampled edge estimates. Crawler strings can overlap. Worker totals include all hosts. Recent data may lag.'+coverage+(partial?' Group limit reached.':'')};
+    return {rows,scope:c.host+' · '+c.worker,note:start+' – '+end+'. Sampled edge estimates. Crawler claims and purposes are unverified. Worker totals include all hosts. Recent data may lag.'+claims+coverage+(partial?' Group limit reached.':'')};
 }
 
 // Encrypted, tenant-bound credentials. Never expose a transport token in the console response.

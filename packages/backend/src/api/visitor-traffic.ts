@@ -1,6 +1,7 @@
 import {bodyLimit} from 'hono/body-limit';
 import {attribution,capture,confirmation,confirm} from './traffic-attribution.js';
 import {registerInsightAdmin,replaceMissing} from './traffic-operations.js';
+import {classifyRequest,type Signal} from './traffic-signals.js';
 import {analyze} from './traffic-analysis.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { Hono } from 'hono';
@@ -48,6 +49,7 @@ async function load(db:DbRunner, tenant:string, extra?:Prefetch) {
         bots:privacy.advancedVariables?.isBot?.collect!==false, expiry:Math.min(365,Math.max(1,Number(privacy.cookieExpiryDays)||1))};
 }
 type Config=Awaited<ReturnType<typeof load>>;
+// Existing policy, consent and collection semantics stay independent of reporting.
 export function classify(agent:string) {
     for(const name of ['ShapBot','Bingbot','Googlebot','ClaudeBot','GPTBot']){
         if(new RegExp('(?:^|[^a-z0-9_-])'+name+'(?:/|\\s|;|\\)|$)','i').test(agent))return name;
@@ -102,7 +104,7 @@ async function sweep(db:DbRunner,tenant:string,now:number,days:number){
         await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<?',[tenant,prefix,prefix+cutoff]);
     }
 }
-type Hit={country:string;bot:string;page:string;device:string;channel:string;status:number;latency:string;locale:string;eligible:boolean};
+type Hit={signal?:Signal;country:string;bot:string;page:string;device:string;channel:string;status:number;latency:string;locale:string;eligible:boolean};
 async function record(db:DbRunner,tenant:string,hit:Hit,now:number,days:number,session?:{id:string;account:string;attribution?:boolean}){
     const stamp=new Date(now).toISOString();
     const bucket=dayKey(now);
@@ -143,7 +145,8 @@ export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts
         const status=eligible?decision(p.rules,bot,page,start,Math.random()):0;
         const elapsed=Date.now()-start;
         const country=(request as Request&{cf?:{country?:string}}).cf?.country??'';
-        const hit:Hit={country:/^[A-Z]{2}$/.test(country)?country:'Unknown',page,bot,eligible,channel:cfg.referrer?referral(request):'Off',status:status||result.status,
+        const hit:Hit={country:/^[A-Z]{2}$/.test(country)?country:'Unknown',page,bot,eligible,
+            signal:cfg.bots?classifyRequest(agent,h):undefined,channel:cfg.referrer?referral(request):'Off',status:status||result.status,
             device:/tablet|ipad/i.test(agent)?'Tablet':/mobile|android/i.test(agent)?'Mobile':'Desktop / other',
             locale:result.headers.get('content-language')?.slice(0,10)??'-',
             latency:elapsed<100?'Under 100 ms':elapsed<500?'100–499 ms':elapsed<1000?'500–999 ms':'1 s or more'};
@@ -186,7 +189,7 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         return db.query('SELECT key,value FROM settings WHERE tenant_slug=? AND key>=? AND key<? ORDER BY key DESC LIMIT '+limit,[tenant,prefix+from,prefix+'9']);
     }
     const counters=await rows('vu:h:',5001);
-    // Use the same snapshot for all three views. Segment the original groups
+    // Use the same snapshot for all views. Segment the original groups
     // before ranking so rare non-bot pages survive a bot-heavy top 50.
     const candidates:{bot:string;page:string;count:number}[]=[];
     function bucket(){
@@ -197,23 +200,27 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
             group.set(label,(group.get(label)??0)+n);
         }
         return {
-            include(hit:Hit,date:string,n:number){
+            include(hit:Hit,signal:Signal,date:string,n:number){
                 requests+=n;
                 if(hit.status===200)views+=n;
                 if(hit.status>=500)errors+=n;
                 else if(hit.status>=400)clientErrors+=n;
                 if(hit.status===429)limited+=n;
-                if(hit.bot!=='Unclassified')crawlers+=n;
-                for(const dim of ['page','channel','device','locale','country','bot','status','latency'] as const)add(dim,String(hit[dim]),n);
+                const claim=signal.segment==='bots'?signal.claim:'Unclassified';
+                for(const dim of ['page','channel','device','locale','country','status','latency'] as const)add(dim,String(hit[dim]),n);
                 add('date',date,n);
-                if(hit.bot!=='Unclassified'){
-                    add('crawlerPages',hit.bot+' · '+hit.page,n);
-                    if(hit.latency==='1 s or more')add('slowCrawlers',hit.bot+' · '+hit.page,n);
+                add('bot',claim,n);
+                add('segment',signal.segment,n);
+                if(signal.segment==='bots'){
+                    crawlers+=n;
+                    add('purpose',signal.purpose,n);
+                    add('crawlerPages',claim+' · '+hit.page,n);
+                    if(hit.latency==='1 s or more')add('slowCrawlers',claim+' · '+hit.page,n);
                 }
                 if(hit.status>=400)add('problemPages',hit.page+' · '+hit.status,n);
-                if(hit.status>=400)add('failures',hit.bot+' · '+hit.status,n);
+                if(hit.status>=400)add('failures',claim+' · '+hit.status,n);
                 if(hit.latency==='1 s or more')add('slow',hit.page,n);
-                if(hit.channel==='Internal')add('internal',hit.bot,n);
+                if(hit.channel==='Internal')add('internal',claim,n);
             },
             finish(){
                 const counts=Object.fromEntries(Object.entries(totals).map(([name,map])=>[name,rank(map)]));
@@ -221,12 +228,22 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
             }
         };
     }
-    const all=bucket(),bots=bucket(),remaining=bucket();
+    const all=bucket();
+    const groups={
+        bots:bucket(),remaining:bucket(),automation:bucket(),diagnostics:bucket(),human:bucket(),unclassified:bucket(),
+        training:bucket(),search:bucket(),retrieval:bucket(),mixed:bucket()
+    };
     for(const row of counters.slice(0,5000)){
         const key=String(row.key),hit:Hit=JSON.parse(key.slice(16)),n=Number(row.value);
         const date=key.slice(5,15);
-        all.include(hit,date,n);
-        if(!summary)(hit.bot==='Unclassified'?remaining:bots).include(hit,date,n);
+        // Earlier counters did not capture navigation signals or conflicting claims.
+        const signal:Signal=hit.signal??(hit.bot==='Unclassified'
+            ? {segment:'unclassified'} : {segment:'bots',claim:hit.bot,purpose:'mixed'});
+        all.include(hit,signal,date,n);
+        if(summary)continue;
+        groups[signal.segment].include(hit,signal,date,n);
+        groups[signal.segment==='bots'?signal.purpose:'remaining'].include(hit,signal,date,n);
+        // Keep the rule preview on the policy classifier, even for new reporting labels.
         if(hit.eligible&&hit.bot!=='Unclassified')candidates.push({bot:hit.bot,page:hit.page,count:n});
     }
     const {counts,errors,crawlers,requests,views,limited,clientErrors,findings}=all.finish();
@@ -250,7 +267,8 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
     }
     const outcomes=cfg.enabled&&cfg.state.policy.visits&&cfg.state.policy.attribution?
         await attribution(db,tenant,from,new Date(now).toISOString()):undefined;
-    return {...base,outcomes,destination:cfg.destination,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
+    const segments=Object.fromEntries(Object.entries(groups).map(([key,group])=>[key,group.finish()]));
+    return {...base,outcomes,destination:cfg.destination,counts,clientErrors,segments,funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
 }
 
 import {teamGrants} from './team-policy.js';
