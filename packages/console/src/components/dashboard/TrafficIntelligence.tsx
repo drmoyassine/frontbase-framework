@@ -1,4 +1,5 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
+import {CloudflareReporting} from './CloudflareReporting';
 import {getApiBase} from '@/lib/edition';
 import {HelpLabel} from '@/components/ui/context-help';
 import {Button} from '@/components/ui/button';
@@ -13,7 +14,9 @@ async function request(path:string,method='GET',body?:unknown){
  if(!response.ok||!data)throw Error(data?.detail||'Unable to load this resource. Check your permissions and connection.');
  return data;
 }
-export function ReportingConnections(){
+export function ReportingConnections({target}:{target?:{id:string}}={}){
+ const section=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{if(target&&section.current){section.current.open=true;section.current.scrollIntoView({block:'start'})}},[target]);
  const [status,set]=useState<Record<string,string>>({}),[message,say]=useState(''),[busy,wait]=useState(false);
  const [open,show]=useState(false);
  useEffect(()=>{if(open)request('providers/status').then(set).catch(e=>say(e.message))},[open]);
@@ -29,27 +32,25 @@ export function ReportingConnections(){
  }
  const field=(name:string,label:string,placeholder:string,optional=false,password=false)=><label className="block text-sm">{label}
   <input className={input} name={name} required={!optional} placeholder={placeholder} type={password?'password':'text'} autoComplete="off"/></label>;
- return <details className={panel} onToggle={e=>show(e.currentTarget.open)}>
+ return <details ref={section} className={panel} onToggle={e=>show(e.currentTarget.open)}>
   <summary className="cursor-pointer font-semibold">Analytics connections</summary>
   <p className={muted}>Read-only reporting for this project. Connecting a report does not enable tracking. Secrets are encrypted on the server.</p>
+  <p role="status" className="text-sm">{message}</p>
   <div className="grid gap-4 xl:grid-cols-2">
-   {['google','cloudflare'].map(k=>{
-    const g=k==='google',link=g?[status.property,status.site].filter(Boolean).join(' · '):status.host;
-    return <form key={k} className={panel} onSubmit={e=>{e.preventDefault();void connect(k,e.currentTarget)}}>
-     <h3 className="font-semibold">{g?'Google Analytics & Search Console':'Cloudflare Analytics'}</h3>
-     {link?<><p className="break-all text-sm">{link}{!g?' / '+status.worker:''}</p><Button disabled={busy} variant="outline" type="button" onClick={()=>void connect(k)}>Disconnect</Button></>:g?<>
+   {open&&<CloudflareReporting key={JSON.stringify([target?.id,status.host,status.connection])} initial={target?.id} status={status} busy={busy}
+      discover={body=>request('providers/cloudflare/discover','POST',body)} connect={form=>connect('cloudflare',form)}/>}
+   <form className={panel} onSubmit={e=>{e.preventDefault();void connect('google',e.currentTarget)}}>
+    <h3 className="font-semibold">Google Analytics &amp; Search Console</h3>
+    {status.property||status.site?<><p className="break-all text-sm">{[status.property,status.site].filter(Boolean).join(' · ')}</p>
+      <Button disabled={busy} variant="outline" type="button" onClick={()=>void connect('google')}>Disconnect</Button></>:<>
       <p className={muted}>Register this HTTPS redirect URI for a Google web OAuth client. Enable the relevant APIs. Provide one or both reporting properties.</p>
       <code className="block break-all text-xs">{window.location.origin}/api/visitors/providers/google/callback</code>
       {field('client','Client ID','…apps.googleusercontent.com')}{field('secret','Client secret','OAuth client secret',false,true)}
       {field('property','GA4 property number','123456789',true)}{field('site','Search Console property','sc-domain:example.org or https://example.org/',true)}
-      <Button disabled={busy}>Authorize Google</Button></>:<>
-      <p className={muted}>Use a dedicated read-only token limited to this account and zone. Use Account Analytics Read and Zone Analytics Read. No deployment or rule permissions required. Verify activity using the Today report.</p>
-      {field('host','Site hostname','example.org')}{field('worker','Worker name','example-app')}
-      {field('account','Account ID','32 hexadecimal characters')}{field('zone','Zone ID','32 hexadecimal characters')}
-      {field('token','Analytics token','Read-only token',false,true)}<Button disabled={busy}>Check and connect</Button></>}
-    </form>
-   })}
-  </div><p role="status" className={muted}>{message}</p>
+      <Button disabled={busy}>Authorize Google</Button>
+    </>}
+   </form>
+  </div>
  </details>
 }
 
@@ -73,7 +74,7 @@ export function ProviderReport({days}:{days:number}){
  return <section className={panel}>
   <h3 className="font-semibold"><HelpLabel label="Provider reports" text="Native totals above count layouts. Compare external metrics independently. Reports refresh within one minute, subject to provider delay."/></h3>
   {connections&&<div className="flex flex-wrap gap-2 text-sm">
-   <span className="rounded-md bg-muted px-3 py-2">Cloudflare · {connections.host?connections.host+' / '+connections.worker:'Disconnected'}</span>
+   <span className="rounded-md bg-muted px-3 py-2">Cloudflare · {connections.reconnect?'Reconnect required':connections.host?connections.host+' / '+connections.worker:'Disconnected'}</span>
    <span className="rounded-md bg-muted px-3 py-2">GA4 · {connections.property||'Disconnected'}</span>
    <span className="rounded-md bg-muted px-3 py-2">Search Console · {connections.site||'Disconnected'}</span>
   </div>}

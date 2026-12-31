@@ -17,7 +17,7 @@ import { datasourcesApi } from '@/modules/dbsync/api';
 import { ConnectProviderDialog } from './ConnectProviderDialog';
 import { KaggleDeployments } from './KaggleDeployments';
 
-export function EdgeProvidersSection() {
+export function EdgeProvidersSection({onAnalytics}:{onAnalytics?:(id:string)=>void}={}) {
     const { data: providers = [], isLoading, refetch } = useEdgeProviders();
     const queryClient = useQueryClient();
     const [connectDialogOpen, setConnectDialogOpen] = useState(false);
@@ -325,6 +325,7 @@ export function EdgeProvidersSection() {
                                                 </div>
                                                 <p className="text-xs text-muted-foreground capitalize mt-0.5">{p.provider === 'malware_scanner' ? 'Malware scanner' : p.provider}</p>
 
+                                                {p.provider==='cloudflare'&&p.is_active&&onAnalytics&&<button type="button" className="mt-1 text-xs font-medium underline underline-offset-2" onClick={()=>onAnalytics(p.id)}>Analytics settings</button>}
                                                 {testState && (
                                                     <div className={`flex items-center gap-1 mt-1 text-[11px] ${testState.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                                                         }`}>

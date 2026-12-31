@@ -721,7 +721,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         }
         : undefined;
     registerTraffic(app, runner, now,resolvePublicFields);
-    registerReports(app, runner, secretCipher, externalFetch);
+    registerReports(app, runner, secretCipher, externalFetch,phase2For);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

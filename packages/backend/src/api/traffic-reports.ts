@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import type {Phase2Store} from '../db/phase2-store.js';
+import {discoverCloudflare,providerId,reportingSource,resourceId,workerName} from './connected-cloudflare.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {Hono} from 'hono';
 import type {ConsoleAuthVars} from '../mw/auth.js';
@@ -12,17 +14,29 @@ const site=z.string().max(300).refine(s=>s.startsWith('sc-domain:')?dns.safePars
 const privateValue=z.string().trim().min(8).max(4096).regex(/^[!-~]+$/);
 const google=z.object({client:z.string().max(256).regex(/^[a-z0-9-]+\.apps\.googleusercontent\.com$/),
     secret:privateValue,property:property.optional(),site:site.optional()}).strict().refine(v=>v.property||v.site);
-const id=z.string().regex(/^[a-f0-9]{32}$/);
-const cf=z.object({token:privateValue,account:id,zone:id,host:dns,worker:z.string().regex(/^[a-zA-Z0-9_-]{1,63}$/)}).strict();
+const id=resourceId;
+const cf=z.object({token:privateValue,account:id,zone:id,host:dns,worker:workerName}).strict();
+const linked=cf.omit({token:true}).extend({connection:providerId}).strict();
 type Google=z.infer<typeof google>&{refresh:string};
 type CF=z.infer<typeof cf>;
 type Remote=(url:string,init:RequestInit)=>Promise<any>;
 const request=(send:ApiFetch):Remote=>async(url,init)=>{
     const res=await guardedExternalFetch(send,url,{...init,signal:AbortSignal.timeout(10000),redirect:'error'});
     if(!res.ok)throw Error(res.status===429?'quota':res.status===401||res.status===403?'denied':'unavailable');
-    const raw=await res.text();
-    if(raw.length>500000)throw Error('limit');
-    return JSON.parse(raw);
+    const reader=res.body?.getReader();
+    if(!reader)throw Error('unavailable');
+    const decoder=new TextDecoder();
+    let raw='',size=0;
+    try{
+        for(;;){
+            const chunk=await reader.read();
+            if(chunk.done)break;
+            size+=chunk.value.byteLength;
+            if(size>500000)throw Error('limit');
+            raw+=decoder.decode(chunk.value,{stream:true});
+        }
+    }finally{await reader.cancel().catch(()=>{})}
+    return JSON.parse(raw+decoder.decode());
 };
 const post=(token:string,body:object):RequestInit=>({method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});
 const tokenUrl='https://oauth2.googleapis.com/token';
@@ -81,7 +95,7 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
     const run='workersInvocationsAdaptive(limit:100,filter:{'+window+',scriptName:"'+c.worker+'"}){dimensions{scriptVersion status}sum{requests errors subrequests}quantiles{cpuTimeP95 wallTimeP95}}';
     const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+zones+'}}}';
     const res=await send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
-    if(res.errors?.length||!res.data?.viewer?.accounts?.[0]||!res.data.viewer.zones?.[0])throw Error('denied');
+    if(res.errors?.length||!Array.isArray(res.data?.viewer?.accounts?.[0]?.runs)||!Array.isArray(res.data?.viewer?.zones?.[0]?.all))throw Error('denied');
     const rows:Line[]=[],zone=res.data.viewer.zones[0],runs=res.data.viewer.accounts[0].runs;
     let partial=runs.length>=100;
     for(const [key,group] of Object.entries(zone) as [string,any[]][]){
@@ -103,7 +117,26 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
 }
 
 // Encrypted, tenant-bound credentials. Never expose a transport token in the console response.
-export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch){
+async function diagnose(send:Remote,c:CF){
+    // Probe independently because a rejected field can fail the entire combined query.
+    const since=new Date(Date.now()-3600000).toISOString().slice(0,19)+'Z';
+    const missing:string[]=[];
+    for(const [key,tag,group,permission] of [
+        ['zones','zoneTag','httpRequestsAdaptiveGroups','Zone Analytics Read'],
+        ['accounts','accountTag','workersInvocationsAdaptive','Account Analytics Read']
+    ] as const){
+        const resource=key==='zones'?c.zone:c.account;
+        const field=key==='zones'?'count':'sum{requests}';
+        const query='{viewer{'+key+'(filter:{'+tag+':"'+resource+'"}){probe:'+group+'(limit:1,filter:{datetime_geq:"'+since+'"}){'+field+'}}}}';
+        try{
+            const v=await send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
+            if(v.errors?.length||!Array.isArray(v.data?.viewer?.[key]?.[0]?.probe))missing.push(permission);
+        }catch(e){if(e instanceof Error&&e.message==='denied')missing.push(permission);else return 'Cloudflare unavailable. Retry later.'}
+    }
+    return missing.length?'Check '+missing.join(' and ')+' and the selected resources. Update permissions or reconnect.':'Check the selected resources and reporting window.';
+}
+
+export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store){
     const root='/api/visitors/providers',send=request(fetcher);
     const cache=new Map<string,{until:number;result:object}>();
     function store(tenant:string,kind:string){
@@ -136,16 +169,40 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     app.get(root+'/status',async c=>{
         const tenant=c.get('tenant');
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
-        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker});
+        const ref=edge?.data?.connection;
+        const current=ref?await reportingSource(stores(tenant),ref).catch(()=>null):undefined;
+        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
+            ...(ref&&{connection:ref,label:current?.label,reconnect:!current})});
+    });
+    app.post(root+'/cloudflare/discover',async c=>{
+        try{return c.json(await discoverCloudflare(send,stores(c.get('tenant')),await c.req.json()))}
+        catch{return c.json({detail:'Connection unavailable. Refresh the account list or reconnect Cloudflare.'},422)}
     });
     app.post(root+'/cloudflare',async c=>{
-        const parsed=cf.safeParse(await c.req.json().catch(()=>null));
+        const parsed=z.union([cf,linked]).safeParse(await c.req.json().catch(()=>null));
         if(!parsed.success)return c.json({detail:'Check zone, host, account and Worker.'},422);
+        const tenant=c.get('tenant'), data=parsed.data;
+        const resolve=()=> 'connection' in data?reportingSource(stores(tenant),data.connection):Promise.resolve(undefined);
         try{
-            await edgeReport(send,parsed.data,1);
-            await store(c.get('tenant'),'cloudflare').save(parsed.data);
+            const source=await resolve();
+            const config='token' in data?data:{account:data.account,zone:data.zone,host:data.host,worker:data.worker,token:source!.token};
+            if('connection' in data){
+                const inventory=await discoverCloudflare(send,stores(tenant),{connection:data.connection,account:data.account,zone:data.zone});
+                const selected=inventory.zones.find(z=>z.id===data.zone);
+                if(selected&&data.host!==selected.name&&!data.host.endsWith('.'+selected.name))
+                    return c.json({detail:'Choose a hostname in the selected zone.'},422);
+                if(!inventory.warnings.length&&(!selected||!inventory.workers.includes(data.worker)))
+                    return c.json({detail:'Resource no longer listed. Refresh sites and Workers.'},422);
+            }
+            try{await edgeReport(send,config,1)}
+            catch(e){
+                if(e instanceof Error&&e.message==='denied')return c.json({detail:await diagnose(send,config)},422);
+                return c.json({detail:'Cloudflare unavailable or request limit reached. Retry later.'},503);
+            }
+            if(source&&source.revision!==(await resolve())?.revision)throw Error('reconnect');
+            await store(tenant,'cloudflare').save(data);
             return c.json({connected:true});
-        }catch{return c.json({detail:'Check read permissions for zone and Worker analytics and encrypted storage.'},422)}
+        }catch{return c.json({detail:'Connection changed or unavailable. Check encrypted storage or reconnect Cloudflare.'},422)}
     });
     const callback=root+'/google/callback';
     app.post(root+'/google',async c=>{
@@ -191,12 +248,19 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const s=store(tenant,kind==='cloudflare'?'cloudflare':'google'),grant=await s.read();
         if(!grant)return c.json({detail:'Connect this report in Settings → Connected Accounts.'},409);
         const key=JSON.stringify([tenant,grant.version,days,kind,c.req.query('path')]);
-        const hit=cache.get(key);
+        const ref=kind==='cloudflare'&&grant.data.connection;
+        const resolve=()=>reportingSource(stores(tenant),ref).catch(()=>null);
+        const live=ref?await resolve():undefined;
+        if(ref&&!live)return c.json({detail:'Cloudflare connection unavailable. Reconnect it in Connected Accounts.'},409);
+        const hit=ref?undefined:cache.get(key);
         if(hit&&hit.until>Date.now())return c.json(hit.result);
         try{
-            const data=kind==='cloudflare'?await edgeReport(send,grant.data,days):await googleReport(send,grant.data,kind,days,c.req.query('path'));
+            const config=live?{token:live.token,host:grant.data.host,worker:grant.data.worker,zone:grant.data.zone,account:grant.data.account}:grant.data;
+            const data=kind==='cloudflare'?await edgeReport(send,config,days):await googleReport(send,grant.data,kind,days,c.req.query('path'));
+            if(live&&live.revision!==(await resolve())?.revision)throw Error('denied');
             if((await s.read())?.version!==grant.version)throw Error('denied');
             const result={...data,at:new Date().toISOString()};
+            if(ref)return c.json(result);
             if(cache.size>=32)cache.delete(cache.keys().next().value!);
             cache.set(key,{result,until:Date.now()+(kind==='realtime'?10000:60000)});
             return c.json(result);

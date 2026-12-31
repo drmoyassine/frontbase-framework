@@ -34,6 +34,7 @@ const VALID_TABS: string[] = CLOUD
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
+  const [analyticsTarget,chooseAnalytics]=React.useState<{id:string}>();
   const [searchParams, setSearchParams] = useSearchParams();
   const master=useAuthStore(s=>s.user?.is_master);
   const rawTab = searchParams.get('tab');
@@ -101,8 +102,8 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <ReportingConnections/>
-          <EdgeProvidersSection />
+          <ReportingConnections target={analyticsTarget}/>
+          <EdgeProvidersSection onAnalytics={id=>chooseAnalytics({id})} />
         </TabsContent>
 
         {/* Security Tab */}
