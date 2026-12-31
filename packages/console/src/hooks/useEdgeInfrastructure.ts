@@ -19,6 +19,9 @@ export interface EdgeProviderAccount {
 }
 
 export interface EdgeEngine {
+    project_target?: boolean;
+    project_id?: string;
+    environment?: string;
     id: string;
     name: string;
     edge_provider_id: string | null;

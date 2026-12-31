@@ -18,12 +18,12 @@ import {EditorialDraftEditor} from '@/components/builder/directory/EditorialDraf
 import {type WorkspaceEntry, type Organization, emptyOrganization, isOrganization, moveEntries, moveFolder, removeFolder, folderDescendants, folderTrail, kindLabel, statusLabel} from './model';
 
 interface Props {
-  scope: string; pages: any[]; search: string; filterStatus: string;
+  scope: string; publicOrigin?:string; pages: any[]; search: string; filterStatus: string;
   edit: (id: string) => void; actions: (page: any) => React.ReactNode;
   onSearchChange?: (value:string)=>void; onCreatePage?:()=>void; onInstallTemplate?:()=>void; onShowTrash?:()=>void;
 }
 interface Inventory {schemaVersion: 1; entries: WorkspaceEntry[]}
-export function PagesWorkspace({scope, pages, search, filterStatus, edit, actions, onSearchChange, onCreatePage, onInstallTemplate, onShowTrash}: Props) {
+export function PagesWorkspace({scope, publicOrigin, pages, search, filterStatus, edit, actions, onSearchChange, onCreatePage, onInstallTemplate, onShowTrash}: Props) {
   const [publication,setPublication]=useState<string|null>(null);
   const [siteTools,setSiteTools]=useState<'site'|'data'|'maintenance'|null>(null);
   const location=useLocation();
@@ -145,7 +145,7 @@ export function PagesWorkspace({scope, pages, search, filterStatus, edit, action
     <Button variant="outline" size="sm" onClick={()=>{
       if(entry.publicationStatus!=='published'&&entry.publicationStatus!=='changes-pending'){toast.info('This page has no published version. Open Edit for a draft preview.');return;}
       const path=publicPath(entry.publishedPath??entry.path);
-      if(entry.kind!=='layout'&&path&&(entry.locales?.length??0)<=1){window.open(path,'_blank','noopener,noreferrer');return;}
+      if(entry.kind!=='layout'&&path&&(entry.locales?.length??0)<=1){window.open((publicOrigin??'')+path,'_blank','noopener,noreferrer');return;}
       setViewing(entry);
     }}><Eye className="h-3.5 w-3.5"/>View</Button>
     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`Actions for ${entry.name}`}><MoreHorizontal className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end">

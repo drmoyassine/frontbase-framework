@@ -197,6 +197,7 @@ export interface CmsEngineOptions {
      *  admin surfaces to the app host, 404s unregistered slugs, seeds the
      *  global plan catalog, and skips the self-host `_root` homepage seed. */
     cloud?: { baseDomain: string; appLabel?: string };
+    projectHosting?: Parameters<typeof createApiApp>[0]['projectHosting'];
     /** Cloud customer identity/password authority. */
     cloudAuth?: CloudIdentityProvider;
     billing?: { secretKey: string; webhookSecret: string; baseDomain: string; priceIds?: { basic?: string; pro?: string } };
@@ -551,7 +552,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // and password-reset mail flows through Resend when the operator set a
         // key (absent ⇒ delivery stays silent; the response is non-enumerating
         // either way). Failures are swallowed inside the route.
-        ...(cloud ? { cloudMode: true, publishingDomain:cloud.baseDomain==='frontbase.dev'?'frontbase.app':undefined } : {}),
+        ...(cloud ? { cloudMode: true, projectHosting: opts.projectHosting, publishingDomain:cloud.baseDomain==='frontbase.dev'?'frontbase.app':undefined } : {}),
         ...(cloud && opts.cloudAuth ? { cloudAuth: opts.cloudAuth } : {}),
         ...(cloud && opts.billing ? { billing: opts.billing } : {}),
         ...accountMail,
@@ -1146,6 +1147,10 @@ const worker = {
                     console.log(`[cf-full] cloud mode: zone ${env.FRONTBASE_BASE_DOMAIN}`);
                 }
                 const engine = await createCmsEngine({
+                    projectHosting: isCloud && (env as any).FRONTBASE_PROJECT_TARGETS ? {
+                        manifest: (env as any).FRONTBASE_PROJECT_TARGETS,
+                        binding: name => (env as any)[name],
+                    } : undefined,
                     offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                     runner: stateDb.runner,
                     translationExecutionEnabled: readTranslationExecutionEnabled(env.FRONTBASE_TRANSLATION_EXECUTION_ENABLED),

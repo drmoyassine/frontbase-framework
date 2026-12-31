@@ -69,20 +69,37 @@ test('two customers: browser signup, sessions, publish/reload, isolation, billin
         });
         let pageId: string;
         const marker = `Published journey ${alice}`;
-        await test.step('save layout and publish through real APIs, then render in a fresh browser', async () => {
+        await test.step('edit, save and publish through Builder, then render in a fresh browser', async () => {
             // Use the console's list path; the legacy homepage endpoint hides auto-seeded Home rows.
             const pages = await api(a, '/api/pages/');
             expect(pages.status).toBe(200);
             const home = pages.body.data.find((entry: { isHomepage: boolean }) => entry.isHomepage);
             expect(home, 'signup seeded a homepage').toBeTruthy();
             pageId = home.id;
-            const saved = await api(a, `/api/pages/${pageId}/layout/`, 'PUT', {
-                layoutData: { root: {}, content: [{ id: 'journey-heading', type: 'Heading', props: { content: marker, level: 'h1' } }] },
-            });
-            expect(saved.status).toBe(200);
-            const published = await api(a, `/api/pages/${pageId}/publish/local/`, 'POST', {});
-            expect(published.status).toBe(200);
-            expect(published.body.success).toBe(true);
+            await a.getByRole('link', {name:'Pages', exact:true}).click();
+            await a.getByText('Edit', {exact:true}).first().click();
+            await a.waitForURL(/builder/);
+            const heading = a.frameLocator('iframe').first().locator('h1').first();
+            await heading.click();
+            const editor = a.locator('input[value="Welcome to your new site"]:visible');
+            await editor.fill(marker);
+            await a.keyboard.press('Tab');
+            const saving = a.waitForResponse(r => r.request().method()==='PUT' && r.url().endsWith('/api/pages/'+pageId+'/'));
+            await a.getByRole('button',{name:'Save', exact:true}).click();
+            expect((await saving).ok()).toBeTruthy();
+            const before = await browser.newPage();
+            try {
+                const result = await before.goto(`http://${alice}.localhost:${port}/`);
+                expect([200,404]).toContain(result?.status());
+                expect(await before.content()).not.toContain(marker);
+            } finally { await before.close(); }
+            const publishing = a.waitForResponse(r => r.url().endsWith('/api/pages/'+pageId+'/publish/local/'));
+            const preview = a.waitForEvent('popup');
+            await a.getByRole('button',{name:'Publish',exact:true}).click();
+            expect((await publishing).ok()).toBeTruthy();
+            const opened = await preview;
+            await expect(opened).toHaveURL(`http://${alice}.localhost:${port}/`);
+            await opened.close();
             await a.goto(`${origin}/admin/pages`);
             await a.reload();
             expect((await api(a, `/api/pages/${pageId}/`)).body.data.layoutData.content[0].props.content).toBe(marker);

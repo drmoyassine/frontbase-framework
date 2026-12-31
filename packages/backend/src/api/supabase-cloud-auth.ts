@@ -100,7 +100,8 @@ export function createSupabaseCloudAuth(options: SupabaseCloudAuthOptions): Clou
         async updatePassword(accessToken, password) {
             const response = await request(`${baseUrl}/auth/v1/user`, {
                 method: 'PUT',
-                headers: headers(accessToken),
+                // The gateway checks the project key separately from the user's bearer credential.
+                headers: { ...headers(options.anonKey), Authorization: `Bearer ${accessToken}` },
                 body: JSON.stringify({ password }),
             });
             return response.ok;

@@ -1,3 +1,7 @@
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · P1–P7 deployed. [Evidence](../evidence/project-engine-publishing.md) records the remaining live signed-in master check and release limits.
+
+2026-12-31 · The [visual qualification](../evidence/cloud-visual-qualification.md) passed on two live disposable workspaces after retries. Account recovery succeeded. Both emails landed in Spam. Root-site management was tested locally and customer access was denied live. Track Worker errors, live master verification, visitor features and Stripe sandbox checks separately.
+
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · [Cloud publishing checks](../evidence/cloud-app-publishing.md) passed for two disposable accounts, reciprocal denials, signed-out reads, updates and withdrawal. The visual Builder journey, recovery delivery, payments and broader visitor features remain separate checks.
 
 2026-12-30 · **[Onboarding and release scope](../../ROADMAP.md)** · Tested the [first-app guide](../guides/getting-started.md) through Docker configuration on Windows with Node 26.7.0 and npm 12.0.2. The 0.8.0 registry digest matched the [publication receipt](../evidence/npm-0.8.0-published.json). Init passed 20/20. The install disabled lifecycle scripts. This check did not cover native dependency startup, live admin setup, page publication, external hosts or a clean-room adopter review. The release gates remain open for the next candidate.

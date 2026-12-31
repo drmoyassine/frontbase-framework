@@ -5,6 +5,7 @@ import { useBuilderStore } from '@/stores/builder';
 import { useShallow } from 'zustand/react/shallow';
 import { useDashboardStore } from '@/stores/dashboard';
 import { useAuthStore } from '@/stores/auth';
+import { isCloud } from '@/lib/edition';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,12 @@ import { CreatePageDialog } from './CreatePageDialog';
 import { EdgePublishDialog } from './settings/shared/EdgePublishDialog';
 import { PagesWorkspace } from './pages-workspace/PagesWorkspace';
 
+import { projectChoice } from '@/lib/cloudProject';
+import { useWorkspaceProjects } from './settings/shared/WorkspaceProjects';
+
 export const PagesPanel: React.FC = () => {
+  const selectedProject=isCloud()?projectChoice():'default';
+  const projectSite=useWorkspaceProjects(selectedProject!=='default').data?.projects.find(p=>p.id===selectedProject)?.site_origin;
   const navigate = useNavigate();
   const { pages, createPageInDatabase, deletePage, restorePage, permanentDeletePage, setCurrentPageId, loadPagesFromDatabase, publishPageToTarget, unpublishPageFromTarget } = useBuilderStore(useShallow(s => ({
     pages: s.pages,
@@ -374,13 +380,16 @@ export const PagesPanel: React.FC = () => {
         onSearchChange={setSearchQuery} onCreatePage={()=>setShowCreateDialog(true)} onShowTrash={()=>setShowTrash(true)}
         onInstallTemplate={canShowTemplateInstaller(user?.role)?()=>setShowInstallTemplate(true):undefined}
         edit={handleEditPage}
+        publicOrigin={selectedProject!=='default'?projectSite:isCloud() && tenantSlug && /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(tenantSlug) && location.hostname==='app.frontbase.dev' ? 'https://'+tenantSlug+'.frontbase.app' : undefined}
         actions={page => <>
           <DropdownMenuItem onClick={() => handleDuplicatePage(page)}>Duplicate</DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleExportPage(page)}>Export</DropdownMenuItem>
           {!page.layoutData?.root?.siteConfiguration && !page.layoutData?.root?.directoryLanding && <DropdownMenuItem onClick={() => {setSelectedPages(new Set([page.id]));setShowPublishDialog(true);}}>Publish to target</DropdownMenuItem>}
-          {page.deployments?.map((dep: any) => <React.Fragment key={dep.id}>
+          {selectedProject==='default' && isCloud() && tenantSlug && !tenantSlug.startsWith('_') && !page.deployments?.length && page.isPublic &&
+            <DropdownMenuItem onClick={() => { if(window.confirm('Take this page offline?')) void handleUnpublishTarget(page.id,'local'); }}>Unpublish</DropdownMenuItem>}
+          {page.deployments?.map((dep: any) => <React.Fragment key={dep.id??dep.engineId}>
             <DropdownMenuItem onClick={() => handleSyncTarget(page.id, dep.engineId)}>Sync: {dep.target?.name || 'Target'}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleUnpublishTarget(page.id, dep.engineId)}>Unpublish: {dep.target?.name || 'Target'}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { if(window.confirm('Take this page offline on '+dep.target?.name+'?')) void handleUnpublishTarget(page.id, dep.engineId); }}>Unpublish: {dep.target?.name || 'Target'}</DropdownMenuItem>
           </React.Fragment>)}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive" onClick={() => handleDeletePage(page.id)}>Move to trash</DropdownMenuItem>

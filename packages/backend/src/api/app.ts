@@ -43,6 +43,7 @@ import { registerMetaRoutes } from './routes/meta.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
 import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
+import { ProjectPublishing, type ProjectHosting } from './project-publishing.js';
 import { registerCloudProjects } from './routes/cloud-projects.js';
 import { registerProjectRoutes } from './routes/project.js';
 import { registerSiteConfigurationRoutes } from './routes/site-configuration.js';
@@ -157,6 +158,7 @@ export interface CreateApiAppDeps {
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
     publishingDomain?: string;
+    projectHosting?: ProjectHosting;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
     cloudAuth?: CloudIdentityProvider;
     /** Stripe subscriptions for Frontbase Cloud. */
@@ -253,6 +255,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const kvFor = storeCache((t: string) => new KeyValueStore(runner, t));
     const themesFor = storeCache((t: string) => new ThemesStore(runner, t));
     const secEventsFor = storeCache((t: string) => new SecurityEventsStore(runner, t));
+    const publishing = new ProjectPublishing(runner, deps.cloudMode ? deps.projectHosting : undefined);
     const pagesFor = storeCache((t: string) => new PagesStore(runner, t, !!deps.cloudMode, deps.publishingDomain));
     const secretCipher = deps.sessionSecret
         ? await createSecretCipher(deps.sessionSecret)
@@ -650,7 +653,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
         registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
-    if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
+    if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits(),publishing);
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
@@ -697,7 +700,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerTemplateArtifactRoutes(app);
     registerTemplateInstallRoutes(app,runner,now);
     registerPageRouteAudit(app, runner);
-    registerPagesWorkspaceRoutes(app, runner,{syncFor:syncStoreFor,accountConfigFor,externalFetch});
+    registerPagesWorkspaceRoutes(app, runner,{syncFor:syncStoreFor,accountConfigFor,externalFetch},publishing);
     registerPagesOrganizationRoutes(app, runner, now, async tenant => new Set((await pagesWorkspace(runner, tenant)).entries.map(entry => entry.id)));
     registerTemplatePreflightRoutes(app, runner, async (tenant, id) => {
         const datasource = await syncStoreFor(tenant).getDatasource(id);
@@ -714,7 +717,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // limits (self-host) leaves every gate inert.
     registerPageChangeRoutes(app, runner, now);
     registerPagesRoutes(app, pagesFor, now, runner, deps.enrichPageLayout,
-        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits());
+        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits(),publishing);
     registerDatabaseRoutes(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
         accountConfigFor, deps.cloudMode,
@@ -769,7 +772,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
                     vector: binding(defaults?.vector ?? null, 'none'),
                 },
             };
-        });
+        }, publishing);
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
     registerSpaces(app, phase2For, externalFetch, now);
     registerLightning(app, phase2For, externalFetch, now);

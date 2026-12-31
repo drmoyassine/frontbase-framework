@@ -44,16 +44,7 @@ import { resolvePagePreviewUrl } from '@/lib/edgeUtils';
 import { isCloud } from '@/lib/edition';
 import { EdgePublishDialog } from '../dashboard/settings/shared/EdgePublishDialog';
 
-interface EdgeTarget {
-  id: string;
-  name: string;
-  url: string;
-  adapter_type: string;
-  is_active: boolean;
-  edge_db_id: string | null;
-  is_shared?: boolean;
-  is_system?: boolean;
-}
+import { loadPageTargets, type PageTarget as EdgeTarget } from '@/lib/pageTargets';
 
 export const BuilderHeader: React.FC<{
   isMobile?: boolean;
@@ -226,15 +217,7 @@ export const BuilderHeader: React.FC<{
       }
       setLoadingTargets(true);
       try {
-        const response = await fetch('/api/edge-engines/active/by-scope/full');
-        const data = await response.json();
-
-        // In CLOUD mode tenants can't publish to the control-plane system edge,
-        // but in SELF-HOST the system edge IS this deployment's worker and the
-        // only publish target — so it must stay eligible. (Mirrors EdgePublishDialog.)
-        const eligible = (data as EdgeTarget[]).filter(
-          e => e.edge_db_id && (!isCloud() || !tenantSlug || !e.is_system)
-        );
+        const eligible = await loadPageTargets(isCloud(), tenantSlug);
 
         if (eligible.length === 1) {
           if (eligible[0].is_system && !isCloud()) {

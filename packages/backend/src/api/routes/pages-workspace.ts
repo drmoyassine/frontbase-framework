@@ -17,7 +17,7 @@ async function readSettingsBody(request:Request){
     return JSON.parse(text+decoder.decode()) as unknown;
 }
 
-export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner,host:LiveLayoutHost): void {
+export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthVars }>, runner: DbRunner,host:LiveLayoutHost,publishing?:import('../project-publishing.js').ProjectPublishing): void {
     const canEdit=(role:string|undefined)=>['owner','admin','tenant_admin','master_admin','master_admin_root'].includes(role??'');
     app.post('/api/project/template-urls/:pageId/preview/',async c=>{
         c.header('Cache-Control','no-store');c.header('X-Robots-Tag','noindex, nofollow');
@@ -69,7 +69,12 @@ export function registerPagesWorkspaceRoutes(app: Hono<{ Variables: ConsoleAuthV
         if (!['owner', 'admin', 'tenant_admin', 'master_admin', 'master_admin_root'].includes(c.get('principal').user?.role ?? ''))
             return c.json({ detail: 'Administrator access required' }, 403);
         if (new URL(c.req.url).search || c.req.raw.body) return c.json({ detail: 'Workspace inventory does not accept input' }, 422);
-        try { return c.json(await pagesWorkspace(runner, c.get('tenant'))); }
+        try {
+            const scope=c.get('tenant');
+            const target=publishing?.forProject(scope).find(t=>t.environment==='production')
+                ?? publishing?.forProject(scope)[0];
+            return c.json(await pagesWorkspace(runner,scope,target?{id:target.engine,badges:await publishing!.badges(scope)}:undefined));
+        }
         catch { return c.json({ detail: 'Site inventory unavailable. Reload before changing organization.' }, 503); }
     });
 }

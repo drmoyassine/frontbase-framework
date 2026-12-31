@@ -15,10 +15,10 @@ type Resources = {granted:Resource[];available:Resource[]};
 type Members = {members:ProjectMemberEntry[];available:{user_id:string;email:string}[]};
 const selectStyle='h-10 rounded-md border border-input bg-background px-3 text-sm max-w-full';
 
-export function useWorkspaceProjects() {
+export function useWorkspaceProjects(enabled=true) {
     const user=useAuthStore(s=>s.user);
     return useQuery({queryKey:['cloud-projects',user?.tenant_slug,user?.id],queryFn:projectsApi.list,
-        enabled:!!user && !user.is_master,gcTime:0,retry:false});
+        enabled:enabled && !!user,gcTime:0,retry:false});
 }
 
 export function WorkspaceProjects() {
@@ -186,6 +186,6 @@ export function ProjectSwitcher() {
     return <select aria-label="Current project" className="h-9 max-w-48 truncate rounded-md border bg-background px-2 text-sm"
         value={selected?.id??''} onChange={e=>{if(e.target.value) openProject(e.target.value);}}>
         {!selected && <option value="" disabled>Choose a project</option>}
-        {choices.map(p=><option key={p.id} value={p.id}>{p.name}{p.is_default?'':' · Draft'}</option>)}
+        {choices.map(p=><option key={p.id} value={p.id}>{p.name}{p.is_default||p.site_origin?'':' · Draft'}</option>)}
     </select>;
 }
