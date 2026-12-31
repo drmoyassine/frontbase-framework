@@ -1,5 +1,7 @@
 # Unified Connected Accounts
 
+2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
+
 31 December 2026 · Approved scope. Connect once, then explicitly authorize a supported use. The first cross-module integration is Cloudflare Infrastructure → Analytics. Existing Google, manual reporting and other provider workflows remain independent.
 
 1. **Account inventory.** Offer active Cloudflare connections in Connected Accounts. Support starting a new connection and reauthorizing an existing one through the provider flow when offered. Do not import a workstation session or alter token permissions in the background.
