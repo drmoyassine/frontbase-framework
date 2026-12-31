@@ -23,6 +23,7 @@ if (config.vars?.FRONTBASE_BOOTSTRAP !== 'native') {
 } else {
   let folder,hookFolder;
   try {
+    console.log('Cloudflare setup requires Account Settings Read and Workers Scripts Edit. For optional reports include Account Analytics Read, Zone Analytics Read, Zone Read and Workers Routes Read. You can review permissions later in Connected Accounts.');
     const account=process.env.CLOUDFLARE_ACCOUNT_ID || config.account_id;
     const project=process.env.WRANGLER_CI_OVERRIDE_NAME || config.name;
     if(!/^[a-f0-9]{32}$/.test(account??'')||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(project??''))throw Error();

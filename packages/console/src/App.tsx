@@ -253,7 +253,7 @@ const AdminApp = () => {
                   accountSetup}>
                 {/* Unified App Shell */}
                 <Route element={<UnifiedShell />}>
-                  <Route path="/dashboard" element={<Overview />} />
+                  <Route path="/dashboard" element={<InitialDashboard />} />
                   <Route path="/pages" element={<PagesPanel />} />
                   <Route path="/menus" element={<MenusPanel />} />
                   <Route path="/automations" element={<ActionsPage />} />
@@ -304,3 +304,15 @@ const App=()=>window.location.pathname.startsWith(`${BASE_PATH}/embed/auth/`)
   : isCloud() ? <AdminApp/> : <OfflineAccess><AdminApp/></OfflineAccess>;
 export default App;
 
+
+// The legacy administrator activation path opens the dashboard directly.
+function InitialDashboard(){
+  try{
+    if(sessionStorage.getItem('fb-cloudflare-setup')){
+      const handoff=JSON.parse(sessionStorage.getItem('fb-cloudflare-setup')!);
+      if(handoff?.until>Date.now()&&handoff.until<=Date.now()+1800000)
+        return <Navigate replace to="/settings?tab=accounts&review=cloudflare" />;
+    }
+  }catch{/* Optional setup cannot block sign-in. */}
+  return <Overview />;
+}

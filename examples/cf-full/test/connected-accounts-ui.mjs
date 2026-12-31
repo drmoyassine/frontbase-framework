@@ -51,6 +51,9 @@ try{
  assert.equal(await page.getByLabel('Analytics token').getAttribute('type'),'password');
  await pick('Connected account').click();
  await pick('Add Cloudflare account').waitFor();
+ await page.getByText('Review & upgrade permissions',{exact:true}).click();
+ await page.getByText(/A deployment login alone/).waitFor();
+ assert.equal(await pick('Reconnect account').count(),0);
  const connection=randomUUID(),account='a'.repeat(32),zone='b'.repeat(32);
  let shared=false, scans=0, saved=0;
  await page.route('**/api/edge-providers/',r=>r.fulfill({json:[{name:'Linked provider',id:connection,provider:'cloudflare',is_active:true,has_credentials:true}]}));
@@ -67,6 +70,16 @@ try{
    }
    return r.fulfill({json:{connected:shared}});
  });
+ let reviews=0,installed=0;
+ await page.route('**/api/visitors/providers/cloudflare/review',r=>{
+   assert.deepEqual(r.request().postDataJSON(),shared?{current:true}:{connection,account,zone});reviews++;
+   return r.fulfill({json:{checks:{'Account Analytics Read':'Verified','Zone Analytics Read':reviews===1?'Access denied':'Verified'}}});
+ });
+ await page.route('**/api/visitors/providers/cloudflare/setup',r=>{
+   assert.deepEqual(r.request().postDataJSON(),{host:'school.test'});installed++;shared=true;
+   return r.fulfill({json:{connected:true}});
+ });
+ const permissions=page.getByText('Review & upgrade permissions',{exact:true});
  await page.reload();await pick('Analytics settings').click();
  await pick('Find sites and Workers').click();
  await visible('Matched the published Cloudflare route.');
@@ -75,6 +88,10 @@ try{
  assert.equal(await page.getByLabel('Analytics token').count(),0);
  await pick('Check and connect').click();await pick('Disconnect reporting').waitFor();
  assert.equal(saved,1);assert.equal(scans,1);
+ await permissions.click();await visible('Access denied');
+ await pick('Check again').click();
+ await page.getByText('Verified',{exact:true}).nth(1).waitFor();
+ assert.equal(reviews,2);assert.equal(saved,1);assert(shared);
  await pick('Disconnect reporting').click();await pick('Find sites and Workers').waitFor();
  assert(!shared);
  await page.setViewportSize({width:390,height:844});
@@ -82,8 +99,21 @@ try{
  await visible('Matched the published Cloudflare route.');
  const width=await page.getByLabel('Site hostname').evaluate(e=>e.getBoundingClientRect().right);
  assert(width<=390,'Cloudflare fields exceed mobile width');
- await page.getByText('Permissions and reconnection').click();await pick('Reconnect account').click();
+ await permissions.click();await visible('Verified');await pick('Reconnect account').click();
  await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');
+ await go('settings?tab=accounts&review=cloudflare');
+ await pick('Find sites and Workers').waitFor();
+ assert.equal(installed,0,'A query parameter alone cannot trigger a write');
+ await page.evaluate(()=>sessionStorage.setItem('fb-cloudflare-setup',JSON.stringify({host:'school.test',until:Date.now()-1})));
+ await page.reload();await pick('Find sites and Workers').waitFor();
+ assert.equal(installed,0,'An expired setup handoff must be ignored');
+ await page.evaluate(()=>sessionStorage.setItem('fb-cloudflare-setup',JSON.stringify({host:'school.test',until:Date.now()+90000})));
+ await go('dashboard');
+ await pick('Disconnect reporting').waitFor();
+ assert.equal(installed,1);
+ await page.reload();await pick('Disconnect reporting').waitFor();
+ assert.equal(installed,1,'Reload must not replay the setup choice');
+ console.log('PASS explicit setup, safe reload, linked and unlinked review, denied access and retest');
  console.log('PASS existing Cloudflare connection, route match, token-free submission, unlink, reconnect dialog and mobile layout');
 } catch(e){if(page)console.log(page.url(),(await page.locator('body').innerText()).slice(-550));throw e}
 finally{

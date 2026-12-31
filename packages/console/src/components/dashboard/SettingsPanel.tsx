@@ -102,7 +102,7 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <ReportingConnections target={analyticsTarget}/>
+          <ReportingConnections target={analyticsTarget} setup={searchParams.get('review')==='cloudflare'}/>
           <EdgeProvidersSection onAnalytics={id=>chooseAnalytics({id})} />
         </TabsContent>
 

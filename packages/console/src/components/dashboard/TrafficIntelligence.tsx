@@ -14,12 +14,39 @@ async function request(path:string,method='GET',body?:unknown){
  if(!response.ok||!data)throw Error(data?.detail||'Unable to load this resource. Check your permissions and connection.');
  return data;
 }
-export function ReportingConnections({target}:{target?:{id:string}}={}){
+export function ReportingConnections({target,setup=false}:{target?:{id:string};setup?:boolean}={}){
  const section=useRef<HTMLDetailsElement>(null);
- useEffect(()=>{if(target&&section.current){section.current.open=true;section.current.scrollIntoView({block:'start'})}},[target]);
+ useEffect(()=>{if((target||setup)&&section.current){section.current.open=true;section.current.scrollIntoView({block:'start'})}},[target,setup]);
  const [status,set]=useState<Record<string,string>>({}),[message,say]=useState(''),[busy,wait]=useState(false);
  const [open,show]=useState(false);
- useEffect(()=>{if(open)request('providers/status').then(set).catch(e=>say(e.message))},[open]);
+ const setupStarted=useRef(false);
+ useEffect(()=>{
+    if(!open){setupStarted.current=false;return}
+    if(setupStarted.current)return;
+    setupStarted.current=true;
+    let host:string|undefined;
+    if(setup){
+      try{
+        const pending=sessionStorage.getItem('fb-cloudflare-setup');
+        sessionStorage.removeItem('fb-cloudflare-setup');
+        const choice=JSON.parse(pending||'null');
+        if(choice?.until>Date.now()&&choice.until<=Date.now()+1800000&&typeof choice.host==='string')host=choice.host;
+      }catch{/* A blocked or expired handoff leaves manual connection available. */}
+    }
+    void (async()=>{
+      wait(true);
+      try{
+        if(host){
+          say('Checking the deployment account, published route and reporting permissions…');
+          try{
+            await request('providers/cloudflare/setup','POST',{host});
+            say('Cloudflare reports connected. View them in Visitors & Users.');
+          }catch(e){say((e as Error).message)}
+        }
+        set(await request('providers/status'));
+      }catch(e){say((e as Error).message)}finally{wait(false)}
+    })();
+ },[open,setup]);
  async function connect(kind:string,form?:HTMLFormElement){
   wait(true);say('');
   try{
@@ -38,6 +65,7 @@ export function ReportingConnections({target}:{target?:{id:string}}={}){
   <p role="status" className="text-sm">{message}</p>
   <div className="grid gap-4 xl:grid-cols-2">
    {open&&<CloudflareReporting key={JSON.stringify([target?.id,status.host,status.connection])} initial={target?.id} status={status} busy={busy}
+      review={body=>request('providers/cloudflare/review','POST',body)}
       discover={body=>request('providers/cloudflare/discover','POST',body)} connect={form=>connect('cloudflare',form)}/>}
    <form className={panel} onSubmit={e=>{e.preventDefault();void connect('google',e.currentTarget)}}>
     <h3 className="font-semibold">Google Analytics &amp; Search Console</h3>

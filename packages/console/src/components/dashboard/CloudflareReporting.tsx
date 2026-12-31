@@ -6,13 +6,14 @@ import {ConnectProviderDialog} from './settings/shared/ConnectProviderDialog';
 
 type Option={id:string;name:string};
 type Inventory={accounts:Option[];account?:string;zones:Option[];workers:string[];suggested?:string;warnings:string[]};
-type Props={status:Record<string,string>;initial?:string;busy:boolean;
+type Review={checks:Record<string,string>;inventory:Inventory|null};
+type Props={review:(body:object)=>Promise<Review>;status:Record<string,string>;initial?:string;busy:boolean;
  discover:(body:object)=>Promise<Inventory>;connect:(form?:HTMLFormElement)=>Promise<void>};
 const input='mt-1 block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm';
 const muted='text-xs leading-5 text-muted-foreground';
 const blank={account:'',zone:'',worker:'',host:''};
 
-export function CloudflareReporting({status,initial,busy,discover,connect}:Props){
+export function CloudflareReporting({status,initial,busy,discover,connect,review}:Props){
  const {data=[],isLoading,isError,refetch}=useEdgeProviders();
  const providers=data.filter(p=>p.provider==='cloudflare'&&p.is_active);
  const [manual,setManual]=useState(false),[selected,pick]=useState(initial??status.connection??'');
@@ -24,21 +25,35 @@ export function CloudflareReporting({status,initial,busy,discover,connect}:Props
  const current=providers.find(p=>p.id===status.connection);
  const field=(key:keyof typeof blank,title:string,hint:string)=> <label className="block text-sm min-w-0">{title}
     <input className={input} name={key} required placeholder={hint} value={form[key]} autoComplete="off"
-     onChange={e=>set({...form,[key]:e.target.value.trim()})}/></label>;
- function reset(){setInventory(undefined);set(blank);say('')}
+     onChange={e=>{if(key==='account'||key==='zone')clearReview();set({...form,[key]:e.target.value.trim()})}}/></label>;
+ const [report,record]=useState<Review>(),[reviewError,fail]=useState('');
+ function clearReview(){record(undefined);fail('')}
+ async function checkAccess(){
+    if(blocked||!linked&&(!source||manual))return;
+    wait(true);clearReview();
+    try{
+        const next=await review(linked?{current:true}:{connection:source!.id,account:form.account||undefined,zone:form.zone||undefined});
+        record(next);
+        if(!linked&&next.inventory&&!inventory)fill(next.inventory);
+    }catch(e){fail((e as Error).message)}finally{wait(false)}
+ }
+ function fill(items:Inventory,zone?:string){
+    const host=window.location.hostname;
+    const sites=items.zones;
+    const exact=sites.filter(s=>host===s.name||host.endsWith('.'+s.name));
+    const site=zone?sites.find(s=>s.id===zone):exact.length===1?exact[0]:sites.length===1?sites[0]:undefined;
+    const hostname=site&&(site.name===host||host.endsWith('.'+site.name))?host:site?.name??'';
+    setInventory(items);
+    set({account:items.account??'',zone:site?.id??'',host:hostname,
+        worker:items.suggested&&hostname===site?.name?items.suggested:items.workers.length===1?items.workers[0]!:''});
+ }
+ function reset(){clearReview();setInventory(undefined);set(blank);say('')}
  async function scan(account?:string,zone?:string){
     if(!source)return;
-    wait(true);say('');
+    wait(true);clearReview();say('');
     try{
         const items=await discover({connection:source.id,account,zone});
-        const host=window.location.hostname;
-        const sites=items.zones;
-        const exact=sites.filter(s=>host===s.name||host.endsWith('.'+s.name));
-        const site=zone?sites.find(s=>s.id===zone):exact.length===1?exact[0]:sites.length===1?sites[0]:undefined;
-        const hostname=site&&(site.name===host||host.endsWith('.'+site.name))?host:site?.name??'';
-        setInventory(items);
-        set({account:items.account??'',zone:site?.id??'',host:hostname,
-            worker:items.suggested&&hostname===site?.name?items.suggested:items.workers.length===1?items.workers[0]!:''});
+        fill(items,zone);
     }catch(e){reset();say((e as Error).message)}finally{wait(false)}
  }
  const missing=linked&&status.connection&&!isLoading&&(!current||status.reconnect);
@@ -103,14 +118,31 @@ export function CloudflareReporting({status,initial,busy,discover,connect}:Props
     </>}
    </fieldset>
   </form>}
-  {edit&&!manual&&<details className={muted}>
-   <summary className="cursor-pointer underline">Permissions and reconnection</summary>
-   <p>Reporting needs Account Analytics Read and Zone Analytics Read. Discovery can also use Zone Read, Workers Scripts Read and Workers Routes Read. For token accounts, edit permissions in Cloudflare. For OAuth, reconnect with the scopes configured by your host. Changing credentials affects every module using this account.</p>
-   <div className="flex flex-wrap items-center gap-3 mt-2">
-    <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer" className="underline">Cloudflare tokens</a>
-    <Button type="button" disabled={blocked} variant="outline" size="sm" onClick={()=>show('edit')}>Reconnect account</Button>
+  <details className="rounded-lg border bg-background p-3 text-sm" onToggle={e=>{
+    if(e.currentTarget.open&&!blocked&&!report&&!reviewError&&(linked||source&&!manual))void checkAccess();
+  }}>
+   <summary className="cursor-pointer font-medium">Review &amp; upgrade permissions</summary>
+   <div className="mt-3 space-y-3">
+    <p className={muted}>Checking access only reads Cloudflare. It won’t change your permissions, tracking or deployment.</p>
+    {!linked&&!source&&!manual&&<p>Select a connection or add your existing Cloudflare account above. A deployment login alone does not authorize this project.</p>}
+    {!!report&&<div role="status" className="space-y-2">
+      {Object.entries(report.checks).map(([label,value])=><div key={label} className="flex flex-wrap items-center justify-between gap-1">
+        <span>{label}</span><span className="rounded bg-muted px-2 py-1 text-xs">{value}</span>
+      </div>)}
+      {report.inventory&&<p className={muted}>Visible resources · {report.inventory.accounts.length} accounts · {report.inventory.zones.length} zones · {report.inventory.workers.length} Workers</p>}
+      {report.inventory?.warnings.map((w,i)=><p key={i} className={muted}>{w}</p>)}
+      {Object.values(report.checks).includes('Select a resource')&&<p className={muted}>Choose the account and zone above, then check again.</p>}
+    </div>}
+    {reviewError&&<p role="alert">{reviewError}</p>}
+    <p className={muted}>Reports need Account Analytics Read and Zone Analytics Read. For discovery include Account Settings Read, Zone Read, Workers Scripts Read and Workers Routes Read. Limit access to your account and site.</p>
+    <p className={muted}>For an API token, update its permissions in Cloudflare and check again. For OAuth, reconnect and approve the requested scopes. Only scopes configured by your host are available. A shared credential change affects all its uses.</p>
+    <div className="flex flex-wrap items-center gap-3">
+     {(linked||source&&!manual)&&<Button type="button" disabled={blocked} variant="outline" size="sm" onClick={()=>void checkAccess()}>{pending?'Checking…':'Check again'}</Button>}
+     {edit&&!manual&&<Button type="button" disabled={blocked} variant="outline" size="sm" onClick={()=>show('edit')}>Reconnect account</Button>}
+     <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer" className="underline text-xs">Manage Cloudflare tokens</a>
+    </div>
    </div>
-  </details>}
+  </details>
   {dialog&&<ConnectProviderDialog provider="cloudflare" open onOpenChange={o=>{if(!o)show(undefined)}}
     editProvider={dialog==='edit'?edit:undefined} onConnected={id=>{show(undefined);reset();pick(id);void refetch()}}/>}
  </section>

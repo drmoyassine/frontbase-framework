@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import type {Phase2Store} from '../db/phase2-store.js';
-import {discoverCloudflare,providerId,reportingSource,resourceId,workerName} from './connected-cloudflare.js';
+import {deploymentReport,discoverCloudflare,providerId,reportingSource,resourceId,workerName} from './connected-cloudflare.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import type {Hono} from 'hono';
 import type {ConsoleAuthVars} from '../mw/auth.js';
@@ -117,25 +117,33 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
 }
 
 // Encrypted, tenant-bound credentials. Never expose a transport token in the console response.
-async function diagnose(send:Remote,c:CF){
-    // Probe independently because a rejected field can fail the entire combined query.
-    const since=new Date(Date.now()-3600000).toISOString().slice(0,19)+'Z';
-    const missing:string[]=[];
+async function analyticsChecks(send:Remote,token:string,account?:string,zone?:string){
+    const now=Date.now(), end=new Date(now).toISOString().slice(0,19)+'Z';
+    const since=new Date(now-3600000).toISOString().slice(0,19)+'Z';
+    const checks:Record<string,string>={};
     for(const [key,tag,group,permission] of [
         ['zones','zoneTag','httpRequestsAdaptiveGroups','Zone Analytics Read'],
         ['accounts','accountTag','workersInvocationsAdaptive','Account Analytics Read']
     ] as const){
-        const resource=key==='zones'?c.zone:c.account;
+        const resource=key==='zones'?zone:account;
+        if(!resource){checks[permission]='Select a resource';continue}
         const field=key==='zones'?'count':'sum{requests}';
-        const query='{viewer{'+key+'(filter:{'+tag+':"'+resource+'"}){probe:'+group+'(limit:1,filter:{datetime_geq:"'+since+'"}){'+field+'}}}}';
+        const query='{viewer{'+key+'(filter:{'+tag+':"'+resource+'"}){probe:'+group+'(limit:1,filter:{datetime_geq:"'+since+'",datetime_lt:"'+end+'"}){'+field+'}}}}';
         try{
-            const v=await send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
-            if(v.errors?.length||!Array.isArray(v.data?.viewer?.[key]?.[0]?.probe))missing.push(permission);
-        }catch(e){if(e instanceof Error&&e.message==='denied')missing.push(permission);else return 'Cloudflare unavailable. Retry later.'}
+            const v=await send('https://api.cloudflare.com/client/v4/graphql',post(token,{query}));
+            if(v.errors?.length){
+                checks[permission]=v.errors.some((e:any)=>/quota|limit exceeded|internal error|timeout|unavailable/i.test(String(e?.message)))?'Retry later':'Check access or resource';
+            }else checks[permission]=Array.isArray(v.data?.viewer?.[key]?.[0]?.probe)?'Verified':'Check access or resource';
+        }catch(e){checks[permission]=e instanceof Error&&e.message==='denied'?'Access denied':'Retry later'}
     }
+    return checks;
+}
+async function diagnose(send:Remote,c:CF){
+    const checks=await analyticsChecks(send,c.token,c.account,c.zone);
+    if(Object.values(checks).includes('Retry later'))return 'Cloudflare unavailable. Retry later.';
+    const missing=Object.keys(checks).filter(key=>checks[key]!=='Verified');
     return missing.length?'Check '+missing.join(' and ')+' and the selected resources. Update permissions or reconnect.':'Check the selected resources and reporting window.';
 }
-
 export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store){
     const root='/api/visitors/providers',send=request(fetcher);
     const cache=new Map<string,{until:number;result:object}>();
@@ -153,9 +161,14 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         return {read,async clear(blob:string){
             cache.clear();
             return 1===await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,blob]);
-        },async save(data:object){
+        },async save(data:object,initial=false){
             const blob=await cipher.encrypt(JSON.stringify({key,tenant,data,version:crypto.randomUUID()}));
             if(!cipher.isEncrypted(blob))throw Error('denied');
+            if(initial){
+                const changed=await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',
+                    [tenant,key,blob,new Date().toISOString()]);
+                return changed===1;
+            }
             await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',
                 [tenant,key,blob,new Date().toISOString()]);
             cache.clear();
@@ -173,6 +186,42 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const current=ref?await reportingSource(stores(tenant),ref).catch(()=>null):undefined;
         return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
             ...(ref&&{connection:ref,label:current?.label,reconnect:!current})});
+    });
+    app.post(root+'/cloudflare/review',async c=>{
+        const input=z.union([z.object({current:z.literal(true)}).strict(),
+            z.object({connection:providerId,account:id.optional(),zone:id.optional()}).strict()]).safeParse(await c.req.json().catch(()=>null));
+        if(!input.success)return c.json({detail:'Choose an account and valid resource IDs.'},422);
+        const tenant=c.get('tenant'),dbStore=store(tenant,'cloudflare'),providers=stores(tenant);
+        try{
+            const grant='current' in input.data?await dbStore.read():null;
+            const selection=grant?.data??input.data;
+            const ref=selection.connection;
+            const source=ref?await reportingSource(providers,ref):null;
+            if(!source&&!grant)return c.json({detail:'Select an active Cloudflare account.'},409);
+            const inventory=source?await discoverCloudflare(send,providers,{connection:ref,account:selection.account,zone:selection.zone}):null;
+            const account=selection.account??inventory?.account;
+            const zone=selection.zone??(inventory?.zones.length===1?inventory.zones[0]?.id:undefined);
+            const checks=await analyticsChecks(send,source?.token??selection.token,account,zone);
+            if(source&&source.revision!==(await reportingSource(providers,ref)).revision)throw Error('changed');
+            if(grant&&(await dbStore.read())?.version!==grant.version)throw Error('changed');
+            return c.json({checks,inventory});
+        }catch{return c.json({detail:'Connection unavailable or changed. Refresh or reconnect and check again.'},409)}
+    });
+    app.post(root+'/cloudflare/setup',async c=>{
+        const tenant=c.get('tenant'),reports=store(tenant,'cloudflare'),providers=stores(tenant);
+        try{
+            if(await reports.read())return c.json({detail:'Existing reporting settings preserved.'},409);
+            const {source,data}=await deploymentReport(send,providers,await c.req.json(),new URL(c.req.url).hostname);
+            const config={account:data.account,zone:data.zone,host:data.host,worker:data.worker,token:source.token};
+            try{await edgeReport(send,config,1)}
+            catch(e){
+                if(e instanceof Error&&e.message==='denied')return c.json({detail:await diagnose(send,config)},422);
+                return c.json({detail:'Cloudflare unavailable. Retry later in Connected Accounts.'},503);
+            }
+            if((await reportingSource(providers,data.connection)).revision!==source.revision)throw Error('changed');
+            if(!await reports.save(data,true))return c.json({detail:'Existing reporting settings preserved.'},409);
+            return c.json({connected:true});
+        }catch{return c.json({detail:'Setup complete. Confirm the Cloudflare account, site and Worker in Connected Accounts to enable reports.'},422)}
     });
     app.post(root+'/cloudflare/discover',async c=>{
         try{return c.json(await discoverCloudflare(send,stores(c.get('tenant')),await c.req.json()))}

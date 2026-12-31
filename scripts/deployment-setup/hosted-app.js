@@ -3,6 +3,24 @@ import {mountBindingsForm} from './bindings-form.js';
 import {readProviderConnections,connectionOptions,connectProvider} from './provider-connect.js';
 const $=id=>document.getElementById(id);let form,reviewId,revision=0,activationBusy=false,activationSubmitted=false,canActivate=false,administratorSaved=false,refusedReviewId;
 $('apply').disabled=true;
+const permissionPanel=document.getElementById('cf-access');
+const reportingChoice=document.getElementById('cf-reporting');
+const reportingHost=document.getElementById('cf-host');
+reportingChoice?.addEventListener('change',()=>{
+ const group=document.getElementById('cf-site');
+ if(group)group.hidden=!reportingChoice.checked;
+});
+function selectedReport(){
+ return !permissionPanel?.hidden&&reportingChoice?.checked?reportingHost?.value.trim().toLowerCase():'';
+}
+function afterSetup(){
+ const host=selectedReport();
+ if(host){
+  try{sessionStorage.setItem('fb-cloudflare-setup',JSON.stringify({host,until:Date.now()+1800000}));}catch{}
+  return '/frontbase-admin/login?returnTo='+encodeURIComponent('/settings?tab=accounts&review=cloudflare');
+ }
+ return '/frontbase-admin/login';
+}
 let draftTimer,draftWrite=Promise.resolve(),draftReady=false,currentRole='state-db',draftRevision=0,draftDirty=false;
 function saveDraft(){
  if(draftTimer!==undefined)clearTimeout(draftTimer);if(!draftReady||!form||activationSubmitted)return draftWrite;
@@ -54,6 +72,7 @@ async function open(token,restoredConfig){
  $('unlock').hidden=true;
  $('configuration').hidden=false;
  $('target').textContent=config.target;
+ if(permissionPanel)permissionPanel.hidden=config.target!=='cloudflare';
  const canReview=!config.operation||config.operation.phase==='reviewed';
  if(!canReview){
   $('reconcile').hidden=false;
@@ -116,6 +135,9 @@ document.getElementById('administrator-show')?.addEventListener('click',()=>{
 });
 $('apply').addEventListener('click',async()=>{
  if(!form||activationBusy||activationSubmitted||!canActivate)return;
+ if(!permissionPanel?.hidden&&reportingChoice?.checked&&!/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/.test(selectedReport())){
+  $('result').textContent='Enter the published hostname without https:// or a path, or leave analytics off.';return;
+ }
  activationBusy=true;$('apply').disabled=true;$('apply').textContent='Checking bindings…';reviewId=undefined;
  const reviewedRevision=revision;
  try{
@@ -196,9 +218,10 @@ async function pollActivation(){
    if(response.ok&&response.headers.get('content-type')?.includes('application/json')){
     const status=await response.json();
     if(!document.hidden&&administratorSaved&&(status.needsSetup===false||status.needs_setup===false)){
-     location.assign('/frontbase-admin/login');activationLink=undefined;document.removeEventListener('visibilitychange',resumeActivation);return;
+     location.assign(afterSetup());activationLink=undefined;document.removeEventListener('visibilitychange',resumeActivation);return;
     }
     if(!document.hidden&&(status.needsSetup===true||status.needs_setup===true)){
+     if(selectedReport())afterSetup();
      location.assign(activationLink);
      activationLink=undefined;
      document.removeEventListener('visibilitychange',resumeActivation);

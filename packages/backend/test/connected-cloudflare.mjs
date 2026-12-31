@@ -4,6 +4,9 @@ import {createApiApp} from '../dist/api/app.js';
 import {migrateUp} from '../dist/db/migrations.js';
 import {randomUUID} from 'node:crypto';
 
+import {createSecretCipher} from '../dist/db/secret-cipher.js';
+import {importProviderOAuth} from '../dist/provider-oauth-import.js';
+const secret=randomUUID();
 const db=sqliteRunner(':memory:');await migrateUp(db);
 const origin='https://school.test',account='a'.repeat(32),zone='b'.repeat(32),other='c'.repeat(32);
 const first=randomUUID(),second=randomUUID();
@@ -16,9 +19,10 @@ const mock=async(url,init)=>{
     const ok=result=>Response.json({success:true,result,secret:first});
     if(u.pathname.endsWith('/graphql')){
         const {query}=JSON.parse(init.body);
+        if(mode==='outage')return new Response('',{status:503});
         if(mode==='deny'&&query.includes('zones('))return Response.json({errors:[{message:first}]});
         if(revoke)await db.exec("UPDATE edge_resources SET status='inactive' WHERE id=?",[connection]);
-        return Response.json({data:{viewer:{accounts:[{probe:[],runs:[]}],zones:[{all:[{count:7,dimensions:{edgeResponseStatus:200}}]}]}}});
+        return Response.json({data:{viewer:{accounts:[{probe:[],runs:[]}],zones:[{probe:[],all:[{count:7,dimensions:{edgeResponseStatus:200}}]}]}}});
     }
     if(mode==='restricted')return new Response(first,{status:403});
     if(u.pathname.endsWith('/accounts'))return ok([{id:account,name:'Main'},{id:other,name:'Secondary'}]);
@@ -26,11 +30,12 @@ const mock=async(url,init)=>{
         assert.equal(u.searchParams.get('account.id'),account);
         return ok([{id:zone,name:'school.test',account:{id:account}},{id:other,name:'hidden.test',account:{id:other}}]);
     }
+    if(u.pathname.endsWith('/workers/subdomain'))return ok({subdomain:'fixture'});
     if(u.pathname.endsWith('/workers/scripts'))return ok([{id:'project',secret:first},{id:'backup'}]);
-    if(u.pathname.endsWith('/workers/routes'))return ok([{pattern:'school.test/*',script:'project'}]);
+    if(u.pathname.endsWith('/workers/routes'))return ok([{pattern:'school.test/*',script:'project'},...(mode==='ambiguous'?[{pattern:'school.test/*',script:'backup'}]:[])]);
     throw Error('unexpected request');
 };
-const app=await createApiApp({makeRunner:async()=>db,sessionSecret:randomUUID(),externalFetch:mock,
+const app=await createApiApp({makeRunner:async()=>db,sessionSecret:secret,externalFetch:mock,
     resolvePrincipal:async req=>({tenant:req.headers.get('tenant'),user:{role:req.headers.get('role'),id:'qa'}})});
 async function call(path,data,tenant='_root',role='owner',method=data?'POST':'GET'){
     const r=await app.fetch(new Request(origin+'/api/'+path,{method,headers:{origin,tenant,role,'content-type':'application/json'},body:data?JSON.stringify(data):undefined}));
@@ -91,3 +96,63 @@ assert.equal((await api('cloudflare',cfg)).status,200);
 await db.exec('DELETE FROM edge_resources WHERE id=?',[connection]);
 assert.equal((await read()).status,409);
 console.log('PASS two accounts, zone filtering, exact route, denied scopes, fallback, tenant isolation, rotation, revocation, unlink and deletion');
+
+// Native imports carry a structured identifier. Exercise the encrypted handoff itself.
+const cipher=await createSecretCipher(secret);
+const install=randomUUID();
+const imported='oauth-setup:'+install+':cloudflare:'+account;
+const grant={provider:'cloudflare',accounts:[{id:account,name:'Deployment'}],accessToken:first,scopes:[]};
+await importProviderOAuth(db,cipher,'_root',await cipher.encrypt(JSON.stringify({installationId:install,grants:[grant]})));
+const review=(input,tenant='_root',role='owner')=>api('cloudflare/review',input,tenant,role);
+const setup=(host='school.test',tenant='_root',role='owner')=>api('cloudflare/setup',{host},tenant,role);
+const choice={connection:imported,account,zone};
+assert.equal((await scan(choice)).status,200);
+assert.equal((await review(choice,'_root','team_analyst')).status,403);
+assert.equal((await review(choice,'elsewhere')).status,409);
+assert.equal((await review({...choice,token:first})).status,422);
+assert.equal((await review({...choice,connection:'oauth-setup:bad:other:'+account})).status,422);
+assert.equal((await setup('school.test','_root','team_analyst')).status,403);
+assert.equal((await setup('school.test','elsewhere')).status,422);
+await api('cloudflare',undefined,'_root','owner','DELETE');
+mode='ambiguous';
+assert.equal((await setup()).status,422);
+mode='outage';
+assert.deepEqual(Object.values((await review(choice)).data.checks),['Retry later','Retry later']);
+assert.equal((await setup()).status,503);
+mode='deny';
+assert.deepEqual(Object.values((await review(choice)).data.checks),['Check access or resource','Verified']);
+assert.equal((await setup()).status,422);
+mode='';
+assert.equal((await setup('other.test')).status,422);
+assert.equal((await read()).status,409);
+assert.deepEqual(Object.values((await review(choice)).data.checks),['Verified','Verified']);
+assert.equal((await read()).status,409);
+assert.equal((await setup()).status,200);
+assert.equal((await setup()).status,409);
+assert.equal((await api('status')).data.connection,imported);
+assert.equal((await read()).status,200);
+mode='deny';
+assert.equal((await review({current:true})).data.checks['Account Analytics Read'],'Verified');
+assert.equal((await review({current:true})).data.checks['Zone Analytics Read'],'Check access or resource');
+mode='';
+assert.equal((await read()).status,200);
+assert.equal((await api('status')).data.connection,imported);
+console.log('PASS encrypted setup import, automatic exact match, permission review, outage, ambiguity, existing grants preserved');
+
+const fromWorker=async hostname=>{
+ const base='https://'+hostname;
+ return app.fetch(new Request(base+'/api/visitors/providers/cloudflare/setup',{method:'POST',headers:{origin:base,tenant:'_root',role:'owner','content-type':'application/json'},body:JSON.stringify({host:'school.test'})}));
+};
+await api('cloudflare',undefined,'_root','owner','DELETE');
+assert.equal((await fromWorker('different.fixture.workers.dev')).status,422);
+assert.equal((await fromWorker('project.other.workers.dev')).status,422);
+assert.equal((await fromWorker('project.fixture.workers.dev')).status,200);
+assert.equal((await read()).status,200);
+await api('cloudflare',undefined,'_root','owner','DELETE');
+const dedicated={account,zone,host:'school.test',worker:'project',token:first};
+assert.equal((await api('cloudflare',dedicated)).status,200);
+assert.equal((await review({current:true})).data.inventory,null);
+assert.equal((await setup()).status,409);
+assert.equal((await api('status')).data.connection,undefined);
+assert.equal((await read()).status,200);
+console.log('PASS Worker and account subdomain binding, review of dedicated grant, no replacement');
