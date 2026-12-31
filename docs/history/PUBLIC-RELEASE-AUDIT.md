@@ -1,3 +1,5 @@
+2026-12-31 · [Initial deployment and permission review](../plans/unified-connected-accounts.md) claimed. Test initial and existing Cloudflare installations, then verify an isolated rollout.
+
 2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
 
 2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md) implemented on the review branch and verified on isolated pin 244 within the recorded limits. No live CRM, public grants or Google activation. See evidence for Cloudflare coverage.

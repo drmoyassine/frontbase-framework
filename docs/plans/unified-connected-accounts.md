@@ -11,3 +11,11 @@
 5. **Qualification.** Test with disposable credentials, run security, build and UI checks, then verify a pinned consumer rollout and rollback identity. Keep Google off and ShapBot at 0%. Record the extent of actual provider access separately. No package release or main merge.
 
 Further integrations need their own credential compatibility and permission checks. Read-only analytics credentials cannot become deployment grants through this flow.
+
+## Deployment permissions and upgrades · 31 December 2026
+
+1. Show required deployment permissions, optional analytics and discovery reads, resource-specific needs and excluded privileges during Cloudflare setup. Preserve the native build handoff. Never import temporary CLI sessions, grant token-management rights or edit DNS as a side effect.
+2. Give owners a setup path that reuses their imported account. Discover the project and verify reporting before enabling it. Require explicit consent and a confirmed deployment match. Keep setup usable if discovery or reporting fails.
+3. Offer Review & upgrade permissions for existing installations, including empty inventories. Show capability evidence, distinguish missing access from outages, guide token edits or provider consent, and allow retesting without redeployment. Keep working grants in place on failure.
+4. Use the same server probes for both paths. Check tenant isolation, rotation, expiry, least privilege, ambiguous resources, fallback, opt-out and safe retries. Qualify the dashboard, installer and pinned Worker. Record what needs real owner authorization separately. Keep Google off and ShapBot at 0%.
+5. Extend the same review pattern to further providers when their own permissions and flows are qualified. No changes to unrelated connections or package releases.
