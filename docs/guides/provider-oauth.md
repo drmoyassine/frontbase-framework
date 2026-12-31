@@ -2,6 +2,14 @@
 
 # Provider OAuth connections
 
+## Cloudflare reporting consent
+
+For a relay or direct OAuth deployment, register `account-analytics.read` (Account Analytics Read) and `analytics.read` (Zone Analytics → Read) as optional scopes on the Cloudflare client. Keep all existing redirect URIs and permissions. Include both IDs in `FRONTBASE_CLOUDFLARE_OAUTH_SCOPES` on the authorization host after registration. Compare the staged version with the current one and verify the consent screen. To roll back, restore the previous relay version before removing client scopes. See [Cloudflare's client registration guide](https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/).
+
+The deployment connection can include write access. For reporting alone, use the dedicated read-only token option. Adding scopes to the application does not update an existing grant. To renew one, choose its ID ending under **Analytics connections**, expand **Review & upgrade permissions**, select **Reconnect account** and authorize the same Cloudflare account with both analytics reads. Confirm the production hostname, zone and Worker, then use **Check again** and require two verified reads before **Check and connect**. Selecting a connection in the return URL never grants permissions.
+
+If two old entries have the same name, match the ID ending on the provider card. Keep existing records until you know which references depend on each. A duplicate OAuth add is refused. Use the selected entry's reconnect action to replace credentials. **Refresh accounts** rereads the provider inventory without starting OAuth.
+
 ## Cloudflare reporting at setup
 
 In Workers Builds, choose a persistent token for the intended account. For analytics, include Account Analytics Read on that account and Zone Analytics Read on the intended zone. Include Zone Read, Workers Routes Read and Workers Scripts Read for discovery. Account Settings Read and Workers Scripts Edit are deployment permissions. Use additional service permissions only for the resources being provisioned. Reporting needs neither DNS write access nor the ability to create tokens.

@@ -1,3 +1,5 @@
+2026-12-31 · [Cloudflare reporting consent](../guides/provider-oauth.md). Offer optional reads on the public OAuth client. Bind an explicit reconnect to the existing Cloudflare identity, refuse duplicate adds and keep legacy entries addressable. Revalidate the provider inventory on OAuth return.
+
 2026-12-31 · [Cloudflare onboarding](../plans/unified-connected-accounts.md). Offer explicit reporting opt-in during hosted setup. Only create a missing grant for a verified deployment match. Review existing accounts in place and let the provider control permission changes. No automatic privilege expansion.
 
 2026-12-31 · [Connected Accounts](../plans/unified-connected-accounts.md). Allow a project to reuse a Cloudflare connection by reference with explicit, separately checked reporting access. Keep deployment rights independent of report grants and retain reporting-only tokens. No silent scope changes.
