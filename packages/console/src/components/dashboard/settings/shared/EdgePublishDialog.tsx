@@ -15,14 +15,8 @@ import { resolvePagePreviewUrl } from '@/lib/edgeUtils';
 import { isCloud } from '@/lib/edition';
 import { toast } from 'sonner';
 
-export interface EdgeTarget {
-  id: string;
-  name: string;
-  url: string;
-  is_shared?: boolean;
-  is_system?: boolean;
-  edge_db_id?: string | null;
-}
+import { loadPageTargets, type PageTarget } from '@/lib/pageTargets';
+export type EdgeTarget = PageTarget;
 
 interface EdgePublishDialogProps {
   open: boolean;
@@ -53,20 +47,15 @@ export const EdgePublishDialog: React.FC<EdgePublishDialogProps> = ({
   useEffect(() => {
     if (!open) return;
 
+    let active = true;
     const loadTargets = async () => {
+      setTargets([]);
+      setSelectedTargetId(null);
       setLoading(true);
       try {
-        const response = await fetch('/api/edge-engines/active/by-scope/full');
-        const data = await response.json();
+        const eligible = await loadPageTargets(isCloud(), tenantSlug);
         
-        // In CLOUD mode, tenants can't publish to the system/control-plane edge
-        // (the host runs the control plane here). In SELF-HOST the system edge IS the
-        // worker this deployment runs on — the only publish target — so it must be
-        // eligible even though is_system is true.
-        const eligible = (data as EdgeTarget[]).filter(
-          e => e.edge_db_id && (!isCloud() || !tenantSlug || !e.is_system)
-        );
-        
+        if (!active) return;
         setTargets(eligible);
 
         if (eligible.length > 0) {
@@ -78,11 +67,12 @@ export const EdgePublishDialog: React.FC<EdgePublishDialogProps> = ({
       } catch (err) {
         toast.error('Failed to load publish targets');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     loadTargets();
+    return () => { active = false; };
   }, [open, tenantSlug]);
 
   const isTargetSynced = (targetId: string, page: any, unsaved: boolean) => {

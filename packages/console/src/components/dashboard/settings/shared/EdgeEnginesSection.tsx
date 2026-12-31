@@ -1,3 +1,4 @@
+import { PlatformSite } from '@/components/dashboard/PlatformSite';
 import api from '@/services/api-service';
 import { DeploymentBindingsDialog } from './DeploymentBindingsDialog';
 import React, { useState, useMemo } from 'react';
@@ -153,6 +154,7 @@ export function EdgeEnginesSection() {
                 </div>
             </CardHeader>
             <CardContent>
+                <PlatformSite />
                 {validProviders.length === 0 && !accounts.length && !lightningAccounts.length && empty && (
                     <Alert className="mb-6 bg-blue-500/10 text-blue-500 border-none">
                         <Info className="h-4 w-4" />

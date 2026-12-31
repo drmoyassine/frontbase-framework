@@ -5,6 +5,7 @@ import { useBuilderStore } from '@/stores/builder';
 import { useShallow } from 'zustand/react/shallow';
 import { useDashboardStore } from '@/stores/dashboard';
 import { useAuthStore } from '@/stores/auth';
+import { isCloud } from '@/lib/edition';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -374,10 +375,13 @@ export const PagesPanel: React.FC = () => {
         onSearchChange={setSearchQuery} onCreatePage={()=>setShowCreateDialog(true)} onShowTrash={()=>setShowTrash(true)}
         onInstallTemplate={canShowTemplateInstaller(user?.role)?()=>setShowInstallTemplate(true):undefined}
         edit={handleEditPage}
+        publicOrigin={isCloud() && tenantSlug && /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(tenantSlug) && location.hostname==='app.frontbase.dev' ? 'https://'+tenantSlug+'.frontbase.app' : undefined}
         actions={page => <>
           <DropdownMenuItem onClick={() => handleDuplicatePage(page)}>Duplicate</DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleExportPage(page)}>Export</DropdownMenuItem>
           {!page.layoutData?.root?.siteConfiguration && !page.layoutData?.root?.directoryLanding && <DropdownMenuItem onClick={() => {setSelectedPages(new Set([page.id]));setShowPublishDialog(true);}}>Publish to target</DropdownMenuItem>}
+          {isCloud() && tenantSlug && !tenantSlug.startsWith('_') && !page.deployments?.length && page.isPublic &&
+            <DropdownMenuItem onClick={() => { if(window.confirm('Take this page offline?')) void handleUnpublishTarget(page.id,'local'); }}>Unpublish</DropdownMenuItem>}
           {page.deployments?.map((dep: any) => <React.Fragment key={dep.id}>
             <DropdownMenuItem onClick={() => handleSyncTarget(page.id, dep.engineId)}>Sync: {dep.target?.name || 'Target'}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleUnpublishTarget(page.id, dep.engineId)}>Unpublish: {dep.target?.name || 'Target'}</DropdownMenuItem>
