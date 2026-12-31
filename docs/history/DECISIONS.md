@@ -1,3 +1,5 @@
+2026-12-31 · [Google reporting](../plans/unified-connected-accounts.md). Distinguish reporting, resource creation and visitor tracking. Default to read-only discovery and require explicit optional write grants.
+
 2026-12-31 · [Public serving and traffic intelligence](../plans/serving-and-traffic-qualification.md). Separate reusable public data from per-request authorization and form issuance. Keep traffic classifications distinct from verified identity, access policy and consent.
 
 2026-12-31 · [Account capabilities](../plans/unified-connected-accounts.md). Show supported actions and independent reporting status on provider cards. Keep authorization, report linking and tracking separate. Preserve saved references and enforce the ten-minute OAuth limit.

@@ -1,5 +1,18 @@
 # Unified Connected Accounts
 
+## CA-1–6 · Google authorization, discovery and creation
+
+31 December 2026 · Approved for implementation and isolated qualification alongside PERF and INT. No live resource creation, relay enrollment, deployment, DNS edits, Google tracking, form submissions or changes to ShapBot policy.
+
+1. CA-1. Register supported capabilities by provider and expose a single Connect path from either account settings or analytics. Preserve existing Google Sheets, Cloudflare and manual integrations. Do not advertise unsupported services.
+2. CA-2. Provide a managed Google authorization button via an opt-in server-configured relay and retain advanced direct web OAuth. Separate application credentials from user sign-in. Require exact installation, origin, actor and tenant matching, expiring one-use state, encrypted token storage and safe errors.
+3. CA-3. Discover GA4 accounts and properties and Search Console sites with read-only grants. Offer explicit creation of a GA4 property in an existing account, optional web stream and Search Console site addition. Require deliberate write authorization and confirmation. Never infer domain ownership or turn on tracking. Handle incomplete or duplicate operations safely.
+4. CA-4. Review requested permissions, pick resources, verify a report before linking, support reconnect, cancel and disconnect. Preserve the existing link on failed replacement.
+5. CA-5. Route supported analytics choices through a shared provider catalog. Keep new reporting sources extensible. Do not mix aggregate counts across providers or grants.
+6. CA-6. Test disposable accounts and synthetic provider replies, selection, authorization refusal, stale and replayed callbacks, missing credentials, access denial, revocation, redaction and deployment isolation. Record workspace checks and unresolved live registration or consent separately.
+
+Google tracking remains separately controlled through Privacy & Tracking. Creation is always an explicit action. A user with no Analytics account must first obtain one through Google. Document any provider registration and verification prerequisites before production rollout.
+
 ## Provider capabilities and OAuth recovery · 31 December 2026
 
 2026-12-31 · [Account capabilities and OAuth recovery](../evidence/unified-connected-accounts.md) verified on the review branch and pinned Worker 248. Both permission checks and a live seven-day Cloudflare report passed.

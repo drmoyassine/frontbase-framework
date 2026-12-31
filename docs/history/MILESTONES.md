@@ -1,3 +1,5 @@
+2026-12-31 · [CA-1–6](../plans/unified-connected-accounts.md) claimed. Implement Google reporting consent, discovery and explicitly confirmed creation in isolation.
+
 2026-12-31 · [PERF-1–3 and INT-1–3](../plans/serving-and-traffic-qualification.md) claimed for parallel implementation and isolated verification. Production unchanged.
 
 2026-12-31 · [Account capabilities and OAuth recovery](../evidence/unified-connected-accounts.md) verified on the review branch and pinned Worker 248. Both permission checks and a live seven-day Cloudflare report passed.
