@@ -10,7 +10,6 @@
  *   /settings?tab=privacy
  */
 
-import {ReportingConnections} from './TrafficIntelligence';
 import React from 'react';
 import { FrontbaseId } from './settings/shared/FrontbaseId';
 import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
@@ -36,8 +35,7 @@ type SettingsTab = string;
 export const SettingsPanel: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   // This return hint selects a saved row only. It cannot link reports or consume setup consent.
-  const [analyticsTarget,chooseAnalytics]=React.useState<{id:string}|undefined>(()=>
-    searchParams.get('report')==='cloudflare'?{id:searchParams.get('connection')||''}:undefined);
+  const target = searchParams.get('report') === 'cloudflare' ? searchParams.get('connection') || '' : undefined;
   const master=useAuthStore(s=>s.user?.is_master);
   const rawTab = searchParams.get('tab');
   const activeTab: SettingsTab = rawTab && VALID_TABS.includes(rawTab)
@@ -104,8 +102,7 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <ReportingConnections target={analyticsTarget} setup={searchParams.get('review')==='cloudflare'}/>
-          <EdgeProvidersSection onAnalytics={id=>chooseAnalytics({id})} />
+          <EdgeProvidersSection key={searchParams.toString()} target={target} setup={searchParams.get('review')==='cloudflare'} />
         </TabsContent>
 
         {/* Security Tab */}

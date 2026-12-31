@@ -266,6 +266,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                         This connection includes deployment access. For reporting, allow both Account Analytics Read and Analytics Read on Cloudflare.
                         {editProvider?' Select the same account to update this connection in place.':' Already connected? Cancel and reconnect the saved entry.'}
                     </p>}
+                    {oauthAvailable&&<p className="text-xs text-muted-foreground">Finish authorization within 10 minutes in this tab. If it expires, return here and reconnect the same account.</p>}
                     {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',reportingReturn,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
                     {effectiveProvider === 'kaggle' && <>
                         {!oauthAvailable && <Button type="button" disabled>Connect to Kaggle</Button>}

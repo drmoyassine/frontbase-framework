@@ -7,17 +7,17 @@ import {ConnectProviderDialog} from './settings/shared/ConnectProviderDialog';
 type Option={id:string;name:string};
 type Inventory={accounts:Option[];account?:string;zones:Option[];workers:string[];suggested?:string;warnings:string[]};
 type Review={checks:Record<string,string>;inventory:Inventory|null};
-type Props={review:(body:object)=>Promise<Review>;status:Record<string,string>;initial?:string;busy:boolean;
+type Props={review:(body:object)=>Promise<Review>;status:Record<string,string>;initial?:string;tokenOnly?:boolean;busy:boolean;
  discover:(body:object)=>Promise<Inventory>;connect:(form?:HTMLFormElement)=>Promise<void>};
 const input='mt-1 block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm';
 const muted='text-xs leading-5 text-muted-foreground';
 const blank={account:'',zone:'',worker:'',host:''};
 
-export function CloudflareReporting({status,initial,busy,discover,connect,review}:Props){
+export function CloudflareReporting({status,initial,tokenOnly=false,busy,discover,connect,review}:Props){
  const {data=[],isLoading,isError,refetch}=useEdgeProviders();
  const providers=data.filter(p=>p.provider==='cloudflare'&&p.is_active);
  const sameNames=providers.some((p,i)=>providers.some((other,j)=>i!==j&&other.name===p.name));
- const [manual,setManual]=useState(false),[selected,pick]=useState(initial??status.connection??'');
+ const [manual,setManual]=useState(tokenOnly),[selected,pick]=useState(initial??status.connection??'');
  const source=providers.find(p=>p.id===(selected||(providers.length===1?providers[0]?.id:'')));
  const [dialog,show]=useState<'add'|'edit'>(),[pending,wait]=useState(false);
  const [inventory,setInventory]=useState<Inventory>(),[form,set]=useState(blank),[error,say]=useState('');
@@ -80,28 +80,29 @@ export function CloudflareReporting({status,initial,busy,discover,connect,review
     <p className="break-all text-sm">{status.host} · {status.worker}</p>
     <p className={muted}>{status.connection?status.label||'Linked account unavailable':'Dedicated analytics token'} · Disconnecting reports leaves infrastructure unchanged.</p>
     {missing&&<p role="alert">Restore the original account or disconnect reporting and select another account.</p>}
-    <Button variant="outline" type="button" disabled={busy} onClick={()=>void connect()}>Disconnect reporting</Button>
+    <Button variant="outline" type="button" disabled={blocked} onClick={()=>void connect()}>Disconnect reporting</Button>
   </div>:<form onSubmit={e=>{e.preventDefault();void connect(e.currentTarget)}}>
    <fieldset className="space-y-3 min-w-0" disabled={blocked}>
-    <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+    {!initial&&!tokenOnly&&<div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
      {['Connected account','Read-only token'].map((s,i)=><Button key={s} type="button" variant={manual===!!i?'secondary':'ghost'}
          aria-pressed={manual===!!i} size="sm" onClick={()=>{reset();setManual(!!i)}}>{s}</Button>)}
-    </div>
+    </div>}
     {manual?<p className={muted}>For reporting only, use a token with Account Analytics Read and Zone Analytics Read limited to your account and zone.</p>:<>
      <p className={muted}>Reuse an encrypted Cloudflare connection. Only the selected site and Worker will be used for reports.</p>
-     {isError?<Button type="button" variant="outline" onClick={()=>void refetch()}>Retry account list</Button>:isLoading?<p role="status">Loading accounts…</p>:providers.length?
+     {isError?<Button type="button" variant="outline" onClick={()=>void refetch()}>Retry account list</Button>:isLoading?<p role="status">Loading accounts…</p>:initial&&source?
+      <input type="hidden" name="connection" value={source.id}/>:providers.length?
       <label className="block text-sm">Cloudflare connection
        <select className={input} name="connection" required value={source?.id??''} onChange={e=>{reset();pick(e.target.value)}}>
         <option value="" disabled>Choose a connection</option>
         {providers.map(p=><option key={p.id} value={p.id}>{p.name}{sameNames?' · '+p.id.slice(-8):''}</option>)}
        </select>
       </label>:<p className="text-sm">No active Cloudflare accounts yet.</p>}
-     {sameNames&&<p className={muted}>Multiple saved connections share a name. Match the ID ending with the provider card below. Reconnect the entry you use to keep its links.</p>}
+     {sameNames&&!initial&&<p className={muted}>Multiple saved connections share a name. Match the ID ending with the provider card below. Reconnect the entry you use to keep its links.</p>}
      {initial&&!source&&!isLoading&&<p role="alert">The selected connection is unavailable. Refresh the list or choose another connection.</p>}
      <div className="flex flex-wrap gap-2">
       {source&&<Button type="button" variant="outline" onClick={()=>void scan()}>{pending?'Checking…':inventory?'Refresh resources':'Find sites and Workers'}</Button>}
       <Button type="button" variant="outline" onClick={()=>show('add')}>{providers.length?'Add a different account':'Add Cloudflare account'}</Button>
-      <Button type="button" variant="outline" onClick={()=>void refetch()}>Refresh accounts</Button>
+      <Button type="button" variant="outline" onClick={()=>void refetch()}>Refresh list</Button>
      </div>
      {error&&<p role="alert" className="text-sm">{error}</p>}
           {source&&error&&<button type="button" className="underline text-xs" onClick={()=>{say('');setInventory({accounts:[],zones:[],workers:[],warnings:[]})}}>Enter resource details manually</button>}

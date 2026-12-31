@@ -2,11 +2,19 @@
 
 # Provider OAuth connections
 
+## Account capabilities
+
+Open Settings → Connected Accounts. Expand Analytics on the relevant Cloudflare card. A saved credential may need renewal. Granted means the provider listed that scope during authorization. Linked identifies the project reporting source. Use Review & upgrade permissions to check current reads for the selected site and Worker. Infrastructure links open the corresponding service, where access still depends on the selected resource.
+
+Cloudflare connections for the same provider identity retain separate keys and dependencies. The linked card manages reports. Other cards can locate it with View reporting source. For a separate reporting credential, choose the read-only token option when no report is linked. Google Sheets and Google reporting have separate grants on the Google card. Linking reports does not start tracking.
+
+Complete OAuth in the same browser tab within ten minutes. If the request expires, return to setup or the saved account and start a fresh attempt. Do not reload the callback. For a mismatch, select the original provider identity. After interruption, refresh accounts to check the result before retrying.
+
 ## Cloudflare reporting consent
 
 For a relay or direct OAuth deployment, register `account-analytics.read` (Account Analytics Read) and `analytics.read` (Zone Analytics → Read) as optional scopes on the Cloudflare client. Keep all existing redirect URIs and permissions. Include both IDs in `FRONTBASE_CLOUDFLARE_OAUTH_SCOPES` on the authorization host after registration. Compare the staged version with the current one and verify the consent screen. To roll back, restore the previous relay version before removing client scopes. See [Cloudflare's client registration guide](https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/).
 
-The deployment connection can include write access. For reporting alone, use the dedicated read-only token option. Adding scopes to the application does not update an existing grant. To renew one, choose its ID ending under **Analytics connections**, expand **Review & upgrade permissions**, select **Reconnect account** and authorize the same Cloudflare account with both analytics reads. Confirm the production hostname, zone and Worker, then use **Check again** and require two verified reads before **Check and connect**. Selecting a connection in the return URL never grants permissions.
+The deployment connection can include write access. For reporting alone, use the dedicated read-only token option. Adding scopes to the application does not update an existing grant. To renew one, match the ID ending on the saved card and select **Analytics**, expand **Review & upgrade permissions**, select **Reconnect account** and authorize the same Cloudflare account with both analytics reads. Confirm the production hostname, zone and Worker, then use **Check again** and require two verified reads before **Check and connect**. Selecting a connection in the return URL never grants permissions.
 
 If two old entries have the same name, match the ID ending on the provider card. Keep existing records until you know which references depend on each. A duplicate OAuth add is refused. Use the selected entry's reconnect action to replace credentials. **Refresh accounts** rereads the provider inventory without starting OAuth.
 
@@ -18,7 +26,7 @@ In the hosted Cloudflare setup wizard, opt into **Connect read-only analytics af
 
 ## Review or upgrade an existing deployment
 
-In **Settings → Connected Accounts → Analytics connections**, select an existing Cloudflare connection, then **Review & upgrade permissions**. Choose a specific account and zone if prompted. A check tests read access without changing the saved grant. Select **Check again** after changing permissions. A retry message can indicate an outage or quota limit. An access warning can also indicate a resource outside the provider grant.
+In **Settings → Connected Accounts**, open **Analytics** on the Cloudflare card, then **Review & upgrade permissions**. Choose a specific account and zone if prompted. A check tests read access without changing the saved grant. Select **Check again** after changing permissions. A retry message can indicate an outage or quota limit. An access warning can also indicate a resource outside the provider grant.
 
 - For existing API tokens, adjust the token in Cloudflare. For OAuth, use **Reconnect account** and review Cloudflare's consent screen. The operator must include any new scopes in the registered OAuth client and host or relay configuration before consent can grant them.
 - With no imported account, choose **Add Cloudflare account** or provide a separate **Read-only token**. The deployment CLI session stays on the workstation.

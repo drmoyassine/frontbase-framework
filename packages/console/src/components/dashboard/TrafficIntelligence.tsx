@@ -14,14 +14,16 @@ async function request(path:string,method='GET',body?:unknown){
  if(!response.ok||!data)throw Error(data?.detail||'Unable to load this resource. Check your permissions and connection.');
  return data;
 }
-export function ReportingConnections({target,setup=false}:{target?:{id:string};setup?:boolean}={}){
- const section=useRef<HTMLDetailsElement>(null);
- useEffect(()=>{if((target||setup)&&section.current){section.current.open=true;section.current.scrollIntoView({block:'start'})}},[target,setup]);
- const [status,set]=useState<Record<string,string>>({}),[message,say]=useState(''),[busy,wait]=useState(false);
- const [open,show]=useState(false);
+export function useReportingCapabilities(setup:boolean){
+ const [status,set]=useState<Record<string,string>>({}),[message,say]=useState(''),[busy,wait]=useState(true);
+ const [ready,loaded]=useState(false);
  const setupStarted=useRef(false);
+ async function refresh(){
+    wait(true);
+    try{set(await request('providers/status'));loaded(true)}
+    catch(e){loaded(false);say((e as Error).message)}finally{wait(false)}
+ }
  useEffect(()=>{
-    if(!open){setupStarted.current=false;return}
     if(setupStarted.current)return;
     setupStarted.current=true;
     let host:string|undefined;
@@ -43,10 +45,10 @@ export function ReportingConnections({target,setup=false}:{target?:{id:string};s
             say('Cloudflare reports connected. View them in Visitors & Users.');
           }catch(e){say((e as Error).message)}
         }
-        set(await request('providers/status'));
+        await refresh();
       }catch(e){say((e as Error).message)}finally{wait(false)}
     })();
- },[open,setup]);
+ },[setup]);
  async function connect(kind:string,form?:HTMLFormElement){
   wait(true);say('');
   try{
@@ -54,20 +56,16 @@ export function ReportingConnections({target,setup=false}:{target?:{id:string};s
    const data=await request('providers/'+kind,form?'POST':'DELETE',fields);
    form?.reset();
    if(data.url){window.location.assign(data.url);return}
-   set(await request('providers/status'));say(form?'Connected. Reports are available in Visitors & Users.':'Disconnected. Revoke access at the provider if no longer needed.');
+   say(form?'Connected. Reports are available in Visitors & Users.':'Disconnected. Revoke access at the provider if no longer needed.');await refresh();
   }catch(e){say((e as Error).message)}finally{wait(false)}
  }
  const field=(name:string,label:string,placeholder:string,optional=false,password=false)=><label className="block text-sm">{label}
   <input className={input} name={name} required={!optional} placeholder={placeholder} type={password?'password':'text'} autoComplete="off"/></label>;
- return <details ref={section} className={panel} onToggle={e=>show(e.currentTarget.open)}>
-  <summary className="cursor-pointer font-semibold">Analytics connections</summary>
-  <p className={muted}>Read-only reporting for this project. Connecting a report does not enable tracking. Secrets are encrypted on the server.</p>
-  <p role="status" className="text-sm">{message}</p>
-  <div className="grid gap-4 xl:grid-cols-2">
-   {open&&<CloudflareReporting key={JSON.stringify([target?.id,status.host,status.connection])} initial={target?.id} status={status} busy={busy}
+ const cloudflare=(id?:string,manual=false)=>
+   <CloudflareReporting key={JSON.stringify([id,status.host,status.connection])} initial={id} tokenOnly={manual} status={status} busy={busy}
       review={body=>request('providers/cloudflare/review','POST',body)}
-      discover={body=>request('providers/cloudflare/discover','POST',body)} connect={form=>connect('cloudflare',form)}/>}
-   <form className={panel} onSubmit={e=>{e.preventDefault();void connect('google',e.currentTarget)}}>
+      discover={body=>request('providers/cloudflare/discover','POST',body)} connect={form=>connect('cloudflare',form)}/>;
+ const google=<form className={panel} onSubmit={e=>{e.preventDefault();void connect('google',e.currentTarget)}}>
     <h3 className="font-semibold">Google Analytics &amp; Search Console</h3>
     {status.property||status.site?<><p className="break-all text-sm">{[status.property,status.site].filter(Boolean).join(' · ')}</p>
       <Button disabled={busy} variant="outline" type="button" onClick={()=>void connect('google')}>Disconnect</Button></>:<>
@@ -77,9 +75,9 @@ export function ReportingConnections({target,setup=false}:{target?:{id:string};s
       {field('property','GA4 property number','123456789',true)}{field('site','Search Console property','sc-domain:example.org or https://example.org/',true)}
       <Button disabled={busy}>Authorize Google</Button>
     </>}
-   </form>
-  </div>
- </details>
+   </form>;
+ return {status,ready,message,busy,refresh,cloudflare,google};
+
 }
 
 export type Finding={code:string;title:string;evidence:string;action:string};

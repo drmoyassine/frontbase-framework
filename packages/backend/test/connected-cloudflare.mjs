@@ -156,3 +156,17 @@ assert.equal((await setup()).status,409);
 assert.equal((await api('status')).data.connection,undefined);
 assert.equal((await read()).status,200);
 console.log('PASS Worker and account subdomain binding, review of dedicated grant, no replacement');
+
+const originalKey='d'.repeat(32);
+const rowConfig={account_id:originalKey,access_token:first,oauth:{provider:'cloudflare',accounts:[{id:originalKey,name:'Shared'}],scopes:['account-analytics.read','analytics.read','workers-scripts.edit','d1.write','workers-kv-storage.read','hidden.scope']}};
+const pair=[await create(rowConfig),await create(rowConfig)];
+const listed=(await call('edge-providers/')).data;
+const same=listed.filter(r=>pair.includes(r.id));
+assert.equal(same.length,2);
+assert(pair.includes(same[0].provider_metadata.identity_group));
+assert.equal(same[0].provider_metadata.identity_group,same[1].provider_metadata.identity_group);
+assert.deepEqual(same[0].provider_metadata.grants,['Workers','D1','Workers KV','Analytics']);
+assert(!JSON.stringify(same).includes(originalKey)&&!JSON.stringify(same).includes('hidden.scope'));
+assert(!(await call('edge-providers/',undefined,'other')).data.some(r=>pair.includes(r.id)));
+assert(!listed.find(r=>r.id===imported)?.provider_metadata?.grants?.includes('Analytics'));
+console.log('PASS same-identity grouping, tenant isolation, allowlisted capability hints');
