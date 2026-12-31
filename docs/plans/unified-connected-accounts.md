@@ -1,5 +1,14 @@
 # Unified Connected Accounts
 
+## Cloudflare reporting repair · 31 December 2026
+
+1. Compare the registered OAuth client and live relay against Cloudflare's scope catalog. Add only supported analytics reads, preserve deployment scopes and redirect URIs, verify both ends and record rollback. If consent cannot cover a read, keep the existing dedicated read-only option explicit.
+2. Let an administrator reauthorize the selected connection in place. Bind callbacks to the same tenant and Cloudflare identity. Return to reporting, check both scopes on the correct resources and never replace the reporting grant on failure.
+3. Refresh the provider list after OAuth even when an earlier list is cached. Show setup status immediately without persisting consent details or triggering another authorization.
+4. Prevent repeated Cloudflare consent from adding duplicate records. Give existing duplicates distinct choices and preserve their references. Test concurrent saves, other accounts, tenant isolation, provider failures and stale dashboards. Do not delete existing connections automatically.
+
+Verify code and tests on the framework review branch and the isolated consumer. Stage before promotion, recheck both origins and guide the owner through consent. Do not change Google collection, traffic throttles, DNS, mail, billing or live forms.
+
 2026-12-31 · [Initial deployment and permission review](../evidence/unified-connected-accounts.md) · Verified initial setup and existing reporting controls on the review branch. Pinned rollout 246 passed. Live owner authorization remains pending.
 
 2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
