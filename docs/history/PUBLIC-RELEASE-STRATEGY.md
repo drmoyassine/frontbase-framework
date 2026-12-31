@@ -1,3 +1,5 @@
+2026-12-31 · Keep the [live website](../evidence/cloud-visual-qualification.md) at Developer Preview. Limit the verified free-hosting claim to read-only published pages. Require reliable console requests, account recovery delivery and owner checks before acquisition. Qualify paid checkout and authenticated visitor applications separately.
+
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · Gate hosted acquisition on successful independent registration, publication, isolation and account recovery. Retain the self-hosted Developer Preview and its separate release criteria.
 
 2026-12-30 · [Public roadmap](../../ROADMAP.md) · Limit the next Developer Preview to the existing source scope, verified corrections and [operator documentation](../README.md). Retain the stock profiles. Put [11F–11J](../plans/frontagent-training.md#post-release-work), alternative weights and new hardware qualification after publication. The release gates below still apply. Do not claim support for unverified paths.

@@ -1,10 +1,10 @@
 # Frontbase public launch plan
 
-**Working plan · 30 December 2026**
+**Working plan · 31 December 2026**
 
 [Public docs](https://github.com/drmoyassine/frontbase-framework/blob/main/docs/README.md) · [Public roadmap](https://github.com/drmoyassine/frontbase-framework/blob/main/ROADMAP.md)
 
-**Decision today — hold public Cloud acquisition.** The self-hosted Developer Preview is available. The [two-owner publishing check](../evidence/cloud-app-publishing.md) passed on the live gateway. The five legacy examples are QA fixtures with no saved public snapshot and are deliberately offline. Run marketing and release preparation in parallel. Keep paid promotions off until users can publish independently and recover their accounts.
+**Hold broad Cloud acquisition.** The marketing preview is live. The [visual Builder and recovery checks](../evidence/cloud-visual-qualification.md) passed after retries. Keep the five legacy sites without snapshots offline. The supported public gateway scope is read-only pages.
 
 ## One product promise
 
@@ -41,7 +41,7 @@ The suffix choice is confirmed. Route the signup entry to the working console si
 
 ### P1 · Public website and activation — product and design
 
-- [ ] Prepare a preview of the marketing site with a separate version pin. Preserve URLs, content and data bindings. Remove obsolete private-alpha language, obsolete stack claims and placeholder links. Use **Try Frontbase Cloud** and **Self-host** as the two main actions once ready.
+- [x] Prepare a preview of the marketing site with a separate version pin. Preserve URLs, content and data bindings. Remove obsolete private-alpha language, obsolete stack claims and placeholder links. Use **Try Frontbase Cloud** and **Self-host** as the two main actions once ready.
 - [ ] Connect `/docs`, `/roadmap` and `/changelog` to real destinations. Start with redirects to the public GitHub documentation where useful. Publish accurate pricing, contact, support, privacy and terms. Verify www redirects, metadata, social card, sitemap, robots policy, mobile layout and broken links.
 - [ ] Provide an immediately accessible demo with a resettable sample project or a runnable self-hosted example. Produce a 60–90 second video showing a real publish and a signed-out reload. Link the example source.
 - [ ] Measure visits, signup completion, workspace creation, first successful publish, first anonymous render and seven-day return. Exclude staff and test accounts. Do not send page contents, credentials or customer subdomains to marketing analytics.
@@ -65,7 +65,7 @@ The suffix choice is confirmed. Route the signup entry to the working console si
 
 ### Release decision
 
-**Next check** — repeat the two-owner journey through the visual Builder, including a private draft, republish and withdrawal. Rehearse rollback on an isolated gateway and establish continuous monitoring. Prepare a marketing-site preview and verify account recovery before invitations.
+**Next checks** — verify the root administrator experience live, investigate intermittent Cloudflare 1101 responses and improve reset email inbox placement. Rehearse rollback and establish monitoring before invitations. Treat Stripe sandbox checkout, visitor forms and app sign-in as separate gates.
 
 **Evidence to retain for each gate** — date, owner, pinned deployment, expected result, observed result, private evidence link, rollback plan and disposition. Review at the end of each stage. Keep tenant names and credentials out of public reports.
 

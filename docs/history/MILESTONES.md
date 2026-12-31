@@ -1,3 +1,5 @@
+2026-12-31 · [Cloud and website deployment](../evidence/cloud-visual-qualification.md) · Verified Builder publishing, separation and withdrawal on two disposable sites. Deployed the marketing preview, root management controls and a limited recovery correction. Independent consumer checks passed. Wider acquisition remains on hold.
+
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · [Free workspace publishing](../evidence/cloud-app-publishing.md) verified on the managed gateway. Signup, browser rendering and authenticated page APIs passed for two accounts. Independent consumer pins were preserved. Marketing, billing qualification and distribution follow separately.
 
 2026-12-30 · **[Public roadmap](../../ROADMAP.md) and [documentation](../README.md) prepared.** Read the installation and FrontAgent guides by version. The [post-release studies](../plans/frontagent-training.md#post-release-work) follow publication. The pinned public package matched the receipt, scaffolded 20/20 and passed npm install with lifecycle scripts disabled and a Docker configuration dry run. No service start, hosted release or model promotion.

@@ -1,3 +1,5 @@
+2026-12-31 · The owner approved managing frontbase.dev content in Builder and the website Worker in Infrastructure from the platform root workspace. Retain separate version pins for the console, website and OAuth recovery relay. Keep payments simulated during this qualification. See [site operations](../../examples/marketing/README.md).
+
 2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · The owner selected only `<slug>.frontbase.app` for new public workspace addresses at launch. Keep the console on `app.frontbase.dev` and preserve existing consumer domains. A future `.frontbase.site` option requires separate qualification.
 
 2026-12-30 · **[Release scope](../../ROADMAP.md)** · The owner requested a public roadmap and a post-release boundary for the Module 11 expansion. Keep existing model defaults for the next preview. The [11I comparison and 11J decision](../plans/frontagent-training.md#qwen-decision-at-11j) are proposed research criteria. Any promotion, package publication or consumer rollout needs its own decision.
