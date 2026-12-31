@@ -1,3 +1,5 @@
+2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md). Separate analytics access from collection consent and public execution authority. Retain the visitor’s explicit choice for CRM linkage. Require separate bounded grants for reversible redirects and record reads. Recheck the public view on each lookup.
+
 2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Extend optional Google and Cloudflare reporting with native application evidence, then agent interoperability and policy-bound automation. Keep access decisions independent from crawler identification.
 
 [TM-4 invitation recovery](../plans/team-onboarding.md). Honor the host's explicit email opt-in as the initial invitation method. Require owner confirmation on replacement and preserve the original role, tenant and recipient. Use independently verified outbound sending infrastructure. Inbound routing is a separate decision.

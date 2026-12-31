@@ -1,5 +1,7 @@
 # Module 12 · AI-native publishing and agent interoperability
 
+31 December 2026 · The scoped lookup now supports two-source comparison and one approved record by ID. Requests use the existing public projection and do not grant general delegation. See [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md).
+
 Approved roadmap, 29 December 2026. This extends [Modules 9–11](https://github.com/drmoyassine/frontbase-framework/blob/53447726fba17e15375cef61cfb1301a248af151/docs/plans/frontagent-modules-9-11.md). Track it independently of the consumer pin, inference training and immediate serving work. The [30 December checkpoint](../evidence/agent-traffic-phases2-6.md) adds disabled-by-default metadata discovery and scoped lookup. The full delivery table remains the longer-term acceptance scope.
 
 [Optional Google reporting](google-analytics.md) complements 12D. Only an authorized workspace agent may read approved aggregates. Public crawler and delegation endpoints receive no analytics credentials or visitor histories.

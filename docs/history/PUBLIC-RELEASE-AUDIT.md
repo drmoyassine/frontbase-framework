@@ -1,4 +1,4 @@
-2026-12-31 · [Traffic intelligence 7–9](../plans/agent-traffic-intelligence.md) claimed. Dashboard qualification, attribution and bounded execution on an isolated pin.
+2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md) implemented on the review branch and verified on isolated pin 244 within the recorded limits. No live CRM, public grants or Google activation. See evidence for Cloudflare coverage.
 
 2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md) · [Phases 2–6 and production evidence](../evidence/agent-traffic-phases2-6.md). Pin 242 verified. Google and discovery off. ShapBot at 0%.
 

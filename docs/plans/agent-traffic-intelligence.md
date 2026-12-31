@@ -1,5 +1,7 @@
 # Agent and bot intelligence
 
+31 December 2026 · Pinned implementation and qualification limits are in [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md). Keep the remaining integration checks separate from deployment. The earlier private review policy cannot authorize public actions on its own.
+
 Approved direction · 30 December 2026. Frontbase connects application behavior to optional edge and search evidence. Keep a useful first-party dashboard on every supported host. Existing [Visitors & Users](visitors-users.md), [Google integration](google-analytics.md), [public serving](serving-and-mail.md) and [Module 12](frontagent-module-12.md) remain the implementation references. This sequence replaces the proposed parallel VU-8–13 expansion. No new provider or endpoint is enabled by this plan.
 
 ## Delivery order
