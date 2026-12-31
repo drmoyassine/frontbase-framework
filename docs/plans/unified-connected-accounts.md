@@ -1,5 +1,13 @@
 # Unified Connected Accounts
 
+## Provider capabilities and OAuth recovery · 31 December 2026
+
+1. Replace the separate analytics accordion with one provider inventory. Let administrators manage capabilities from the relevant card, including Cloudflare reporting and model deployments. Keep Google reporting and dedicated read-only access discoverable without requiring a deployment account. Preserve deep links, mobile access, keyboard controls and scoped permissions.
+2. Show evidence for the selected account. Distinguish saved credentials, permissions, the project reporting link and active collection. Discover resources through existing read checks. Do not imply that a saved connection grants all services. Group duplicate identities only with evidence. Keep individual records and dependent references intact.
+3. Handle late callbacks at the shared relay and installation. Explain expiry, missing browser state, changed credentials, denied consent and retryable failures without revealing provider responses. Give a safe path back to the original flow, never replay a code or extend the grant window.
+4. Test fresh and expired returns, mismatches, report-only mode, duplicate names, dashboard navigation and service boundaries. Push to the review branch. Verify the isolated pin before promotion and check both live origins afterwards. Keep Google off, ShapBot at 0%, DNS, billing and mail unchanged. Track any owner consent separately.
+
+
 ## Cloudflare reporting repair · 31 December 2026
 
 2026-12-31 · [Cloudflare reporting repair](../evidence/unified-connected-accounts.md) verified on the review branch and pin 247. Owner reauthorization and live reporting checks pending.
