@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {savedFormChoices} from '../dist/api/form-view-choices.js';
+import {servingWork} from '../dist/api/live-serving-work.js';
+import {requestFormChoices,savedFormChoices} from '../dist/api/form-view-choices.js';
 if(!process.argv[2]){
     const dir=await mkdtemp(join(tmpdir(),'form-view-'));
     try {
@@ -26,5 +27,51 @@ if(!process.argv[2]){
     await assert.rejects(savedFormChoices(host,'b',source));
     await assert.rejects(savedFormChoices(host,'a',{...source,labelColumn:'private_note'}));
     await assert.rejects(savedFormChoices(host,'a',{...source,table:'other'}));
+    // One request reads the current schema once, then each distinct,
+    // authorized column projection once. No binding or credential crosses
+    // requests, even if the selected view ID stays the same.
+    let schemaReads=0, dataReads=0, localized=0, title='Physics', revoked=false, ambiguous=false;
+    const remote={
+        syncFor:owner=>({
+            getView:async id=>owner==='a'&&!revoked&&id===view.id?view:null,
+            getDatasource:async()=>({id:'test',kind:'supabase',config:{url:'https://db.example.test',serviceKey:'test-key'}}),
+        }),
+        externalFetch:async(input,init)=>{
+            const request=new Request(input,init);
+            if(request.headers.get('accept')==='application/openapi+json'){
+                schemaReads++;
+                return Response.json({swagger:'2.0',paths:{'/programs':{get:{}}},definitions:{
+                    programs:{properties:{id:{type:'integer'},title:{type:'string'},campus:{type:'string'},visible:{type:'integer'}}},
+                }});
+            }
+            assert.match(request.url,/\/programs\?/);
+            dataReads++;
+            const row={id:1,title,campus:'A'};
+            return Response.json(ambiguous?[row,row]:[row],{headers:{'Content-Range':ambiguous?'0-1/2':'0-0/1'}});
+        },
+    };
+    const work=servingWork();
+    const start=(owner='a')=>requestFormChoices(remote,owner,async(_source,rows)=>{localized++;return rows;},work);
+    const request=start();
+    const [first,repeat,other]=await Promise.all([request(source),request({...source}),request({...source,labelColumn:'campus'})]);
+    assert.deepEqual([schemaReads,dataReads,localized],[1,2,2]);
+    assert.deepEqual([work.schemaReads,work.choiceReads,work.choiceReuses],[1,2,1]);
+    first[0].label='edited';
+    assert.equal(repeat[0].label,'Physics');
+    assert.equal(other[0].label,'A');
+    await assert.rejects(request({...source,labelColumn:'private_note'}),/columns_unavailable/);
+    title='Chemistry';
+    assert.equal((await start()(source))[0].label,'Chemistry');
+    assert.deepEqual([schemaReads,dataReads],[2,3]);
+    revoked=true;
+    await assert.rejects(start()(source),/view_unavailable/);
+    revoked=false;
+    await assert.rejects(start('b')(source),/view_unavailable/);
+    assert.deepEqual([schemaReads,dataReads],[2,3]);
+    ambiguous=true;
+    const retry=start();
+    await assert.rejects(retry(source),/invalid_form_option/);
+    ambiguous=false;
+    assert.equal((await retry(source))[0].label,'Chemistry','failed projection is discarded');
     console.log('Saved View filters, column permissions, parent keys and tenant isolation passed.');
 }

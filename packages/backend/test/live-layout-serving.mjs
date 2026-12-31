@@ -257,6 +257,10 @@ const preparedHtml=await response.text();assert.match(preparedHtml,/First title/
    await db.exec("UPDATE programs SET path='/program/' WHERE id=1");
    rejectSettings=false;
  }
+ const observed=await renderLiveLayoutPublication(counted,'one',publicRequest(),
+    {...monitored,observeServing:sample=>{sample.elapsedMs.invalid=999;throw Error('diagnostic only');}});
+ assert.equal(observed.status,200);
+ assert.doesNotMatch(observed.headers.get('Server-Timing'),/invalid/);
  const phases=program.headers.get('Server-Timing').split(', ');
  assert.deepEqual(phases.map(p=>p.split(';')[0]),['publication','source','records','settings','locale','prepare','forms','render']);
  for(const phase of phases)assert.match(phase,/^[a-z]+;dur=(0|[1-9][0-9]*0)$/);
@@ -448,6 +452,41 @@ const versionedHost={...host,syncFor:owner=>({
  assert.equal((await request.json()).p_operation,'read-current-many');
  return Response.json([]);
 }};
+{
+ // Independent runner identity starts with cold artifacts and hints.
+ const samples=[];
+ const measuredDb={...db};
+ const instrumented={...options,host:versionedHost,observeServing:sample=>samples.push(sample)};
+ for(const lang of ['en','ar']){
+    const path='https://live.example'+(lang==='ar'?'/ar':'')+'/program/';
+    for(const warm of [false,true]){
+        const doc=await renderLiveLayoutPublication(measuredDb,'one',new Request(path),instrumented);
+        assert.equal(doc.status,200);
+        assert.equal(doc.headers.get('Cache-Control'),'no-store');
+        assert.equal(doc.headers.has('Server-Timing'),false,'observer does not enable public headers');
+        assert.match(await doc.text(),/Program one/);
+        const sample=samples.at(-1);
+        assert.deepEqual([sample.template,sample.locale,sample.settingsHint],['program',lang,warm]);
+        assert.deepEqual(Object.keys(sample.elapsedMs),['publication','source','records','settings','locale','prepare','forms','render']);
+        assert.ok(Object.values(sample.elapsedMs).every(ms=>ms>=0));
+        assert.equal(sample.work.directoryQueries,2);
+        assert.equal(sample.work.settingsBatches,1);
+        assert.equal(sample.work.translationBatches,lang==='ar'?1:0);
+        assert.equal(sample.fetchAttempts,lang==='ar'?1:0);
+    }
+    for(const headers of [{Cookie:'session=private'},{Authorization:'secret'},{'X-Preview-Token':'private'}]){
+        const doc=await renderLiveLayoutPublication(measuredDb,'one',new Request(path,{headers}),instrumented);
+        assert.equal(doc.status,200);
+    }
+    const signedIn={...instrumented,resolveAudience:async()=>({authenticated:true,userId:'private'})};
+    assert.equal((await renderLiveLayoutPublication(measuredDb,'one',new Request(path),signedIn)).status,200);
+ }
+ assert.equal(samples.length,4);
+ assert.doesNotMatch(JSON.stringify(samples),/Program one|live\.example|private|secret|\/program\/|cpu|subrequests/i);
+ const throwing={...instrumented,observeServing:()=>{throw Error('observer unavailable');}};
+ assert.equal((await renderLiveLayoutPublication(measuredDb,'one',new Request('https://live.example/program/'),throwing)).status,200);
+ console.log('PASS cold and warm anonymous English and Arabic serving samples, private exclusions and observer isolation');
+}
 {
  // Require overlap without relying on elapsed time or a fast CI scheduler.
  let sourceRead=false,viewRead=false;

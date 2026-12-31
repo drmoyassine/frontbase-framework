@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {SqliteTranslationPersistence} from '../../translation/dist/adapters/sqlite.js';
 import {TranslationLifecycle,compileDisplaySurfacePlan,homepageDisplayFields,homepageDisplayLayout,translationUnitId} from '@frontbase/edge-core/localization';
-import {displayTranslationUnit,localizeLiveLayout} from '../dist/api/live-translation.js';
+import {displayTranslationUnit,localizeLiveLayout,requestTranslationReader} from '../dist/api/live-translation.js';
 import {compileTranslationIds} from '../dist/api/live-translation-identities.js';
 
 const database=new DatabaseSync(':memory:'),reader=new SqliteTranslationPersistence(database);reader.initialize();
@@ -79,6 +79,32 @@ const unexpected={...sparse,readCurrentHeads:async()=>new Map([['f'.repeat(64),h
 await assert.rejects(()=>text(extended,{...prepared,reader:unexpected}),/response_invalid/);
 const foreignHead={...sparse,readCurrentHeads:async()=>new Map([[source.unitId,{...head,head:{...head.head,scope:{...scope,tenantId:'other'}}}]])};
 await assert.rejects(()=>text(extended,{...prepared,reader:foreignHead}),/scope_mismatch/);
+{
+ const first=requestTranslationReader(sparse,scope,'ar');
+ const before=reads;
+ const value=await text(extended,{...prepared,reader:first});
+ assert.equal(value,head.head.text);
+ assert.equal(await text(extended,{...prepared,reader:first}),value);
+ assert.equal(await text(changed,{...prepared,reader:first}),'Changed source');
+ assert.equal(reads,before+1,'same current heads and confirmed empty slots are shared within one render');
+ await assert.rejects(first.readCurrentHeads({...scope,tenantId:'foreign'},[source.unitId],'ar'),/scope_mismatch/);
+ await assert.rejects(first.readCurrentHeads(scope,[source.unitId],'fr'),/scope_mismatch/);
+ const second=requestTranslationReader({...sparse,readCurrentHeads:async()=>new Map()},scope,'ar');
+ assert.equal(await text(extended,{...prepared,reader:second}),'Study here','revoked approval takes effect on the next request');
+ await assert.rejects(first.readCurrentHeads(scope,[source.unitId,source.unitId],'ar'),/response_invalid/);
+ let foreignReads=0;
+ const repaired=requestTranslationReader({...sparse,readCurrentHeads:async(...args)=>
+    foreignReads++?sparse.readCurrentHeads(...args):foreignHead.readCurrentHeads(...args)},scope,'ar');
+ await assert.rejects(text(layout,{...prepared,reader:repaired}),/scope_mismatch/);
+ assert.equal(await text(layout,{...prepared,reader:repaired}),value,'invalid scope never poisons a retry');
+ let retries=0;
+ const retry=requestTranslationReader({...sparse,readCurrentHeads:async(...args)=>{
+    if(!retries++)throw Error('read failed');
+    return sparse.readCurrentHeads(...args);
+ }},scope,'ar');
+ await assert.rejects(text(layout,{...prepared,reader:retry}),/read failed/);
+ assert.equal(await text(layout,{...prepared,reader:retry}),value);
+}
 const institutionList={content:[{id:'list',type:'Repeater',props:{
  directoryTranslationCollection:'institutions',
  binding:{dataSourceId:'frontbase:publication',tableName:'institutions'},

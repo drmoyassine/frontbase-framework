@@ -25,11 +25,14 @@ try{
  const policy={revision:1,joinedProjectId:null,columns:[],keys:['id'],fields:[]};
  await db.exec('INSERT INTO settings VALUES(?,?,?)',['one',recordPolicyKey(targets[0]),JSON.stringify(policy)]);
  reads=0;
- const snapshot=await localizationSettings(counted,'one',targets);
+ const snapshot=await localizationSettings(counted,'one',targets,['project','frontend_copy:active:v1']);
+ assert.deepEqual(await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','project']),[{value:'changed'}]);
+ assert.deepEqual(await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','frontend_copy:active:v1']),[]);
+ assert.throws(()=>localizationSettings(counted,'one',targets,['secret']),/key_invalid/);
  const store=new RecordLocalizationPolicies(snapshot,'one');
  assert.deepEqual(await Promise.all(targets.map(t=>store.get(t))),[policy,null,null]);
  assert.equal((await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','translation_storage:v1']))[0].value,'changed');
- assert.equal(reads,1,'three policies and storage share one query');
+ assert.equal(reads,1,'three policies, storage and common presentation settings share one query');
  assert.equal(await new RecordLocalizationPolicies(snapshot,'two').get(targets[0]),null);
  assert.equal(reads,2,'foreign tenant bypasses snapshot');
  await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=?',['one',recordPolicyKey(targets[0])]);

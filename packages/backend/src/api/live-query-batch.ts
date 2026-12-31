@@ -39,7 +39,13 @@ export function liveQueryBatch(runner:DbRunner):(sql:string,params?:unknown[])=>
     return (sql,params=[])=>{
         const key=JSON.stringify([sql,params]);
         let result=reads.get(key);
-        if(!result){result=execute(sql,params);reads.set(key,result);}
+        if(!result){
+            result=execute(sql,params);
+            if(reads.size<128){
+                reads.set(key,result);
+                void result.catch(()=>reads.delete(key));
+            }
+        }
         return result;
     };
 }

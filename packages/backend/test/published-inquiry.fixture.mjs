@@ -91,7 +91,19 @@ export async function verifyPublishedInquiry({plan,options}) {
     const submit=(token,delta={},from=origin,ctx)=>app.request(origin+'/api/public/inquiries',{
         method:'POST',headers:{Origin:from,cookie},body:submissionBody(token,delta),
     },undefined,ctx);
-    const ticket=await getTicket();
+    // Equal public preparation still requires one fresh ticket per response.
+    async function session(headers){
+        const page=await render(owner,new Request(origin+path,{headers}),inquiryTickets(cipher));
+        assert.equal(page.headers.get('Cache-Control'),'no-store');
+        const html=await page.text(),token=html.match(/name="_ticket" value="([^"]+)"/)?.[1];
+        assert.ok(token);
+        return {token,markup:html.replace(token,'TOKEN')};
+    }
+    const [a,b,c]=await Promise.all([session({}),session({}),session({Cookie:'session=independent'})]);
+    assert.equal(new Set([a.token,b.token,c.token]).size,3);
+    assert.equal(a.markup,b.markup);
+    assert.equal(a.markup,c.markup);
+    const ticket=a.token;
     const statuses=async()=>await db.query('SELECT workflow_status,encrypted_payload FROM public_inquiries WHERE tenant_slug=?',[owner]);
     assert.equal((await submit(ticket,{program_ids:'foreign-program'})).status,422);
     assert.equal((await submit(ticket,{email:'invalid'})).status,422);

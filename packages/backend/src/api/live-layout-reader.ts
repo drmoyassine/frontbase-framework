@@ -1,3 +1,4 @@
+import type {ServingWork} from './live-serving-work.js';
 import {localizationSettings} from './live-page-settings.js';
 import {routeBindings} from './published-route-bindings.js';
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
@@ -38,7 +39,10 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
         let pending=sources.get(key);
         if(!pending){
             pending=store.getDatasource(id);
-            if(sources.size<32)sources.set(key,pending);
+            if(sources.size<32){
+                sources.set(key,pending);
+                void pending.catch(()=>sources.delete(key));
+            }
         }
         return structuredClone(await pending);
     }};}};
@@ -46,7 +50,7 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
 
 /** Called with an owned published layout, never a browser-provided table/configuration.
  * Resolves the same current encrypted account and guarded datasource adapter as the builder. */
-export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string}):Promise<LivePageReader>{
+export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string;pageKeys?:string[]},work?:ServingWork):Promise<LivePageReader>{
     if(!owner)throw Error('layout_owner_required');
     // Only metadata reads overlap. The adapter cannot run until the current
     // account and every referenced view have been checked for this owner.
@@ -73,7 +77,8 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         const mappings=directorySources(layout.configuration);
         const schema=datasourceSchema(source.kind,config,undefined)??'public';
         const targets=roles.map(role=>({datasourceId:source.id,schema,table:mappings[role].tableName}));
-        translationSettings=await localizationSettings(localization.db,owner,targets);
+        if(work)work.settingsBatches++;
+        translationSettings=await localizationSettings(localization.db,owner,targets,localization.pageKeys);
         const policies=new RecordLocalizationPolicies(translationSettings,owner);
         const configuredRoles=await Promise.all(roles.map(async (role,i)=>[role,await policies.get(targets[i]!)] as const));
         const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(translationSettings,owner).get():undefined;
@@ -117,7 +122,14 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
             if(context.tenant!==owner)throw Error('principal_context_required');
             const key=JSON.stringify([id,params]);
             let result=pending.get(key);
-            if(!result){result=execute(params,context);pending.set(key,result);}
+            if(!result){
+                if(work)work.directoryQueries++;
+                result=execute(params,context);
+                if(pending.size<128){
+                    pending.set(key,result);
+                    void result.catch(()=>pending.delete(key));
+                }
+            }else if(work)work.directoryReuses++;
             return result.then(rows => rows.map(row => {
                 // Validated editorial data is deeply frozen and can be shared safely.
                 if (!isValidatedEditorialBody(row.body)) return structuredClone(row);

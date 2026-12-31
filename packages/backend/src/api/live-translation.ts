@@ -11,11 +11,58 @@ export {displayTranslationUnit,type LiveDisplayField} from './live-translation-i
 
 const identityIds=new Map<string,string>();
 
+type PublicReader=Pick<TranslationBatchReader,'readMany'|'readCurrentMany'|'readCurrentHeads'>;
+
+function checkHead(scope:LocalizationScope,locale:string,id:string,
+    head:NonNullable<CurrentTranslationValue['head']>,source:NonNullable<CurrentTranslationValue['source']>){
+    if(head.scope.tenantId!==scope.tenantId||head.scope.projectId!==scope.projectId||
+        source.unit.scope.tenantId!==scope.tenantId||source.unit.scope.projectId!==scope.projectId||
+        head.unitId!==id||head.locale!==locale)throw Error('live_translation_scope_mismatch');
+}
+
+/** One configured storage connection, publication and locale per render.
+ * A current sparse read includes confirmed absences. Keep the first 1,000
+ * slots only. Each occurrence still verifies the current source fingerprint. */
+export function requestTranslationReader(reader:PublicReader,scope:LocalizationScope,locale:string,
+    work?:import('./live-serving-work.js').ServingWork):PublicReader{
+    if(!reader.readCurrentHeads)return reader;
+    const heads=new Map<string,CurrentTranslationValue|undefined>();
+    return {
+        readMany:reader.readMany.bind(reader),
+        async readCurrentHeads(target,ids,language){
+            if(target.tenantId!==scope.tenantId||target.projectId!==scope.projectId||language!==locale)
+                throw Error('live_translation_scope_mismatch');
+            if(!ids.length||ids.length>500||new Set(ids).size!==ids.length)throw Error('live_translation_response_invalid');
+            const missing=ids.filter(id=>!heads.has(id));
+            if(work)work.translationUnitsReused+=ids.length-missing.length;
+            let fresh:Map<string,CurrentTranslationValue>|undefined;
+            if(missing.length){
+                if(work)work.translationBatches++;
+                // The storage adapter validates all requested IDs and scope before
+                // returning. No rejected RPC populates this request's snapshot.
+                fresh=await reader.readCurrentHeads!(target,missing,language);
+                const expected=new Set(missing);
+                for(const [id,{head,source}] of fresh){
+                    if(!expected.has(id)||!head||!source)throw Error('live_translation_response_invalid');
+                    checkHead(scope,locale,id,head,source);
+                }
+                for(const id of missing)if(heads.size<1000)heads.set(id,fresh.get(id));
+            }
+            const result=new Map<string,CurrentTranslationValue>();
+            for(const id of ids){
+                const value=fresh?.get(id)??heads.get(id);
+                if(value)result.set(id,value);
+            }
+            return result;
+        },
+    };
+}
+
 /** Bounded current-head read. No page release, capture hash, pinned revision or saved text fallback.
  * Fields configured to retain approval survive source edits. Other copy requires a fresh fingerprint. */
 export async function localizeLiveLayout(input:PageLayoutData,options:{
     scope:LocalizationScope;pageId:string;sourceLocale:string;locale:string;
-    reader:Pick<TranslationBatchReader,'readMany'|'readCurrentMany'|'readCurrentHeads'>;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
+    reader:PublicReader;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
     resolvedFields?:(fields:LiveDisplayField[])=>void;
     /** Resolve detached choice labels without patching a page layout. */
     fieldsOnly?:boolean;
@@ -95,9 +142,7 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
     for (const [id,{head,source}] of heads) {
         const indexes=groups.get(id);
         if(indexes===undefined||!head||!source)throw Error('live_translation_response_invalid');
-        if (head.scope.tenantId !== options.scope.tenantId || head.scope.projectId !== options.scope.projectId
-            || source.unit.scope.tenantId !== options.scope.tenantId || source.unit.scope.projectId !== options.scope.projectId
-            || head.unitId !== id || head.locale !== options.locale) throw Error('live_translation_scope_mismatch');
+        checkHead(options.scope,options.locale,id,head,source);
         const currentProof=head.sourceFingerprint===source.fingerprint && head.sourceVersion===source.sourceVersion
             && head.contextFingerprint===source.contextFingerprint;
         // Matching occurrences of the same unit can share the current source proof.
