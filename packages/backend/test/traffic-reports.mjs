@@ -12,6 +12,12 @@ const mock=async(url,init)=>{
     if(down)return Response.json({error:'sensitive'}, {status:429});
     if(u.hostname==='oauth2.googleapis.com')return Response.json({access_token:'access-fixture',refresh_token:'private-refresh'});
     if(u.hostname==='www.googleapis.com')return Response.json({rows:[]});
+    if(u.hostname==='searchconsole.googleapis.com')return Response.json({inspectionResult:{indexStatusResult:{verdict:'PASS',coverageState:'Indexed',indexingState:'Allowed'}}});
+    if(u.hostname==='analyticsdata.googleapis.com'){
+        const payload=JSON.parse(init.body);
+        if(payload.dimensions[0].name==='sessionGoogleAdsCampaignName')return Response.json({metadata:{currencyCode:'CAD'},rows:[{dimensionValues:[{value:'Spring'}],metricValues:[{value:'10.99'},{value:'2'}]}]});
+        if(payload.dimensions.length===2)return Response.json({rows:[{dimensionValues:[{value:'Direct'},{value:'desktop'}],metricValues:payload.metrics.map(()=>({value:'1'}))}]});
+    }
     if(u.hostname==='analyticsdata.googleapis.com')return Response.json({rows:[{dimensionValues:[{value:'Organic'}],metricValues:Array(5).fill({value:'3'})}]});
     if(u.hostname==='api.cloudflare.com')return Response.json({data:{viewer:{accounts:[{runs:[]}],zones:[{all:[{count:11,dimensions:{edgeResponseStatus:200}}]}]}}});
     throw Error('unexpected transport');
@@ -28,6 +34,10 @@ assert.equal(calls,0);
 assert.equal((await api('cloudflare','POST',cf)).status,200);
 assert.equal((await api('read/cloudflare?days=1','GET',undefined,'other')).status,409);
 assert.equal((await (await api('read/cloudflare?days=1')).json()).rows[0][1],11);
+const edge=await (await api('read/cloudflare?days=1')).json();
+assert.equal(edge.rows.find(([key])=>key.startsWith('Edge requests'))[1],11);
+assert.match(edge.note,/No matching Worker/);
+assert.deepEqual(await (await api('status')).json(),{host:cf.host,worker:cf.worker});
 assert.equal((await api('cloudflare','DELETE')).status,200);
 assert.equal((await api('read/cloudflare?days=1')).status,409);
 const grant=await api('google','POST',{client:'sample.apps.googleusercontent.com',secret:'private-test',property:'123',site:'sc-domain:example.test'});
@@ -43,6 +53,12 @@ assert.equal(result.status,200);
 assert.match(await result.text(),/Organic/);
 const n=calls;
 await api('read/analytics');assert.equal(n,calls);
+const report=async k=>(await api('read/'+k)).json();
+assert.match((await report('journey')).rows[0][0],/Direct · desktop/);
+assert.equal((await report('returning')).rows[0][1],3);
+assert.match((await report('inspection?path=/')).scope,/Indexed/);
+const ad=await report('ads');
+assert.match(ad.note,/CAD/);assert.equal(ad.rows[0][1],10.99);
 down=true;
 assert.equal((await api('read/realtime')).status,503);
 assert.doesNotMatch(await (await api('status')).text(),/secret|private|token/i);

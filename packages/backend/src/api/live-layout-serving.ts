@@ -124,7 +124,8 @@ function offlineInquiryPage(authored:PageLayoutData, layout:PageLayoutData, url:
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
     if(options.traffic && !options.prepared && !options.previewDraft && !options.bindingEditor && !options.indexingOnly){
         const pointer:{key:string;value?:string|null}={key:LIVE_LAYOUT_ACTIVE};
-        return trackLayout(db,owner,request,options.traffic,
+        return trackLayout(db,owner,request,{...options.traffic,
+            checkTarget:r=>serveLiveLayout(db,owner,r,{...options,traffic:undefined,discoveryOnly:true})},
             info=>serveLiveLayout(db,owner,request,options,undefined,info,pointer.value),pointer);
     }
     return serveLiveLayout(db,owner,request,options);

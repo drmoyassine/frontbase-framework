@@ -80,8 +80,16 @@ export async function verifyPublishedInquiry({plan,options}) {
         if(!Object.hasOwn(delta,'program_ids')){body.append('program_ids','1');body.append('program_ids','__other__');}
         return body;
     };
+    const {trackLayout}=await import('../dist/api/visitor-traffic.js');
+    const visit=crypto.randomUUID(),cookie='__Host-fb-visits='+visit+'; __Host-fb-credit='+visit;
+    const api=(path,body)=>app.request(origin+'/api/visitors/'+path,{method:body?'POST':'GET',headers:{origin,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+    const pref=(key,value)=>db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO UPDATE SET value=excluded.value',[owner,key,JSON.stringify(value),now()]);
+    await pref('privacy',{enableVisitorTracking:true});
+    await pref('traffic:config',{revision:1,history:[],policy:{days:7,visits:true,attribution:true,rules:[],goals:[]}});
+    await trackLayout(db,owner,new Request(origin+path,{headers:{cookie,referer:'https://www.google.com/'}}),
+        {secret:'only-for-this-test'},async info=>{info.page='/institutions/';return new Response('<body></body>',{headers:{'content-type':'text/html'}})});
     const submit=(token,delta={},from=origin,ctx)=>app.request(origin+'/api/public/inquiries',{
-        method:'POST',headers:{Origin:from},body:submissionBody(token,delta),
+        method:'POST',headers:{Origin:from,cookie},body:submissionBody(token,delta),
     },undefined,ctx);
     const ticket=await getTicket();
     const statuses=async()=>await db.query('SELECT workflow_status,encrypted_payload FROM public_inquiries WHERE tenant_slug=?',[owner]);
@@ -106,6 +114,16 @@ export async function verifyPublishedInquiry({plan,options}) {
     assert.deepEqual(deliveries[0].fields.program_ids,['1']);
     assert.equal(deliveries[0].fields.program_ids_other,'My interest');
     assert.equal((await statuses())[0].workflow_status,'completed');
+    authenticated=true;
+    const outcome={stage:'won',currency:'USD',amountMinor:1099};
+    const identity={submissionId:deliveries[0].submissionId,outcome};
+    assert.equal((await api('outcomes',identity)).status,200);
+    assert.equal((await api('outcomes',identity)).status,200);
+    const linked=(await (await api('report')).json()).outcomes;
+    assert.deepEqual(Object.fromEntries(linked.rows),{'Search · inquiry':1,'Search · workflow completed':1,'Search · won':1,'Search · USD minor units':1099});
+    assert(!JSON.stringify(linked).includes(visit));
+    authenticated=false;
+    console.log('PASS consented visit to published form, synthetic CRM and deduplicated verified outcome');
     const history=await store.getExecution(deliveries[0].submissionId);
     assert.equal(history.status,'completed'); assert.equal(history.trigger,'inquiry.submitted');
     assert.doesNotMatch(JSON.stringify(history),/student@example|Admission|Test Student/);

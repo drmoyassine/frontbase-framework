@@ -1,4 +1,4 @@
-import {type Finding,Findings,ProviderReport,Operations} from './TrafficIntelligence';
+import {type Finding,Findings,ConfirmOutcome,ProviderReport,Operations} from './TrafficIntelligence';
 import React, {useState} from 'react';
 import {Activity, ArrowDown, ArrowUp, AlertCircle, Download, Eye, Globe2, Plus, RefreshCw, Trash2, Users} from 'lucide-react';
 import {ControlHint, HelpLabel} from '@/components/ui/context-help';
@@ -7,7 +7,7 @@ import {getApiBase} from '@/lib/edition';
 
 type Rule={name:string; bot:string; prefix:string; action:string; percent:number; retry:number; expires:string|null};
 type Goal={name:string; path:string};
-type Policy={approvedGoogleTag?:string;days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
+type Policy={attribution?:boolean;approvedGoogleTag?:string;days:number;visits:boolean;link:boolean;rules:Rule[];goals:Goal[]};
 type Version={revision:number;actor:string;at:string;policy:Policy};
 type Visit={id:string;account:string;page:string;device:string;channel:string;locale:string;at:string};
 type Scope='all'|'remaining'|'bots';
@@ -21,6 +21,7 @@ function savedScope():Scope{
 }
 type Segment={findings?:Finding[];requests:number;views:number;crawlers:number;errors:number;limited:number;clientErrors:number;counts:Record<string,[string,number][]>};
 type Report={
+  outcomes?:{rows:[string,number][];partial:boolean};
   findings?:Finding[];
   segments?:Record<'remaining'|'bots',Segment>;clientErrors?:number;
   destination?:string;state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
@@ -150,6 +151,7 @@ export function Traffic({tab}:{tab:string}){
   const setRule=(i:number,patch:Partial<Rule>)=>update({rules:p.rules.map((r,k)=>k===i?{...r,...patch}:r)});
   const save=async()=>{
     if(!dirty||busy)return;
+    if(data.state.policy.attribution&&!p.attribution&&!confirm('Disabling attribution erases retained CRM links and values. Continue?'))return;
     if(p.days<data.state.policy.days&&!confirm('Shortening retention permanently erases older traffic data. Continue?'))return;
     if(JSON.stringify(p.rules)!==JSON.stringify(data.state.policy.rules)&&p.rules.some(r=>r.action==='block'||r.action==='throttle'&&r.percent>0)
       &&!confirm('Apply the listed rules to public crawler requests now?'))return;
@@ -171,8 +173,9 @@ export function Traffic({tab}:{tab:string}){
     <h3 className="font-semibold">First-party analytics</h3>
     <p className={hint}>Anonymous layout counts run without cookies. Visit history also needs cookie tracking enabled and saved above. Visitors must opt in on HTTPS. Global Privacy Control and Do Not Track prevent individual logging.</p>
     <label className="block">Retention in days (1–30)<input className={input+' max-w-28'} type="number" value={p.days} min={1} max={30} onChange={e=>update({days:+e.target.value})}/></label>
-    <label className="block"><input type="checkbox" checked={p.visits} disabled={!data.enabled&&!p.visits} onChange={e=>update({visits:e.target.checked,link:p.link&&e.target.checked})}/> Offer opt-in visit history</label>
+    <label className="block"><input type="checkbox" checked={p.visits} disabled={!data.enabled&&!p.visits} onChange={e=>update({visits:e.target.checked,attribution:p.attribution&&e.target.checked,link:p.link&&e.target.checked})}/> Offer opt-in visit history</label>
     <label className="block"><input type="checkbox" disabled={!p.visits} checked={p.link} onChange={e=>update({link:e.target.checked})}/> Link verified sign-ins using a masked account identifier</label>
+    {tab==='privacy'&&<label className="block"><input type="checkbox" disabled={!p.visits} checked={!!p.attribution} onChange={e=>update({attribution:e.target.checked})}/> Offer separate consent to link visit sources with CRM outcomes</label>}
     {controls}</section>;
   const period=<div className="flex items-center flex-wrap gap-3"><span className={hint}>{data.from} – {data.through} UTC · {data.state.policy.days} days retained</span>
     <ControlHint text="Choose UTC calendar days. Retention limits how far back you can look."><select className="ml-auto h-9 max-w-full rounded-md border bg-background px-2 text-sm" disabled={dirty} aria-label="Reporting period" value={days} onChange={e=>range(+e.target.value)}>
@@ -252,6 +255,15 @@ export function Traffic({tab}:{tab:string}){
     <div className="grid gap-4 lg:grid-cols-2">{groups[view].map(([key,title])=><Breakdown key={key} title={title} rows={key==='date'?stats.counts.date?.slice().sort():key==='channel'?stats.counts.channel?.map(([label,n])=>[label==='Internal'?'Same-site navigation':label,n]):stats.counts[key]}/>)}</div>
     {view==='Conversions'&&scope!=='all'&&<p className={hint}>Workflow receipts have no bot classification. Select All traffic to see them.{scope==='bots'&&' Funnels use consented visits and exclude detected bots.'}</p>}
     {view==='Conversions'&&scope==='all'&&<Breakdown title="Form submissions by workflow status · retained receipts" rows={data.counts.receipts}/>}
+    {view==='Conversions'&&scope==='all'&&<section className={box}>
+      <h3 className="font-semibold">CRM attribution</h3>
+      <p className={hint}>{data.outcomes?'First retained, consented source by submission date. Workflow completion does not confirm a sale. CRM milestones show the latest confirmed stage. Amounts stay in each currency’s minor units.':'Off · Enable visit history and separate CRM consent under Privacy & Tracking. Only new opt-ins qualify.'}</p>
+      {data.outcomes?.partial&&<p role="status">Partial report · up to 1,000 linked submissions</p>}
+      {data.outcomes&&<>
+       {data.outcomes.rows.length?<dl className="divide-y">{data.outcomes.rows.map(([k,n])=><div key={k} className="flex justify-between py-2 text-sm"><dt>{k}</dt><dd className="tabular-nums">{n.toLocaleString()}</dd></div>)}</dl>:<p className={hint}>No consented submissions in this period.</p>}
+       <ConfirmOutcome refresh={()=>{say('CRM outcome confirmed');reload()}}/>
+      </>}
+    </section>}
     {view==='Conversions'&&scope!=='bots'&&<section className={box}><h3 className="font-semibold"><HelpLabel label="Page funnel" text="Each step counts consented browsers that reached it in the specified order during the selected period."/></h3>
       <p className={hint}>Use the page or template labels shown in Behavior, including trailing slashes. A completion counts a consented browser reaching these steps in order within the period. Page visits alone cannot verify sales or form delivery.</p>
       {data.funnel.map((g,i)=><p key={i}>{i+1}. {g.name} · {g.reached} views · {g.completed} completed this step</p>)}

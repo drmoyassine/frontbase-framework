@@ -1,4 +1,6 @@
-import {registerInsightAdmin} from './traffic-operations.js';
+import {bodyLimit} from 'hono/body-limit';
+import {attribution,capture,confirmation,confirm} from './traffic-attribution.js';
+import {registerInsightAdmin,replaceMissing} from './traffic-operations.js';
 import {analyze} from './traffic-analysis.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { Hono } from 'hono';
@@ -17,7 +19,7 @@ const rule = z.object({
     expires:z.string().datetime().nullable(),
 }).strict();
 const policy = z.object({
-    approvedGoogleTag:z.string().max(28).optional(), days:z.number().int().min(1).max(30), visits:z.boolean(), link:z.boolean(),
+    attribution:z.boolean().optional(),approvedGoogleTag:z.string().max(28).optional(), days:z.number().int().min(1).max(30), visits:z.boolean(), link:z.boolean(),
     rules:z.array(rule).max(12), goals:z.array(z.object({name:label,path}).strict()).max(8),
 }).strict();
 type Policy = z.infer<typeof policy>;
@@ -79,27 +81,29 @@ async function digest(secret:string,tenant:string,kind:string,id:string){
     return Array.from(new Uint8Array(bytes).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
 }
 const cookie='__Host-fb-visits';
-function consent(days:number,ar:boolean){
+function consent(days:number,ar:boolean,credit=false){
     // The optional identifier stays first party. The independent personalization settings still apply.
     return `<aside id="fb-visit-choice" style="padding:12px;text-align:center;font:14px system-ui;background:#eef4ff;color:#172642">
     <span>${ar?'هل تسمح بتحليل الزيارات باستخدام ملفات تعريف الارتباط وربطها بحسابك عند تفعيل ذلك؟':'Allow visit analytics cookies and account linking when enabled?'}</span>
     <button type="button" data-choice="yes">${ar?'السماح':'Allow'}</button>
     <button type="button" data-choice="no">${ar?'رفض':'Decline'}</button>
+    ${credit?`<label><input type="checkbox" id="fb-credit"/> ${ar?'ربط مصدر زيارتي بنتائج طلباتي في نظام العملاء':'Link my visit source to form submissions and later CRM outcomes'}</label>`:''}
     </aside><script>(()=>{const panel=document.getElementById('fb-visit-choice');
     const current=document.cookie.split('; ').find(v=>v.startsWith('${cookie}='));
     if(current){const change=document.createElement('button');change.type='button';change.textContent='${ar?'خيارات التحليلات':'Analytics choices'}';panel.after(change);panel.hidden=true;change.onclick=()=>{panel.hidden=false;change.remove()}}
     panel.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=b.dataset.choice==='yes'?crypto.randomUUID():'no';
+    document.cookie='__Host-fb-credit='+(id!=='no'&&panel.querySelector('#fb-credit')?.checked?id:'no')+'; Secure; SameSite=Lax; Path=/; Max-Age=${days*86400}';
     document.cookie='${cookie}='+id+'; Secure; SameSite=Lax; Path=/; Max-Age=${days*86400}';panel.hidden=true;location.reload()})})();</script>`;
 }
 const dayKey=(time:number)=>new Date(time).toISOString().slice(0,10);
 async function sweep(db:DbRunner,tenant:string,now:number,days:number){
     const cutoff=dayKey(now-(days-1)*day);
-    for(const prefix of ['vu:h:','vu:v:']){
+    for(const prefix of ['vu:h:','vu:v:','vu:c:']){
         await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<?',[tenant,prefix,prefix+cutoff]);
     }
 }
 type Hit={country:string;bot:string;page:string;device:string;channel:string;status:number;latency:string;locale:string;eligible:boolean};
-async function record(db:DbRunner,tenant:string,hit:Hit,now:number,days:number,session?:{id:string;account:string}){
+async function record(db:DbRunner,tenant:string,hit:Hit,now:number,days:number,session?:{id:string;account:string;attribution?:boolean}){
     const stamp=new Date(now).toISOString();
     const bucket=dayKey(now);
     const key='vu:h:'+bucket+':'+JSON.stringify(hit);
@@ -108,7 +112,7 @@ async function record(db:DbRunner,tenant:string,hit:Hit,now:number,days:number,s
         [tenant,'vu:v:'+bucket+':'+stamp+':'+crypto.randomUUID(),JSON.stringify({...session,page:hit.page,device:hit.device,channel:hit.channel,locale:hit.locale,at:stamp}),stamp]);
     if(Math.random()<0.01)await sweep(db,tenant,now,days);
 }
-export type TrafficOptions={secret:string; defer?:(task:Promise<void>)=>void};
+export type TrafficOptions={checkTarget?:(r:Request)=>Promise<Response|null>;secret:string; defer?:(task:Promise<void>)=>void};
 export type PageInfo={page?:string;userId?:string;authenticated?:boolean;form?:boolean};
 
 // Called exclusively by public hosts. Private previews, internal queries and offline fetches bypass it.
@@ -124,7 +128,11 @@ export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts
     const p=cfg.state.policy, agent=h.get('user-agent')??'';
     const bot=cfg.bots?classify(agent):'Unclassified';
     const info:PageInfo={};
-    const result=await render(info);
+    let result=await render(info);
+    if(result?.status===404&&opts.checkTarget){
+        const redirect=await replaceMissing(db,tenant,request,opts.checkTarget).catch(()=>undefined);
+        if(redirect)result=redirect;
+    }
     if(!result)return null;
     try{
         const html=result.headers.get('content-type')?.startsWith('text/html');
@@ -143,7 +151,7 @@ export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts
             url.protocol==='https:'&&bot==='Unclassified'&&h.get('sec-gpc')!=='1'&&h.get('dnt')!=='1';
         const id=optIn?h.get('cookie')?.match(/(?:^|;\s*)__Host-fb-visits=([0-9a-f-]{36})(?:;|$)/)?.[1]:undefined;
         const save=async()=>{
-            const session=id?{id:await digest(opts.secret,tenant,'visit',id),account:p.link&&info.authenticated&&info.userId?
+            const session=id?{id:await digest(opts.secret,tenant,'visit',id),attribution:p.attribution&&creditCookie(h,id)||undefined,account:p.link&&info.authenticated&&info.userId?
                 await digest(opts.secret,tenant,'account',info.userId):''}:undefined;
             await record(db,tenant,hit,start,p.days,session);
         };
@@ -162,7 +170,7 @@ export async function trackLayout(db:DbRunner,tenant:string,request:Request,opts
             const headers=new Headers(result.headers);
             headers.delete('content-length');headers.set('cache-control','private, no-store');
             const content=await result.clone().text();
-            return new Response(content.replace('</body>',()=>(optIn?consent(Math.min(cfg.expiry,p.days),hit.locale==='ar'):'')+analytics+'</body>'),{headers});
+            return new Response(content.replace('</body>',()=>(optIn?consent(Math.min(cfg.expiry,p.days),hit.locale==='ar',p.attribution):'')+analytics+'</body>'),{headers});
         }
     }catch{console.warn('Traffic reporting unavailable');}
     return result;
@@ -240,11 +248,13 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         for(const goal of funnel)if(goal.path===v.page)goal.reached++;
         if(funnel[i]?.path===v.page){funnel[i]!.completed++;positions.set(v.id,i+1);}
     }
-    return {...base,destination:cfg.destination,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
+    const outcomes=cfg.enabled&&cfg.state.policy.visits&&cfg.state.policy.attribution?
+        await attribution(db,tenant,from,new Date(now).toISOString()):undefined;
+    return {...base,outcomes,destination:cfg.destination,counts,clientErrors,segments:{bots:bots.finish(),remaining:remaining.finish()},funnel,visits,candidates,partial:events.length>1000,state:cfg.state,enabled:cfg.enabled,bots:cfg.bots};
 }
 
 import {teamGrants} from './team-policy.js';
-export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string){
+export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string,resolve?:(tenant:string,r:Request)=>Promise<Response|null>){
     const root='/api/visitors';
     app.use(root+'/*',async(c,next)=>{
         const user=c.get('principal')?.user as {role?:string}|undefined;
@@ -253,12 +263,23 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         if(c.req.method!=='GET'&&(c.req.header('sec-fetch-site')==='cross-site'||!c.req.header('content-type')?.startsWith('application/json')))return c.json({detail:'Invalid request'},403);
         return next();
     });
-    registerInsightAdmin(app,db,async tenant=>report(db,tenant,await load(db,tenant),Date.parse(clock()),7,true));
+    registerInsightAdmin(app,db,async tenant=>report(db,tenant,await load(db,tenant),Date.parse(clock()),7,true),resolve);
     for(const route of ['report','summary'])app.get(root+'/'+route,async c=>{
         const tenant=c.get('tenant'),cfg=await load(db,tenant);
         const period=Number(c.req.query('days')??7);
         if(![1,7,30].includes(period))return c.json({detail:'Invalid period'},422);
         return c.json(await report(db,tenant,cfg,Date.parse(clock()),period,route==='summary'));
+    });
+    app.post(root+'/outcomes',bodyLimit({maxSize:2048}),async c=>{
+        if(c.req.header('origin')!==new URL(c.req.url).origin)return c.body(null,403);
+        const tenant=c.get('tenant'),cfg=await load(db,tenant);
+        const p=cfg.state.policy;
+        if(!cfg.enabled||!p.visits||!p.attribution)return c.body(null,403);
+        const data=confirmation.safeParse(await c.req.json().catch(()=>null));
+        if(!data.success)return c.body(null,422);
+        const at=clock();
+        const status=await confirm(db,tenant,dayKey(Date.parse(at)-(p.days-1)*day),at,data.data);
+        return c.json({ok:status===200,detail:status===404?'No retained consented submission matches this ID.':status===409?'This outcome conflicts with an existing entry. Refresh and verify the receipt.':undefined},status);
     });
     app.put(root+'/policy',async c=>{
         const input=z.object({revision:z.number().int(),policy}).strict().safeParse(await c.req.json().catch(()=>null));
@@ -268,7 +289,7 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const p=input.data.policy;
         if(input.data.revision!==previous.revision)return c.json({detail:'Settings changed. Refresh before editing.'},409);
         if(p.approvedGoogleTag && p.approvedGoogleTag!==cfg.destination)return c.json({detail:'Refresh and approve the current saved destination.'},409);
-        if(p.link&&!p.visits)return c.json({detail:'Account linking requires consented visits.'},422);
+        if((p.attribution||p.link)&&!p.visits)return c.json({detail:'Account linking requires consented visits.'},422);
         if(p.visits&&!cfg.enabled&&!previous.policy.visits)return c.json({detail:'Enable cookie tracking in Privacy first.'},422);
         const user=c.get('principal')!.user as {id?:string;sub?:string};
         const at=clock();
@@ -278,6 +299,7 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const ok=cfg.raw?await db.exec('UPDATE settings SET value=?, updated_at=? WHERE tenant_slug=? AND key=? AND value=?',[json,at,tenant,settingsKey,cfg.raw]):
             await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[tenant,settingsKey,json,at]);
         if(ok!==1)return c.json({detail:'Refresh and retry.'},409);
+        if(!p.attribution)await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<?',[tenant,'vu:c:','vu:c:9']);
         await sweep(db,tenant,Date.parse(at),p.days);
         return c.json({revision:updated.revision});
     });
@@ -286,6 +308,21 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         if(!/^[a-f0-9]{24}$/.test(id))return c.json({detail:'Invalid visitor'},422);
         const count=await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND value LIKE ?',
             [c.get('tenant'),'vu:v:','vu:v:9','{"id":"'+id+'",%']);
+        await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND value LIKE ?',
+            [c.get('tenant'),'vu:c:','vu:c:9','{"id":"'+id+'",%']);
         return c.json({count});
     });
+}
+
+function creditCookie(h:Headers,id:string){
+    return h.get('cookie')?.split(';').some(k=>k.trim()==='__Host-fb-credit='+id)===true;
+}
+export async function attributeReceipt(db:DbRunner,tenant:string,request:Request,secret:string,submission:string,kind:string,at:string){
+    const h=request.headers;
+    const id=h.get('cookie')?.match(/(?:^|;\s*)__Host-fb-visits=([0-9a-f-]{36})(?:;|$)/)?.[1];
+    if(!secret||!id||!creditCookie(h,id)||h.get('sec-gpc')==='1'||h.get('dnt')==='1'||new URL(request.url).protocol!=='https:'||
+        classify(h.get('user-agent')??'')!=='Unclassified')return;
+    const cfg=await load(db,tenant),p=cfg.state.policy;
+    if(!cfg.enabled||!p.visits||!p.attribution)return;
+    await capture(db,tenant,dayKey(Date.parse(at)-(p.days-1)*day),await digest(secret,tenant,'visit',id),submission,kind,at);
 }

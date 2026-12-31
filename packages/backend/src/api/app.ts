@@ -608,10 +608,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
-    registerDiscovery(app,runner,deps.requestTenant??(async()=>deps.cloudMode?undefined:'_root'),(owner,request)=>
-        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,
+    const resolvePublicFields=(owner:string,request:Request)=>
+        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,offlineLists:deps.cloudMode||!request.headers.has('X-Frontbase-Offline')?undefined:deps.offlineLists,
             host:{syncFor:syncStoreFor,accountConfigFor,externalFetch},liveQuery:publishedLiveQuery(input=>app.fetch(input)),
-            resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true)}));
+            resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true)});
+    registerDiscovery(app,runner,deps.requestTenant??(async()=>deps.cloudMode?undefined:'_root'),resolvePublicFields);
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
         deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined, deps.cloudMode ? undefined : deps.visitorModelFetch);
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
@@ -719,7 +720,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             return user !== null;
         }
         : undefined;
-    registerTraffic(app, runner, now);
+    registerTraffic(app, runner, now,resolvePublicFields);
     registerReports(app, runner, secretCipher, externalFetch);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.

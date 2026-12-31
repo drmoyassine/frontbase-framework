@@ -61,11 +61,11 @@ export async function googleReport(send:Remote,g:Google,kind:string,days:number,
     if(!g.property)throw Error('denied');
     const live=kind==='realtime',ads=kind==='ads';
     const metrics=live?['activeUsers']:ads?['advertiserAdCost','advertiserAdClicks']:['sessions','engagedSessions','activeUsers','newUsers','keyEvents'];
-    const dims=live?['deviceCategory']:ads?['sessionGoogleAdsCampaignName']:['sessionDefaultChannelGroup'];
+    const dims=kind==='returning'?['newVsReturning']:kind==='journey'?['sessionDefaultChannelGroup','deviceCategory']:live?['deviceCategory']:ads?['sessionGoogleAdsCampaignName']:['sessionDefaultChannelGroup'];
     const r=await send('https://analyticsdata.googleapis.com/v1beta/properties/'+g.property+':'+(live?'runRealtimeReport':'runReport'),
         post(token,{metrics:metrics.map(name=>({name})),dimensions:dims.map(name=>({name})),limit:'12',
         ...(!live&&{dateRanges:[{startDate:days+'daysAgo',endDate:'yesterday'}]})}));
-    for(const item of r.rows??[])metrics.forEach((name,i)=>rows.push([clean(item.dimensionValues[0].value)+' · '+name,num(item.metricValues[i].value)]));
+    for(const item of r.rows??[])metrics.forEach((name,i)=>rows.push([item.dimensionValues.map((d:{value:string})=>clean(d.value)).join(' · ')+' · '+name,num(item.metricValues[i].value)]));
     return {rows,scope:'GA4 property '+g.property,note:(live?'Last 30 minutes':days+' completed days · '+clean(r.metadata?.timeZone||'property time')+' · top 12 groups')+
         (ads?' · '+clean(r.metadata?.currencyCode||'currency unavailable')+' · linked Ads data':'')+
         (r.metadata?.subjectToThresholding?' · Thresholds apply':'')+(r.metadata?.samplingMetadatas?' · Sampled':'')};
@@ -96,7 +96,10 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
             const v=run.quantiles?.[metric];if(v!=null)rows.push([name+key+' p95 ms',num(v)/1000]);
         }
     }
-    return {rows,scope:c.host+' · '+c.worker,note:start+' – '+end+'. Sampled edge estimates. Crawler strings can overlap. Worker totals include all hosts. Recent data may lag.'+(partial?' Group limit reached.':'')};
+    const total=rows.filter(([k])=>k.startsWith('HTTP ')).reduce((s,[,v])=>s+v,0);
+    rows.push(['Edge requests · all statuses',total],['Edge responses · 5xx',rows.filter(([k])=>k.startsWith('HTTP 5')).reduce((s,[,v])=>s+v,0)]);
+    const coverage=(total?'':' No matching edge requests. Check hostname and window.')+(runs.length?'':' No matching Worker activity. Check script name and window.');
+    return {rows,scope:c.host+' · '+c.worker,note:start+' – '+end+'. Sampled edge estimates. Crawler strings can overlap. Worker totals include all hosts. Recent data may lag.'+coverage+(partial?' Group limit reached.':'')};
 }
 
 // Encrypted, tenant-bound credentials. Never expose a transport token in the console response.
@@ -133,7 +136,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     app.get(root+'/status',async c=>{
         const tenant=c.get('tenant');
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
-        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host});
+        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker});
     });
     app.post(root+'/cloudflare',async c=>{
         const parsed=cf.safeParse(await c.req.json().catch(()=>null));
@@ -184,7 +187,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     });
     app.get(root+'/read/:kind',async c=>{
         const kind=c.req.param('kind')??'',tenant=c.get('tenant'),days=Number(c.req.query('days')??7);
-        if(!['analytics','realtime','search','ads','inspection','cloudflare'].includes(kind)||![1,7,30].includes(days))return c.body(null,400);
+        if(!['analytics','returning','journey','realtime','search','ads','inspection','cloudflare'].includes(kind)||![1,7,30].includes(days))return c.body(null,400);
         const s=store(tenant,kind==='cloudflare'?'cloudflare':'google'),grant=await s.read();
         if(!grant)return c.json({detail:'Connect this report in Settings → Connected Accounts.'},409);
         const key=JSON.stringify([tenant,grant.version,days,kind,c.req.query('path')]);
@@ -198,7 +201,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
             cache.set(key,{result,until:Date.now()+(kind==='realtime'?10000:60000)});
             return c.json(result);
         }catch(e){
-            return c.json({detail:e instanceof Error&&e.message==='quota'?'Provider quota reached. Retry later.':'Report unavailable. Check permissions, reporting period or connection.'},503);
+            return c.json({detail:e instanceof Error&&e.message==='quota'?'Provider quota reached. Retry later.':e instanceof Error&&e.message==='denied'?'Permission or provider window denied. Try Today or verify read access.':'Report unavailable. Check permissions, reporting period or connection.'},503);
         }
     });
 }

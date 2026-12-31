@@ -840,6 +840,12 @@ for(const prefix of ['','/ar']){
           sortColumn:'id',filters:ids?[{column:'id',op:'in',value:ids}]:[]})),...headers}}),{...options,offlineLists:config(extra)});
      const doc=await renderLiveLayoutPublication(db,'one',new Request(route),{...publicOptions,offlineLists:config()});
      assert.match(await doc.text(),/name="frontbase-records"/);
+     const {approvedRecord}=await import('../dist/api/traffic-operations.js');
+     const readAgent=req=>renderLiveLayoutPublication(db,'one',req,{...publicOptions,discoveryOnly:true,offlineLists:config()});
+     const requestField=(fields,id='1')=>approvedRecord(readAgent,route,{path,component:repeater.id,fields},id,new AbortController().signal);
+     assert.deepEqual(Object.keys((await requestField(['title'])).fields),['title']);
+     assert.equal(await requestField(['title','private']),null);
+     assert.equal(await requestField(['title'],'unknown'),null);
      const saved=await query(['1','9']);assert.equal(saved.status,200);
      const body=await saved.json();
      assert.deepEqual(body.records.map(row=>row.id),['1']);

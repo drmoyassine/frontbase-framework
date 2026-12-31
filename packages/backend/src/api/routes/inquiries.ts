@@ -1,3 +1,4 @@
+import {attributeReceipt} from '../visitor-traffic.js';
 import {prepareAttachments,storeAttachments,downloadAttachment,type AttachmentStorage,type AttachmentScannerFor} from '../inquiry-attachments.js';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -394,6 +395,7 @@ export function registerInquiryRoute(app:App, db:DbRunner, cipher:SecretCipher, 
         // client. No claim about CRM delivery, and no signal for record edits.
         if(!targetRecord){
             const result=kind==='appointment'?'booking_confirmed':'generate_lead';
+            await attributeReceipt(db,owner,c.req.raw,protection.secret,ticket.id,kind,at).catch(()=>console.warn('Attribution unavailable'));
             c.header('X-Frontbase-Outcome',result+'.'+await publicationHash(['outcome-v1',owner,ticket.id]));
         }
         return c.text(kind==='inquiry'?message:message+' · '+ticket.id,200);
