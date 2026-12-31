@@ -214,6 +214,8 @@ export interface CreateApiAppDeps {
      *  Read paths only — the pages save routes strip the enrichment back off,
      *  so nothing enriched persists into stored layouts. */
     enrichPageLayout?: (tenant: string, layout: unknown) => Promise<unknown>;
+    /** Optional batch equivalent for one tenant, in the original page order. */
+    enrichPageLayouts?: (tenant: string, layouts: unknown[]) => Promise<unknown[]>;
     /** A-25 cloud: tenant for ANONYMOUS calls to the public data routes — the
      *  request's host tenant. Absent (self-host) ⇒ the `_root` fallback.
      *  Authenticated callers always use their principal's tenant first. */
@@ -717,7 +719,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // limits (self-host) leaves every gate inert.
     registerPageChangeRoutes(app, runner, now);
     registerPagesRoutes(app, pagesFor, now, runner, deps.enrichPageLayout,
-        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits(),publishing);
+        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits(),publishing,deps.enrichPageLayouts);
     registerDatabaseRoutes(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
         accountConfigFor, deps.cloudMode,

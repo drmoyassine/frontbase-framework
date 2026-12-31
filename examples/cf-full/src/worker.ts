@@ -548,6 +548,10 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // dataRequest the hydration runtime can execute (canvas data preview).
         // Save paths strip it in PagesStore before persisting.
         enrichPageLayout: (tenant, layout) => enrichWithDatasources(tenant, layout),
+        // The binding and schema walkers handle arrays. Resolve shared
+        // datasource metadata once per Cloud page list, within the caller's scope.
+        enrichPageLayouts: cloud ? async (tenant, layouts) =>
+            await enrichWithDatasources(tenant, layouts) as unknown[] : undefined,
         // A-25 cloud: self-serve signup + slug checks live on the app host only,
         // and password-reset mail flows through Resend when the operator set a
         // key (absent ⇒ delivery stays silent; the response is non-enumerating

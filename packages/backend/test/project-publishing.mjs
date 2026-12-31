@@ -30,7 +30,17 @@ for(const [tenant,id] of [['_root',project],['_root',other],['beta',project]]) {
 function adapter(conn){return {prepare:q=>({bind(...values){let statement=conn.prepare(q);return {all:async()=>({results:statement.all(...values)}),run:async()=>({meta:statement.run(...values)})}}})}}
 const projectHosting={manifest:JSON.stringify(bindings),binding:key=>adapter(stores[key])};
 assert.throws(()=>new ProjectPublishing(db,{...projectHosting,manifest:JSON.stringify([...bindings,bindings[0]])}));
+const batches=[], catalogReads=[];
+const read=db.query.bind(db);
+db.query=async (sql,params)=>{
+ if(params?.[1]==='frontend_copy:active:v1')catalogReads.push(params[0]);
+ return read(sql,params);
+};
 const app=await createApiApp({makeRunner:async()=>db,now,sessionSecret:secret,userStoreFor,cloudMode:true,projectHosting,
+ enrichPageLayouts:async (scope,layouts)=>{
+    batches.push([scope,layouts.length]);
+    return layouts.map(layout=>({...layout,scope}));
+ },
  resolvePrincipal:createResolvePrincipal({jwtSecret:secret,jwtCookie:'frontbase_session'}),
  externalFetch:async()=>{throw Error('No network expected')}});
 async function actor(tenant,role){
@@ -92,6 +102,18 @@ assert.equal(snapshot(4),undefined);
 stores.FB_PUBLISH_0.exec("UPDATE fb_project_target SET scope='wrong'");
 await post(root,project,first.id,a,409);
 assert.equal(snapshot(0),undefined);
+// A real site opens all 15 layouts in Builder. Enrich within one request
+// and one project, including when a sibling owns an identically named page.
+const scope='_root:project:'+project;
+for(let i=1;i<15;i++)await new PagesStore(db,scope).create({slug:'test-'+i,name:'Page '+i,layout_data:{content:[],root:{}}},crypto.randomUUID(),now());
+batches.length=0;catalogReads.length=0;
+const many=await pages(root,project), sibling=await pages(root,other);
+assert.equal(many.length,15);
+assert.deepEqual(batches,[[scope,15],['_root:project:'+other,1]]);
+assert.deepEqual(catalogReads,[scope,'_root:project:'+other]);
+assert.ok(many.every(p=>p.layoutData.scope===scope && p.id!==second.id));
+assert.equal(sibling[0].layoutData.scope,'_root:project:'+other);
+assert.equal(sibling[0].id,second.id);
 await db.exec("UPDATE cloud_projects SET archived_at=? WHERE id=? AND tenant_slug='_root'",[now(),project]);
 await post(root,project,first.id,staging,404);
 assert.equal(stores.FB_PUBLISH_1.prepare('select count(*) n from fb_public_history').get().n,2);

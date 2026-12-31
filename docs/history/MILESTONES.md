@@ -1,4 +1,4 @@
-2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The Cloud console and platform site now use a separate project with 15 native pages and a bound production Worker. [Verification and recovery](../evidence/project-engine-publishing.md).
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The Cloud console and platform site now use a separate project with 15 native pages and a bound production Worker. The signed-in owner opened Homepage in Builder, verified its production engine and returned to Platform workspace with no website documents visible. [Verification and recovery](../evidence/project-engine-publishing.md).
 
 2026-12-31 · [Cloud and website deployment](../evidence/cloud-visual-qualification.md) · Verified Builder publishing, separation and withdrawal on two disposable sites. Deployed the marketing preview, root management controls and a limited recovery correction. Independent consumer checks passed. Wider acquisition remains on hold.
 
