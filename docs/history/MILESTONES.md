@@ -1,3 +1,5 @@
+2026-12-31 · [Cloud launch review](../evidence/cloud-launch-review.md) · Added a [first-page guide](../guides/cloud-first-page.md) and [pilot scorecard](../plans/cloud-public-launch.md#pilot-log). Signup creates an already published starter. Verify a builder’s own change in a signed-out session before counting the first publish. Pilot outcomes remain open.
+
 2026-12-31 · [Cloud concurrency](../evidence/cloud-concurrency.md) · Sustained six-request waves on the deployed Cloud API passed with a 1,132 ms p95. Two owners used separate workspaces. This result does not establish peak capacity.
 
 2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The Cloud console and platform site now use a separate project with 15 native pages and a bound production Worker. The signed-in owner opened Homepage in Builder, verified its production engine and returned to Platform workspace with no website documents visible. [Verification and recovery](../evidence/project-engine-publishing.md).
