@@ -123,7 +123,7 @@ export const AUTH_RATE_LIMIT_BUCKETS: AuthRateLimitBucket[] = [
 ];
 
 /** Synthetic principal for unauthenticated buckets — the guard's key becomes
- *  `rl:rl-anon:<ip>` (bucketKey = tenant + user.id). */
+ *  `rl:rl-anon:<ip>:<method> <path>` (bucketKey = tenant + user.id). */
 function rlAnonPrincipal(ip: string): Principal {
     return { user: { id: ip }, tenant: 'rl-anon' } as unknown as Principal;
 }
@@ -153,7 +153,7 @@ export function authRateLimitMiddleware(
             windowSeconds: bucket.windowSeconds,
             cache: caches.get(bucketKey(bucket))!,
         };
-        const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip));
+        const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip + ':' + bucketKey(bucket)));
         return denial ? c.json(denial.body, denial.status) : next();
     };
 }

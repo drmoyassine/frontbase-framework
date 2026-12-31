@@ -100,6 +100,12 @@ check('counters really live in rate_limit_counters (D1 backing)', await (async (
     return rows.some((r) => Number(r.count) === 5);
 })());
 
+check('a full signup bucket does not block recovery or sign-in for the same IP', await (async () => {
+    const reset = await call(cloud, '/api/auth/forgot-password', {email:'seed@taken.test'}, '1.1.1.1');
+    const login = await call(cloud, '/api/auth/login', {email:'seed@taken.test',password:'wrong'}, '1.1.1.1');
+    return reset.status===200 && login.status===401;
+})());
+
 console.log('— per-IP isolation —');
 check('a different IP has a fresh signup bucket', (await call(cloud, '/api/auth/signup', { email: 'not-an-email' }, '2.2.2.2')).status === 422);
 check('headerless callers share the `unknown` bucket with each other', await (async () => {
