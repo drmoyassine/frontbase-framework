@@ -1,5 +1,7 @@
 # Serving performance and transactional delivery
 
+31 December 2026 · [Parallel serving and traffic qualification](serving-and-traffic-qualification.md) continues this work.
+
 Approved on 30 December 2026. Execute A and B concurrently on the isolated consumer pin. Port reusable changes to the framework review branch. Keep main, npm and other deployments independent.
 
 ## A · Public serving

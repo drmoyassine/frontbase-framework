@@ -1,0 +1,27 @@
+# Public serving and traffic intelligence
+
+31 December 2026 · Approved · Parallel implementation claimed. Review branch base dacba28c, isolated consumer source 15ac024. Production stays on Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
+
+## Baseline and measurement
+
+The seven-day Cloudflare sample ending 31 December at 20:22 UTC contained about 316k edge requests. Of 29,593 Worker resource failures, all occurred on 27–28 December. From 29 December to the cutoff, successful Worker invocations averaged 9.52 downstream calls with CPU p95 141.5 ms and wall p95 4.10 s. These are all-host measurements. Frontbase only observed layouts from 29 December. Program templates accounted for 46,328 of 54,345 renders lasting at least one second. The provider report missed lowercase bingbot. About 70% of edge requests declared crawler identifiers and another 4.5% showed signs of automation or diagnostics. Unique visitors remain unknown.
+
+## Parallel delivery and acceptance
+
+### PERF · Public serving
+
+1. PERF-1. Attribute elapsed phases and downstream work to bounded template and locale groups. Separate server timing, CPU, observed subrequests and application counters. Never assign aggregate provider CPU to a specific URL. Test cold and warm paths with representative English and Arabic data.
+2. PERF-2. Reuse eligible public record, translation, schema and settings reads. Include tenant, publication, locale, source and relevant revisions in boundaries. Reject ineligible, private, failed or ambiguous reads. Keep freshness and invalidation explicit. Use bounded opt-in reuse where freshness cannot otherwise be established. Verify edits, revocation and isolation.
+3. PERF-3. Separate reusable public preparation from per-request form work. Authorize and issue new signed tickets on each response. No shared caching of personalized HTML, secrets or tokens. Exercise replay refusal, form parity and independent sessions.
+
+### INT · Visitor intelligence
+
+1. INT-1. Correct case-sensitive crawler matching and expand the provider and native registry. Test lowercase Bing, mixed case, overlapping identifiers, sampling and incomplete groups. Preserve existing policy semantics.
+2. INT-2. Offer consistent dashboard segmentation for declared bots, suspected automation, diagnostics and likely human activity. Keep insufficient evidence unclassified. Label counts as requests, keep historical unknowns honest and consent separate. No raw identifiers, fingerprinting or permission changes.
+3. INT-3. Show training, search, user-initiated retrieval and unknown or mixed purposes separately. Use evidence-based mappings and explain attribution limits. Validate representative crawlers, unfamiliar clients and filter totals. No claims of verified identities, citations or conversions.
+
+### Integration and follow-up
+
+Keep source and focused tests partitioned between streams. Run heavy builds serially. Record exact checks, failures and untested paths. Require regression, authorization, privacy and compatibility gates before any future rollout. Compare matched traffic mix and time windows before claiming gains. Directional goals are zero resource failures, CPU p95 below 30 ms, wall p95 below 1 s, fewer than four subrequests per success and under 10% slow program renders.
+
+Later work remains separate. PERF-4 covers verified asset recovery, redirects and low-cost misses. PERF-5 covers matched production qualification. INT-4–6 cover SEO and AI search audits, localized facts and consented attribution. No live rollout, automated public changes or full-site crawl in this assignment.

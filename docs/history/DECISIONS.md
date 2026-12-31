@@ -1,3 +1,5 @@
+2026-12-31 · [Public serving and traffic intelligence](../plans/serving-and-traffic-qualification.md). Separate reusable public data from per-request authorization and form issuance. Keep traffic classifications distinct from verified identity, access policy and consent.
+
 2026-12-31 · [Account capabilities](../plans/unified-connected-accounts.md). Show supported actions and independent reporting status on provider cards. Keep authorization, report linking and tracking separate. Preserve saved references and enforce the ten-minute OAuth limit.
 
 2026-12-31 · [Cloudflare reporting consent](../guides/provider-oauth.md). Offer optional reads on the public OAuth client. Bind an explicit reconnect to the existing Cloudflare identity, refuse duplicate adds and keep legacy entries addressable. Revalidate the provider inventory on OAuth return.
