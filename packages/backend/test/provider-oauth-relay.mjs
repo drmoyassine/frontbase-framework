@@ -73,7 +73,8 @@ assert.equal((await client('/api/provider-oauth/cloudflare/relay-finish',{owner:
 const responses=await Promise.all([1,2].map(()=>client('/api/provider-oauth/cloudflare/relay-finish',{cookie:f.clientCookie,body:{ticket:f.ticket}})));assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
 assert.equal((await db.query("SELECT key FROM _frontbase_oauth_relay WHERE key LIKE 'ticket:%'")).length,0,'handoff credential removed after redemption');
 const accounts=new Phase2Store(appDB,'test',appCipher);const rows=await accounts.listEdgeResources('provider');assert.equal(rows.length,1);assert.equal((await accounts.getEdgeResourceConfig(rows[0].id)).api_token,'fixture-sensitive-provider-token');assert.ok(!(await(await client('/api/provider-oauth/status')).text()).includes('fixture-sensitive'));
-f=await flow();refuseOwner=true;assert.equal((await client('/api/provider-oauth/cloudflare/relay-finish',{cookie:f.clientCookie,body:{ticket:f.ticket}})).status,409,'ownership rechecked at redemption');refuseOwner=false;
+// Use the saved target so duplicate prevention cannot mask a missing ownership check.
+f=await flow(client,'cloudflare',rows[0].id);refuseOwner=true;assert.equal((await client('/api/provider-oauth/cloudflare/relay-finish',{cookie:f.clientCookie,body:{ticket:f.ticket}})).status,409,'ownership rechecked at redemption');refuseOwner=false;
 clock+=120001;await deps.vault.purge();assert.equal((await client('/api/provider-oauth/cloudflare/relay-finish',{cookie:f.clientCookie,body:{ticket:f.ticket}})).status,409);
 assert.equal((await db.query("SELECT key FROM _frontbase_oauth_relay WHERE key LIKE 'ticket:%'")).length,0);
 await assert.rejects(deps.vault.insert('plaintext','provider-token'));
@@ -124,7 +125,7 @@ assert.equal(duplicate.status,409);
 assert.equal((await duplicate.json()).error,'oauth_already_connected');
 let registeredFlow=await flow(rc,'cloudflare',rows[0].id);
 assert.equal((await rc('/api/provider-oauth/cloudflare/relay-finish',{cookie:registeredFlow.clientCookie,body:{ticket:registeredFlow.ticket}})).status,200,'registered receiver reconnects');
-registeredFlow=await flow(rc);
+registeredFlow=await flow(rc,'cloudflare',rows[0].id);
 await db.exec('UPDATE _frontbase_native_claims SET receiver_proof = ? WHERE origin = ?',['z'.repeat(43),origin]);
 assert.equal((await rc('/api/provider-oauth/cloudflare/relay-finish',{cookie:registeredFlow.clientCookie,body:{ticket:registeredFlow.ticket}})).status,409,'receiver registration rechecked before redemption');
 console.log('PASS registered receiver reconnect, host/origin/proof isolation and revocation before redemption');
