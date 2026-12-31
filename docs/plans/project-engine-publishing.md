@@ -1,6 +1,6 @@
 # Project publishing and the platform website
 
-[Rollout evidence](../evidence/project-engine-publishing.md) · P1–P7 deployed. The live signed-in owner walkthrough remains open.
+[Rollout evidence](../evidence/project-engine-publishing.md) · P1–P7 deployed. The live read-only owner walkthrough passed. Keep concurrent Cloud traffic under observation during the pilot.
 
 Approved 31 December 2026. A workspace owns membership and billing. A project owns application content. An environment selects an authorized registered engine and its verified host. Folders organize pages within a project. Saving, publishing and deploying engine software remain separate. Extend [Cloud projects](../evidence/cloud-scope-ab.md) and retire the [temporary website integration](../evidence/cloud-visual-qualification.md) after qualification.
 

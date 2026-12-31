@@ -158,6 +158,7 @@ export function describeStateDb(input: {
             makeRunner: () => postgresStateRunner({
                 connectionString: hyperdriveBinding.connectionString,
                 schema: env.FRONTBASE_POSTGRES_SCHEMA?.trim() || 'frontbase_cloud',
+                hyperdrive: true,
             }),
         };
     }

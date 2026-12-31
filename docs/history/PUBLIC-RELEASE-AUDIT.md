@@ -1,4 +1,4 @@
-2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · P1–P7 deployed. [Evidence](../evidence/project-engine-publishing.md) records the remaining live signed-in master check and release limits.
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · P1–P7 deployed and signed-in owner walkthrough verified after #101. [Evidence](../evidence/project-engine-publishing.md) records the Cloud-only page-load repair, project isolation, pool settings and remaining release limits.
 
 2026-12-31 · The [visual qualification](../evidence/cloud-visual-qualification.md) passed on two live disposable workspaces after retries. Account recovery succeeded. Both emails landed in Spam. Root-site management was tested locally and customer access was denied live. Track Worker errors, live master verification, visitor features and Stripe sandbox checks separately.
 

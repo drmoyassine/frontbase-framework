@@ -6,6 +6,8 @@ export interface PostgresStateOptions {
     connectionString: string;
     /** Kept deliberately small for edge isolates; Hyperdrive owns global pooling. */
     maxConnections?: number;
+    /** Cloudflare tears down invocation-owned Hyperdrive sockets at request end. */
+    hyperdrive?: boolean;
     /** Dedicated application schema. Must be a plain PostgreSQL identifier. */
     schema?: string;
 }
@@ -54,7 +56,11 @@ export function postgresStateRunner(options: PostgresStateOptions): DbRunner {
             }
             return await work(client);
         } finally {
-            await client.end().catch(() => undefined);
+            // Start teardown even on failure. Hyperdrive can finish the SQL but
+            // never signal socket close before the invocation ends (Worker 1101).
+            // All query, COMMIT and ROLLBACK calls above are still awaited.
+            const closing = client.end().catch(() => undefined);
+            if (!options.hyperdrive) await closing;
         }
     }
     // A pool may return the connection between statements. Scope the search
