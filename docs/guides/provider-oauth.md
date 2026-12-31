@@ -2,6 +2,22 @@
 
 # Provider OAuth connections
 
+## Cloudflare reporting at setup
+
+In Workers Builds, choose a persistent token for the intended account. For analytics, include Account Analytics Read on that account and Zone Analytics Read on the intended zone. Include Zone Read, Workers Routes Read and Workers Scripts Read for discovery. Account Settings Read and Workers Scripts Edit are deployment permissions. Use additional service permissions only for the resources being provisioned. Reporting needs neither DNS write access nor the ability to create tokens.
+
+In the hosted Cloudflare setup wizard, opt into **Connect read-only analytics after I sign in** and enter the published hostname without a path. Finish sign-in in the same tab within 30 minutes. The tab retains just this hostname and an expiry for the reporting step. The server checks the imported Cloudflare account, the exact route, Worker identity and a live report. If the app runs on workers.dev, the Worker and account subdomain must match. The automatic step only creates a missing reporting grant. A custom domain without a matching Worker route, missing permissions or ambiguous results require manual review. Skipping analytics leaves deployment available.
+
+## Review or upgrade an existing deployment
+
+In **Settings → Connected Accounts → Analytics connections**, select an existing Cloudflare connection, then **Review & upgrade permissions**. Choose a specific account and zone if prompted. A check tests read access without changing the saved grant. Select **Check again** after changing permissions. A retry message can indicate an outage or quota limit. An access warning can also indicate a resource outside the provider grant.
+
+- For existing API tokens, adjust the token in Cloudflare. For OAuth, use **Reconnect account** and review Cloudflare's consent screen. The operator must include any new scopes in the registered OAuth client and host or relay configuration before consent can grant them.
+- With no imported account, choose **Add Cloudflare account** or provide a separate **Read-only token**. The deployment CLI session stays on the workstation.
+- Verify the hostname and Worker, then select **Check and connect**. Confirm the report in **Visitors & Users**. Disconnecting the report preserves the underlying provider. Replacing a provider credential can affect every service using it.
+
+See [Cloudflare Analytics tokens](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/) and [required and optional OAuth scopes](https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/).
+
 ## Cloudflare native build token handoff
 
 The native Cloudflare deployer retains the API token selected in Workers Builds as an application secret and passes it through the existing encrypted bootstrap grant and one-time Connected Accounts import. Open the private owner setup link from the deployment output: the wizard already lists Cloudflare as connected. The public Worker address alone cannot authorize setup. There is no manual token field. `--setup-link-file PATH` writes the owner link to a new private local file instead of stdout for CLI/automation use; no provider token is printed in either mode.

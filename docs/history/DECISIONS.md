@@ -1,3 +1,5 @@
+2026-12-31 · [Cloudflare onboarding](../plans/unified-connected-accounts.md). Offer explicit reporting opt-in during hosted setup. Only create a missing grant for a verified deployment match. Review existing accounts in place and let the provider control permission changes. No automatic privilege expansion.
+
 2026-12-31 · [Connected Accounts](../plans/unified-connected-accounts.md). Allow a project to reuse a Cloudflare connection by reference with explicit, separately checked reporting access. Keep deployment rights independent of report grants and retain reporting-only tokens. No silent scope changes.
 
 2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md). Separate analytics access from collection consent and public execution authority. Retain the visitor’s explicit choice for CRM linkage. Require separate bounded grants for reversible redirects and record reads. Recheck the public view on each lookup.

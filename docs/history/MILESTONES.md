@@ -1,3 +1,5 @@
+2026-12-31 · [Initial deployment and permission review](../evidence/unified-connected-accounts.md) · Verified initial setup and existing reporting controls on the review branch. Pinned rollout 246 passed. Live owner authorization remains pending.
+
 2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
 
 2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md) · Connection diagnostics, separately consented outcomes, capped temporary redirects and scoped comparison and record reads. Signed-in read checks on the consumer, write paths tested in isolation.
