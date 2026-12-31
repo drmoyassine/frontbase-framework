@@ -2,9 +2,15 @@
 
 [Documentation](docs/README.md) · [Build your first app](docs/guides/getting-started.md) · [FrontAgent](docs/guides/frontagent.md) · [Release history](CHANGELOG.md)
 
-**Developer Preview · Reviewed 30 December 2026**
+**Developer Preview · Reviewed 31 December 2026**
 
 Our priority is a self-hosted app that you can build visually, run on infrastructure you control and use with an AI agent whose access you can inspect. The next release will focus on making the existing work available as a verified upgrade. Dates and a version number will follow package testing.
+
+## Frontbase Cloud preview
+
+[Publish a first page in the browser](docs/guides/cloud-first-page.md) on a `.frontbase.app` address. The hosted preview currently supports public, read-only visitor pages. Use sample content. The next milestone is for independent builders to publish changes, verify them signed out and return to their workspace without help.
+
+We are checking onboarding, account recovery, service reliability and support before inviting a wider audience. Paid checkout, visitor sign-in and form delivery have separate acceptance checks. [See the launch plan](docs/plans/cloud-public-launch.md).
 
 ## What can I use?
 

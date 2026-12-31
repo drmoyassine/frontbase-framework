@@ -1,6 +1,6 @@
 # Frontbase documentation
 
-[Build your first app](guides/getting-started.md) · [Set up FrontAgent](guides/frontagent.md) · [Public roadmap](../ROADMAP.md) · [Support and limits](guides/developer-preview-support.md)
+[First page on Cloud](guides/cloud-first-page.md) · [First app with Docker](guides/getting-started.md) · [Set up FrontAgent](guides/frontagent.md) · [Public roadmap](../ROADMAP.md) · [Support and limits](guides/developer-preview-support.md)
 
 Frontbase is a self-hostable visual app builder. Use the admin console to create pages, connect data and publish. The same application serves the site and its APIs.
 
@@ -10,6 +10,7 @@ Frontbase is a self-hostable visual app builder. Use the admin console to create
 
 | I want to… | Start with | What I should have at the end |
 | --- | --- | --- |
+| Start in the browser | [First page on Frontbase Cloud](guides/cloud-first-page.md) | A changed homepage verified in a private window |
 | Run an app on my computer | [First app with Docker](guides/getting-started.md) | A page I can open as a visitor |
 | Pick a deployment target | [Deployment matrix](guides/deployment-support-matrix.md) and [full app CLI](../packages/frontbase/README.md) | A host, persistence plan and list of credentials |
 | Work on an existing site | [Updates](guides/updating-deployed-frontbase.md) and [backup and restore](backup-restore.md) | An upgrade path with a recovery point |

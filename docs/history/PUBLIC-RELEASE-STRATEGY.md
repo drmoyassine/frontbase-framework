@@ -1,3 +1,5 @@
+2026-12-31 · [Cloud launch review](../plans/cloud-public-launch.md) · Retain Developer Preview. The [bounded dashboard result](../evidence/cloud-concurrency.md) supports supervised testing. Keep independent adoption, operational recovery and sustained observation open. Separate the proposed read-only public page launch from paid conversion, visitor applications and the self-hosted release.
+
 2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · Keep project hosting at Developer Preview. The platform website uses a dedicated, operator-verified Worker. Keep account recovery, authenticated customer checks and paid checkout as independent release gates.
 
 2026-12-31 · Keep the [live website](../evidence/cloud-visual-qualification.md) at Developer Preview. Limit the verified free-hosting claim to read-only published pages. Require reliable console requests, account recovery delivery and owner checks before acquisition. Qualify paid checkout and authenticated visitor applications separately.
