@@ -56,6 +56,7 @@ export function registerEdgeEnginesRoutes(
      *  queue,…}} in the shape HealthCheckPopover renders. When omitted the
      *  health-check route keeps its legacy behavior. */
     systemHealth?: (tenant: string) => Promise<Record<string, unknown>>,
+    publishing?: import('../project-publishing.js').ProjectPublishing,
 ): void {
     // Legacy inspector/lifecycle handlers below only maintain local metadata. Until
     // a reviewed provider executor exists, never present those writes as remote
@@ -167,18 +168,30 @@ export function registerEdgeEnginesRoutes(
         edge_queue_id: body.edge_queue_id,
         edge_auth_id: body.edge_auth_id,
     });
+    async function inventory(scope:string,url:string,forPublishing=false) {
+        const store=p2(scope);
+        const rows=await store.listEdgeResources('engine');
+        const result: Record<string,unknown>[]=[];
+        if(!scope.includes(':project:')) result.push(await systemEngineFor(scope,url));
+        for(const row of rows){
+            const id=String(row.id);
+            const target=publishing?.get(scope,id);
+            if(target){
+                if(!await publishing?.active(scope,id)) continue;
+                result.push(serializeEngine({...row,config:{url:'https://'+target.host,adapter_type:'full',edge_db_id:id}},
+                    {provider:'cloudflare',is_imported:true,project_target:true,environment:target.environment,
+                    project_id:target.project,edge_db_name:'D1',is_active:true}));
+            } else if(!forPublishing||!scope.includes(':project:')) result.push(await serializeStoredEngine(store,row));
+        }
+        return result;
+    }
     // GET /api/edge-engines/
     // The framework's self-aware Cloudflare system edge (local-edge) is a flagship feature
     // outside the remote provider list — it is the default single-target publish for pages & workflows.
     // It is deliberately listed FIRST (ahead of stored engines), diverging
     // which has no system edge. Removing it to "match API" destroyed the feature.
-    app.get('/api/edge-engines/', async (c) => {
-        const store = p2(c.get('tenant'));
-        const system = systemEngineFor(c.get('tenant'), c.req.url);
-        return c.json(await Promise.all(
-            [system, ...(await store.listEdgeResources('engine')).map((row) => serializeStoredEngine(store, row))],
-        ));
-    });
+    app.get('/api/edge-engines/', async (c) =>
+        c.json(await inventory(c.get('tenant'),c.req.url,false)));
 
     // POST /api/edge-engines/
     app.post('/api/edge-engines/', async (c) => {
@@ -262,13 +275,8 @@ export function registerEdgeEnginesRoutes(
     // GET /api/edge-engines/active/by-scope/{scope}
     // The system edge is a valid publish target — include it FIRST so the console's
     // publish dialogs default to it (it's the engine this worker runs on).
-    app.get('/api/edge-engines/active/by-scope/:scope', async (c) => {
-        const store = p2(c.get('tenant'));
-        const system = systemEngineFor(c.get('tenant'), c.req.url);
-        return c.json(await Promise.all(
-            [system, ...(await store.listEdgeResources('engine')).map((row) => serializeStoredEngine(store, row))],
-        ));
-    });
+    app.get('/api/edge-engines/active/by-scope/:scope', async (c) =>
+        c.json(await inventory(c.get('tenant'),c.req.url,true)));
 
     // GET /api/edge-engines/{engine_id}
     app.get('/api/edge-engines/:engine_id', async (c) => {

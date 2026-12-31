@@ -4,6 +4,8 @@ export interface PageTarget {
   id: string;
   name: string;
   url: string;
+  project_target?: boolean;
+  environment?: string;
   is_shared?: boolean;
   is_system?: boolean;
   edge_db_id?: string | null;
@@ -14,6 +16,8 @@ export interface PageTarget {
 export function pageTargets(rows: PageTarget[], cloud: boolean, slug?: string): PageTarget[] {
   const available = rows.filter(row => !!row.edge_db_id);
   if (!cloud) return available;
+  const assigned=available.filter(row=>row.project_target===true);
+  if(assigned.length) return assigned.map(row=>({...row,name:row.name+' · '+row.environment}));
   const targets = available.filter(row => !row.is_system && row.id !== 'local' && row.id !== 'local-edge');
   if (!slug || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)
       || !available.some(row => row.is_system && row.id === 'local-edge')) return targets;

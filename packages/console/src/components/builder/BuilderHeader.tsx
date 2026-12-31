@@ -42,7 +42,6 @@ import { VersionHistoryDialog } from './settings/VersionHistoryDialog';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { resolvePagePreviewUrl } from '@/lib/edgeUtils';
 import { isCloud } from '@/lib/edition';
-import { SitePublication, usePlatformSite } from '@/components/dashboard/PlatformSite';
 import { EdgePublishDialog } from '../dashboard/settings/shared/EdgePublishDialog';
 
 import { loadPageTargets, type PageTarget as EdgeTarget } from '@/lib/pageTargets';
@@ -115,8 +114,6 @@ export const BuilderHeader: React.FC<{
     const [showPageSettings, setShowPageSettings] = useState(()=>new URLSearchParams(search).get('panel')==='page-settings');
     const [showVersionHistory, setShowVersionHistory] = useState(()=>new URLSearchParams(search).get('panel')==='version-history');
     const [publishOpen, setPublishOpen] = useState(false);
-    const platformSite = usePlatformSite();
-    const [reviewSite,setReviewSite] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
     const [loadingTargets, setLoadingTargets] = useState(false);
 
@@ -214,11 +211,6 @@ export const BuilderHeader: React.FC<{
         return;
       }
 
-      if (platformSite && currentPage.slug === 'frontbase-marketing-home') {
-        if (hasUnsavedChanges) toast.info('Save first to review the latest changes.');
-        else setReviewSite(true);
-        return;
-      }
       if(currentPage.layoutData?.root.siteConfiguration||currentPage.layoutData?.root.directoryLanding||currentPage.layoutData?.root.bookingForX){
         if(hasUnsavedChanges){toast.info('Save this layout before reviewing publication.');return;}
         setLayoutPublish(true);return;
@@ -472,7 +464,6 @@ export const BuilderHeader: React.FC<{
           onOpenChange={setShowVersionHistory}
         />
 
-        {reviewSite && currentPageId && <SitePublication id={currentPageId} close={()=>setReviewSite(false)}/>}
         <EdgePublishDialog
           open={publishOpen}
           onOpenChange={setPublishOpen}

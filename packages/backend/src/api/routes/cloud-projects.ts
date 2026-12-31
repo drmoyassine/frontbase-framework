@@ -26,13 +26,18 @@ const create = zProjectCreateBody.extend({name,description}).strict();
 const update = zProjectUpdateBody.extend({name:name.optional(),description}).strict();
 
 export function registerCloudProjects(app:Hono<Env>, db:DbRunner, tenants:TenantStore, now:()=>string,
-    limitsFor:(tenant:string)=>Promise<PlanLimits|null>) {
+    limitsFor:(tenant:string)=>Promise<PlanLimits|null>, publishing?:import('../project-publishing.js').ProjectPublishing) {
     const store = (c:Ctx) => new CloudProjects(db,c.get('tenant'));
     const manager = (c:Ctx) => workspaceManager(principalRole(c));
     const list = async (c:Ctx) => {
         const active = c.req.header('X-Project-Id') || DEFAULT_PROJECT;
         const rows = await store(c).list(actor(c),principalRole(c) ?? '');
-        return rows.map(row=>({...row,is_active_project:row.id===active}));
+        return rows.map(row=>{
+            const targets=publishing?.forProject(c.get('tenant')+':project:'+row.id);
+            const destination=targets?.find(t=>t.environment==='production')??targets?.[0];
+            return {...row,is_active_project:row.id===active,
+                ...(destination?{site_origin:'https://'+destination.host}:{})};
+        });
     };
     const readProfile = async (tenant:string) => {
         const info = await tenants.getTenant(tenant);
@@ -94,6 +99,8 @@ export function registerCloudProjects(app:Hono<Env>, db:DbRunner, tenants:Tenant
     app.delete(item,async c=>{
         const id = c.req.param('project_id')!;
         if (id===DEFAULT_PROJECT) return c.json({detail:'The default project cannot be archived'},409);
+        if (publishing?.forProject(c.get('tenant')+':project:'+id).length)
+            return c.json({detail:'Detach the project engines before archiving.'},409);
         return await store(c).archive(id,now()) ? c.json({success:true}) : absent(c);
     });
     app.get(item+'/members',async c=>{
@@ -160,6 +167,15 @@ export function registerCloudProjects(app:Hono<Env>, db:DbRunner, tenants:Tenant
         if (scope.id!==DEFAULT_PROJECT) {
             if (path.startsWith('/api/database/') && !['GET','HEAD'].includes(c.req.method)) {
                 return c.json({detail:'Manage database connections in the workspace.'},403);
+            }
+            const bound=publishing?.forProject(scope.namespace)??[];
+            if(bound.length && path.startsWith('/api/edge-') && !['GET','HEAD','OPTIONS'].includes(c.req.method) &&
+               (path.startsWith('/api/edge-engines/batch/') || bound.some(t=>path.split('/').includes(t.engine))))
+                return c.json({detail:'Manage this bound engine through the host.'},409);
+            const release=/^\/api\/pages\/[^/]+\/(?:un)?publish\/([a-f0-9-]+)\/?$/.exec(path);
+            if(c.req.method==='POST' && release && bound.some(t=>t.engine===release[1])){
+                c.set('tenant',scope.namespace);
+                return next();
             }
             if (path.startsWith('/api/frontend-edit/') || path.includes('/publish') || path.includes('/unpublish') || path.includes('/publication') || path.includes('/assets/upload')) {
                 return c.json({detail:'This project has no publishing target'},409);
