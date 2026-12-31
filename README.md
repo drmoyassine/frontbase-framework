@@ -178,12 +178,14 @@ On Cloudflare, none of these are required — the D1 binding is the default. On 
 
 > Paid Cloud launch with Supabase database/auth and Stripe is in preparation, not released. See [launch status and gates](docs/CLOUD-LAUNCH.md) and [operations readiness](docs/CLOUD-OPERATIONS.md).
 
-The same worker also runs the managed cloud: public self-serve signup, site building in the console, and each site live at `<slug>.frontbase.dev`. Opt in via the deploy mode — self-host behavior is byte-identical when it's unset:
+For the managed preview, [register a workspace](https://frontbase.app/signup), build in the [console](https://app.frontbase.dev/admin) and publish at `<slug>.frontbase.app`. The [public gateway](examples/community-sites/README.md) serves anonymous pages separately from the console. See the [tested scope](docs/evidence/cloud-app-publishing.md) and [launch plan](docs/plans/cloud-public-launch.md).
+
+Operators can opt in to Cloud mode on their own zone. The following example deploys the application service. The public gateway has its own deployment and route configuration.
 
 ```bash
 export RESEND_API_KEY=...            # password-reset email (env only, never a CLI flag)
 export CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=...   # Custom Domains attach
-pnpm run deploy:cf-full -- --mode cloud --base-domain frontbase.dev \
+pnpm run deploy:cf-full -- --mode cloud --base-domain example.org \
   --app-name frontbase-cloud --admin-email owner@example.com --admin-password '…'
 ```
 

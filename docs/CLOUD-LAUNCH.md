@@ -1,5 +1,7 @@
 # Frontbase Cloud paid launch
 
+For the managed `.app` preview see the [launch plan](plans/cloud-public-launch.md) and [publishing evidence](evidence/cloud-app-publishing.md). The historical paid sandbox checks below cover a different deployment.
+
 **Updated:** 2026-09-27
 **Status:** Isolated test deployment has passed the complete second-customer journey: Supabase identity, sandbox payment, data connection, Builder edit/save/publish, public TLS rendering, hosted failure/recovery/renewal handling, reset delivery and confirmed Stripe portal cancellation at period end. CL-7 operations tooling, public health probes, rollback/roll-forward and the real Supabase-to-isolated-PostgreSQL backup/restore drill now pass. Reset email reached Gmail but was classified as Spam again after DMARC; Gmail authentication passed, so content/reputation and Resend tracking remain the delivery investigation. External alert ownership, support routing, live billing and final production sign-off remain open. No production release is claimed.
 **Owner direction:** [A-26](history/DECISIONS.md#decision-a-26-paid-cloud-launch-from-the-framework-with-supabase).

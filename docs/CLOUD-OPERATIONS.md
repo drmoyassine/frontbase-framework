@@ -1,5 +1,7 @@
 # Frontbase Cloud operations and paid-beta readiness
 
+For the managed `.app` public zone use the [gateway rollout and rollback procedure](../examples/community-sites/README.md) and [current qualification record](evidence/cloud-app-publishing.md). Preserve the console and independent consumer pins.
+
 **Updated:** 2026-09-27
 **Status:** Repeatable health, backup, restore, and rollback tooling is implemented and gated. The isolated CL-6 deployment passes every public health probe. The real Supabase backup, checksum verification, and isolated PostgreSQL 17 restore drill pass. The remaining CL-7 blockers are spam-safe transactional delivery, external alert ownership, support routing, live-mode billing, and final production sign-off.
 
