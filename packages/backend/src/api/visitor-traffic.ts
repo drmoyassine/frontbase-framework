@@ -306,10 +306,11 @@ export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     app.delete(root+'/visits/:id',async c=>{
         const id=c.req.param('id')??'';
         if(!/^[a-f0-9]{24}$/.test(id))return c.json({detail:'Invalid visitor'},422);
-        const count=await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND value LIKE ?',
-            [c.get('tenant'),'vu:v:','vu:v:9','{"id":"'+id+'",%']);
-        await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND value LIKE ?',
-            [c.get('tenant'),'vu:c:','vu:c:9','{"id":"'+id+'",%']);
+        const prefix=JSON.stringify({id}).slice(0,-1)+',';
+        const count=await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND substr(value,1,?)=?',
+            [c.get('tenant'),'vu:v:','vu:v:9',prefix.length,prefix]);
+        await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND substr(value,1,?)=?',
+            [c.get('tenant'),'vu:c:','vu:c:9',prefix.length,prefix]);
         return c.json({count});
     });
 }

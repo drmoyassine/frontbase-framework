@@ -15,8 +15,11 @@ const prefix='vu:c:';
 const key=(at:string,submission:string)=>prefix+at.slice(0,10)+':'+submission;
 export async function capture(db:DbRunner,tenant:string,from:string,id:string,submission:string,kind:string,at:string){
     // Only consider visits that explicitly opted in to outcome linking.
-    const [visit]=await db.query('SELECT value FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND value LIKE ? AND updated_at<=? ORDER BY key ASC LIMIT 1',
-        [tenant,'vu:v:'+from,'vu:v:9','{"id":"'+id+'",%"attribution":true%',at]);
+    // D1 limits LIKE pattern length. Match the exact serialized key
+    // prefix separately from the fixed opt-in flag on all adapters.
+    const prefix=JSON.stringify({id}).slice(0,-1)+',';
+    const [visit]=await db.query('SELECT value FROM settings WHERE tenant_slug=? AND key>=? AND key<? AND substr(value,1,?)=? AND value LIKE ? AND updated_at<=? ORDER BY key ASC LIMIT 1',
+        [tenant,'vu:v:'+from,'vu:v:9',prefix.length,prefix,'%"attribution":true%',at]);
     if(!visit)return;
     const {channel}=JSON.parse(String(visit.value));
     if(!['AI','Search','Social','Direct / unknown','Referral','Internal','Off'].includes(channel))return;
