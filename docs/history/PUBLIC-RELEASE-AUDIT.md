@@ -1,3 +1,5 @@
+2026-12-31 · [Frontbase Cloud concurrency](../evidence/cloud-concurrency.md) · The 15-minute authenticated API run passed 1,350/1,350 across two disposable workspaces. All 106 peer reads were denied and 22 saves verified. Latency varied in shorter pilot and recovery runs. Keep the independent builder pilot and 72-hour observation open.
+
 2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · P1–P7 deployed and signed-in owner walkthrough verified after #101. [Evidence](../evidence/project-engine-publishing.md) records the Cloud-only page-load repair, project isolation, pool settings and remaining release limits.
 
 2026-12-31 · The [visual qualification](../evidence/cloud-visual-qualification.md) passed on two live disposable workspaces after retries. Account recovery succeeded. Both emails landed in Spam. Root-site management was tested locally and customer access was denied live. Track Worker errors, live master verification, visitor features and Stripe sandbox checks separately.

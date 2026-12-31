@@ -65,7 +65,7 @@ The suffix choice is confirmed. Route the signup entry to the working console si
 
 ### Release decision
 
-**Next checks** — verify the root administrator experience live, investigate intermittent Cloudflare 1101 responses and improve reset email inbox placement. Rehearse rollback and establish monitoring before invitations. Treat Stripe sandbox checkout, visitor forms and app sign-in as separate gates.
+**Cloud checks** — the [signed-in owner walkthrough](../evidence/project-engine-publishing.md) and [15-minute concurrent dashboard test](../evidence/cloud-concurrency.md) passed. Continue watching for 1101 errors and database saturation during the 72-hour pilot observation. Improve reset email inbox placement. Rehearse rollback and establish monitoring before invitations. Treat Stripe sandbox checkout, visitor forms and app sign-in as separate gates.
 
 **Evidence to retain for each gate** — date, owner, pinned deployment, expected result, observed result, private evidence link, rollback plan and disposition. Review at the end of each stage. Keep tenant names and credentials out of public reports.
 

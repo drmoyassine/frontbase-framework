@@ -49,4 +49,4 @@ Two successful walkthroughs were followed by intermittent project selection fail
 - No live save, publish or withdrawal. An isolated browser fixture exercised saving a private change, publishing to its test destination and switching back. Cloud smoke passed 29 checks. All 15 public frontbase.dev response bodies still matched the saved hashes. Its Worker and the community gateway stayed on their original P7 pins.
 - A separate Study in USA permissions rollout at 17:46 UTC moved its Worker to `c572c26e-4a6c-4b78-a59f-ec5927068dfb` before the Cloud-only update at 17:49 UTC. The 14 English and Arabic read-only checks passed again on that independent version. This work made no changes to Study in USA. Its rollout and rollback remain independent.
 
-Independent customer qualification and load testing remain separate. No provider self-service onboarding or general availability claim follows from this rollout.
+The [bounded concurrency check](cloud-concurrency.md) passed on the Cloud API. Independent customer qualification and peak traffic testing remain separate. No provider self-service onboarding or general availability claim follows from this rollout.
