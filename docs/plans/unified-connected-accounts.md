@@ -1,5 +1,7 @@
 # Unified Connected Accounts
 
+1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
+
 ## CA-1–6 · Google authorization, discovery and creation
 
 31 December 2026 · [Implemented and tested locally](../evidence/serving-traffic-google.md) alongside PERF and INT. Live registration and consent remain open. No live resource creation, relay enrollment, deployment, DNS edits, Google tracking, form submissions or changes to ShapBot policy.

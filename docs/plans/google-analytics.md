@@ -1,5 +1,7 @@
 # Optional Google analytics and marketing integration
 
+1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
+
 31 December 2026 · Optional new/returning and acquisition-by-device reports reached the review branch. Native CRM credit requires separate consent and an attested submission milestone. No automatic export to Google. See [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md).
 
 Approved roadmap, 29 December 2026. The [30 December checkpoint](../evidence/agent-traffic-phases2-6.md) covers consent, event receipts and read-only reporting with local provider fixtures. GA-0 through GA-7 below are the full acceptance scope. Owner connection, live reporting, Builder mapping and end-to-end attribution remain open. This document authorizes no collection, third-party connection, advertising spend or production deployment. [Visitors & Users](visitors-users.md) remains usable on a self-hosted installation without Google or an internet connection for local features. Preserve existing data boundaries and the independent consumer pin.

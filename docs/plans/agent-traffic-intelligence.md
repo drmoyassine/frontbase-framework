@@ -1,5 +1,7 @@
 # Agent and bot intelligence
 
+1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
+
 31 December 2026 · [Parallel serving and traffic qualification](serving-and-traffic-qualification.md) continues this work.
 
 31 December 2026 · Pinned implementation and qualification limits are in [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md). Keep the remaining integration checks separate from deployment. The earlier private review policy cannot authorize public actions on its own.
