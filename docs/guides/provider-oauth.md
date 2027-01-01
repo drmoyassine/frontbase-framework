@@ -104,3 +104,24 @@ The isolated relay is restricted to its configured Cloudflare account, Vercel te
 In **Settings → Connected Accounts → Kaggle**, an administrator can authorize a Kaggle account or enter a personal API token. To enable browser consent, ask Kaggle to register an organization client with the exact callback `https://<your-frontbase-host>/api/provider-oauth/kaggle/callback`. This callback is on the installed host even when other providers use an OAuth relay. [Kaggle OAuth documentation](https://www.kaggle.com/docs/api)
 
 Set `FRONTBASE_KAGGLE_OAUTH_CLIENT_ID` to the registered `org:<slug>` and `FRONTBASE_KAGGLE_OAUTH_OWNER_USERNAME` to the organization's owner username. Store the owner's Kaggle API key in the server secret `FRONTBASE_KAGGLE_OAUTH_CLIENT_SECRET`. Frontbase requests model read and notebook read/write permissions. After consent, it stores the user's grant in the tenant's encrypted Connected Accounts store and refreshes it during notebook operations. The API key shown for a deployed model authenticates inference requests from your VPS.
+
+## Google reporting in Connected Accounts
+
+Open **Settings → Connected Accounts → Google → Analytics & Search Console**. The Analytics panel links to the same controls. Choose GA4, Search Console or both. Google Sheets and visitor sign-in have separate permissions.
+
+### Configure a sign-in button
+
+Choose one server setup per installation. Use the exact HTTPS dashboard origin, including the hostname used for sign-in. An alternate hostname on the same Worker is a different origin.
+
+- For a single installation, set `FRONTBASE_PUBLIC_ORIGIN` and `FRONTBASE_GOOGLE_REPORT_CLIENT_ID`. Store `FRONTBASE_GOOGLE_REPORT_CLIENT_SECRET` as a server secret. Register the Web application redirect URI `https://<dashboard-host>/api/visitors/providers/google/callback`. Enable Analytics Admin and Analytics Data for GA4, and Search Console for site reports. Configure the consent screen and any required verification using [Google's web application guide](https://developers.google.com/identity/protocols/oauth2/web-server).
+- For a shared OAuth client, follow the [relay registration procedure](../../examples/oauth-relay/README.md#optional-google-reporting-relay). Each receiver needs its own registration. Do not put the relay's client secret in the console bundle.
+
+Without server configuration, **Advanced** accepts a Google Cloud Web application client. A client ID ends in `.apps.googleusercontent.com`. Never enter a Gmail address and password in those fields.
+
+### Link or create
+
+1. Grant read-only access. Pick a property or site and use **Verify and link reports**. Verify the selected resources again when reconnecting. Unselected resources lose their reporting link when replacement succeeds.
+2. If a resource is missing, open **Create a missing resource**. Request edit access for one service. Frontbase limits the creation session to ten minutes and requires confirmation for each operation. Refresh the list if a request is interrupted. Check Google before repeating any uncertain operation.
+3. Within an existing Analytics account, [create a GA4 property](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties/create) and optionally [create a web stream](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties.dataStreams/create). Create the parent account in Google if required. The supported stream URL is an HTTPS site root.
+4. For Search Console, [add a site](https://developers.google.com/webmaster-tools/v1/sites/add) using an HTTPS site root or a domain property. Complete [ownership verification](https://developers.google.com/site-verification/v1/getting_started) with Google if needed. Frontbase cannot verify ownership on your behalf.
+5. Return to read-only access to link the reports. Disconnect removes the local reporting connection. Manage remote grants in Google. Neither creating resources nor linking reports installs a tag or changes **Privacy & Tracking**.

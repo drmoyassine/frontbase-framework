@@ -1,6 +1,6 @@
 # Public serving and traffic intelligence
 
-31 December 2026 · Approved · Parallel implementation claimed. Review branch base dacba28c, isolated consumer source 15ac024. Production stays on Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
+31 December 2026 · [Parallel implementation tested locally](../evidence/serving-traffic-google.md). Production measurement pending. Review branch base dacba28c, isolated consumer source 15ac024. Production stays on Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
 
 ## Baseline and measurement
 

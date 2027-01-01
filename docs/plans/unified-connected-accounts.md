@@ -2,7 +2,7 @@
 
 ## CA-1–6 · Google authorization, discovery and creation
 
-31 December 2026 · Approved for implementation and isolated qualification alongside PERF and INT. No live resource creation, relay enrollment, deployment, DNS edits, Google tracking, form submissions or changes to ShapBot policy.
+31 December 2026 · [Implemented and tested locally](../evidence/serving-traffic-google.md) alongside PERF and INT. Live registration and consent remain open. No live resource creation, relay enrollment, deployment, DNS edits, Google tracking, form submissions or changes to ShapBot policy.
 
 1. CA-1. Register supported capabilities by provider and expose a single Connect path from either account settings or analytics. Preserve existing Google Sheets, Cloudflare and manual integrations. Do not advertise unsupported services.
 2. CA-2. Provide a managed Google authorization button via an opt-in server-configured relay and retain advanced direct web OAuth. Separate application credentials from user sign-in. Require exact installation, origin, actor and tenant matching, expiring one-use state, encrypted token storage and safe errors.
