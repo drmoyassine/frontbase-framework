@@ -1,5 +1,7 @@
 2 January 2027 · Cloud browser activation and P0.5–P0.6 in progress on codex/cloud-copilot-activation. Check first-message readiness, project and role boundaries, shared Copilot events, WebMCP, reversible guided edits and isolated release pins. Keep hosted inference opt-in and protect the published site.
 
+2 January 2027 · [Connected Accounts picker](../plans/unified-connected-accounts.md) implemented on the review branch. 49 focused UI checks passed for account grouping, reporting, masked credentials, provider search, scoped sign-in, menus and filters. CI and host verification tracked separately. No new grants or tracking changes.
+
 2 January 2027 · [Cloud Workspace Agent deployment](../evidence/cloud-workspace-pilot.md#cloud-rollout-on-2-january-2027) · #111 merged and verified on main. v92 serves 100% of Cloud traffic with no customer assignments. A disposable signed-in owner exercised the same build through a 0% version with a temporary grant. Keep two-principal live isolation, provider qualification and first-send readiness open before widening access.
 
 2027-01-02 · [P0.1–P0.4 source verification](../evidence/cloud-workspace-pilot.md) on codex/cloud-workspace-harness. Signed SQLite and PostgreSQL isolation fixtures, seven Studio tabs, browser Nano, local Docker Nano and Qwen, isolated Workers AI, 121 console tests, conformance and targeted mutation controls passed. Keep deployed qualification, independent CI, P0.5 and P0.6 open. No production rollout.

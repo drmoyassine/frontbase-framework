@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { API_BASE } from './edgeConstants';
 
 async function request<T>(path: string, body?: object): Promise<T> {
@@ -127,13 +127,11 @@ export function KaggleDeploymentForm({ account }: {account: string}) {
     </div>;
 }
 
-export function KaggleDeployments({ account }: {account: string}) {
-    const [open, setOpen] = useState(false);
-    return <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button size="sm" variant="outline">Model deployments</Button></DialogTrigger>
+export function KaggleDeployments({account,close}:{account:string; close:()=>void}) {
+    return <Dialog open onOpenChange={open=>{if(!open)close()}}>
         <DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader>
             <DialogTitle>Kaggle model deployments</DialogTitle>
             <DialogDescription>Each notebook has a persistent inference URL and API key. Start its GPU session to serve chat completions, including streaming requests.</DialogDescription>
-        </DialogHeader>{open && <KaggleDeploymentForm account={account} />}</DialogContent>
+        </DialogHeader><KaggleDeploymentForm account={account} /></DialogContent>
     </Dialog>;
 }

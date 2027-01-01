@@ -9,7 +9,7 @@ import {EdgeProvidersSection} from './EdgeProvidersSection';
 
 const state=vi.hoisted(()=>({providers:[] as any[]}));
 vi.mock('@/hooks/useEdgeInfrastructure',()=>({useEdgeProviders:()=>({data:state.providers,refetch:vi.fn()}),edgeInfrastructureApi:{}}));
-vi.mock('./ConnectProviderDialog',()=>({ConnectProviderDialog:({editProvider}:any)=>editProvider?<span>Editing {editProvider.id}</span>:null}));
+vi.mock('./ConnectProviderDialog',()=>({ConnectProviderDialog:({editProvider,accounts,open}:any)=>editProvider?<span>Editing {editProvider.id}</span>:open?<><button onClick={()=>accounts.open("token")}>Add token</button><button onClick={()=>accounts.open("google")}>Add Google</button></>:null}));
 vi.mock('./KaggleDeployments',()=>({KaggleDeployments:()=>null}));
 vi.mock('@/modules/dbsync/api',()=>({datasourcesApi:{}}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();sessionStorage.clear()});
@@ -22,15 +22,24 @@ async function mount(status:object,options:React.ComponentProps<typeof EdgeProvi
  await waitFor(()=>expect((screen.getAllByRole('button',{name:'Refresh accounts'})[0]! as HTMLButtonElement).disabled).toBe(false));
  return send;
 }
+function overview(){
+ fireEvent.click(screen.getByRole('button',{name:/Open Cloudflare/}));
+}
+function menu(name:string){
+ fireEvent.pointerDown(screen.getByRole('button',{name:'Actions for '+name}),{button:0,ctrlKey:false});
+}
 describe('Connected Accounts',()=>{
  it('shows a reporting link only on its owner and keeps credentials separate',async()=>{
    const send=await mount({connection:'bbbbbbbb',host:'example.org',worker:'site'});
    expect(screen.getAllByText('Shared')).toHaveLength(1);
+   overview();
    expect(screen.getAllByText(/Same Cloudflare account/)).toHaveLength(1);
-   fireEvent.click(screen.getByText(/Connection details/));
    expect(screen.getByText('bbbbbbbb · Reporting source')).toBeTruthy();
-   expect((screen.getAllByTitle('Remove connection')[0] as HTMLButtonElement).disabled).toBe(true);
-   fireEvent.click(screen.getAllByTitle('Reconnect account')[1]!);
+   menu('bbbbbbbb');
+   expect((await screen.findByRole('menuitem',{name:'Remove connection'})).getAttribute('aria-disabled')).toBe('true');
+   fireEvent.keyDown(screen.getByRole('menu'),{key:'Escape'});
+   menu('aaaaaaaa');
+   fireEvent.click(await screen.findByRole('menuitem',{name:'Reconnect account'}));
    expect(screen.getByText('Editing aaaaaaaa')).toBeTruthy();
    expect(screen.queryByText('Analytics connections')).toBeNull();
    fireEvent.click(screen.getByRole('button',{name:/Analytics Linked/}));
@@ -49,6 +58,7 @@ describe('Connected Accounts',()=>{
  it('shows only source grants and scopes the reporting check to one card',async()=>{
    const send=await mount({host:'example.org',connection:'bbbbbbbb',property:'123'}, {},
      [accounts[0]!,{...accounts[1]!,provider_metadata:{identity_group:'aaaaaaaa',grants:['D1']}}]);
+   overview();
    expect(screen.getByRole('link',{name:/Workers · Unverified/})).toBeTruthy();
    expect(screen.getByRole('link',{name:/D1 · Granted/})).toBeTruthy();
    fireEvent.click(screen.getAllByRole('button',{name:'Check reporting access'})[0]!);
@@ -57,7 +67,7 @@ describe('Connected Accounts',()=>{
  });
  it('checks dependencies only on demand for the chosen row',async()=>{
    const send=await mount({connection:'bbbbbbbb',host:'example.org'});
-   fireEvent.click(screen.getByText(/Connection details/));
+   overview();
    send.mockResolvedValueOnce(Response.json({uses:['Infrastructure']}));
    fireEvent.click(screen.getAllByRole('button',{name:'Check usage'})[1]!);
    await screen.findByText('Used by Infrastructure');
@@ -65,7 +75,7 @@ describe('Connected Accounts',()=>{
  });
  it('allows explicit alternate selection without relinking or saving',async()=>{
    const send=await mount({});
-   fireEvent.click(screen.getByText(/Connection details/));
+   overview();
    fireEvent.click(screen.getByText('Set up reporting with this connection'));
    expect(document.querySelector('input[name=connection]')?.getAttribute('value')).toBe('bbbbbbbb');
    expect(send).toHaveBeenCalledTimes(1);
@@ -78,10 +88,11 @@ describe('Connected Accounts',()=>{
  });
  it('retains report-only setup independently of Google',async()=>{
    const send=await mount({}, {},[]);
-   fireEvent.click(screen.getByRole('button',{name:/Analytics Not linked/}));
-   fireEvent.click(screen.getByText('Read-only token'));
+   fireEvent.click(screen.getByText('Add account'));
+   fireEvent.click(screen.getByText('Add token'));
    expect(screen.getByLabelText('Analytics token')).toBeTruthy();
-   fireEvent.click(screen.getByRole('button',{name:/Analytics & Search Console/}));
+   fireEvent.click(screen.getByText('Add account'));
+   fireEvent.click(screen.getByText('Add Google'));
    expect(screen.queryByLabelText('Analytics token')).toBeNull();
    await screen.findByText(/Managed Google sign-in is unavailable/);
    expect(send.mock.calls.map(([url])=>url)).toEqual(['/api/visitors/providers/status','/api/visitors/providers/google/inventory']);
@@ -106,4 +117,17 @@ describe('Connected Accounts',()=>{
    await waitFor(()=>expect(send).toHaveBeenCalledTimes(3));
    expect(send.mock.calls.filter(row=>String(row[0]).endsWith('/setup'))).toHaveLength(1);
  });
+});
+
+it('filters saved identities by capability and name and opens the reporting owner from its badge',async()=>{
+ const send=await mount({connection:'bbbbbbbb',host:'example.org'}, {},[...accounts,{id:'k',name:'Model lab',is_active:true,provider:'kaggle'}] as any);
+ expect(screen.getByRole('button',{name:'All 2'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'GPU 1'}));
+ expect(screen.queryByText('Shared')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'All 2'}));
+ fireEvent.change(screen.getByLabelText('Search accounts'),{target:{value:'shared'}});
+ expect(screen.queryByText('Model lab')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Analytics'}));
+ expect(screen.getByText('Disconnect reporting')).toBeTruthy();
+ expect(send).toHaveBeenCalledTimes(1);
 });
