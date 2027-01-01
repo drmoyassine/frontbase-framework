@@ -109,6 +109,32 @@ export function ProviderReport({days}:{days:number}){
   </>}
  </section>
 }
+type Audit={checkedAt:string;canonical:string;title:string;description:string;locale:string;alternates:string[];issues:string[]};
+function PageAudit({revision}:{revision:number}){
+ const [audit,setAudit]=useState<Audit>(),[busy,wait]=useState(false),[error,say]=useState('');
+ return <section className="space-y-2">
+  <h3 className="font-medium">SEO & AI discovery check</h3>
+  <p className={muted}>Check a published page in its own language. This private review does not enable agent discovery or change the page.</p>
+  <form className="flex flex-wrap gap-2 items-end" onSubmit={async e=>{
+    e.preventDefault();
+    const path=(e.currentTarget.elements.namedItem('path') as HTMLInputElement).value.trim();
+    setAudit(undefined);say('');wait(true);
+    try{setAudit(await request('operations','POST',{action:'audit-page',input:{revision,path}}))}
+    catch(e){say((e as Error).message)}finally{wait(false)}
+  }}>
+   <label className="flex-1 text-sm">Published path<input className={input} required name="path" maxLength={240} placeholder="/ar/" disabled={busy} onChange={()=>{setAudit(undefined);say('')}}/></label>
+   <Button disabled={busy} variant="outline">{busy?'Checking…':'Check page'}</Button>
+  </form>
+  {error&&<p role="alert">{error}</p>}
+  {audit&&<div role="status" className="space-y-1 rounded-lg border p-3 break-words text-sm">
+   <p className={muted}>Read {new Date(audit.checkedAt).toLocaleString()} · {audit.locale} · Canonical {audit.canonical}</p>
+   <strong dir="auto">{audit.title}</strong><p dir="auto">{audit.description}</p>
+   {!!audit.alternates.length&&<p>Language links · {audit.alternates.join(', ')}</p>}
+   {audit.issues.length?<ul className="list-disc pl-5">{audit.issues.map(i=><li key={i}>{i}</li>)}</ul>:<p>No metadata issues flagged.</p>}
+   <p className={muted}>Compare these facts with the visible page. Read time does not indicate when the source was edited.</p>
+  </div>}
+ </section>
+}
 type Repair={source:string;target:string;origin:string;after:number;limit:number;seen:number;served:number;until:string};
 type Ops={record?:{path:string;component:string;fields:string[]};repair?:Repair;compare?:boolean;revision:number;enabled:boolean;paths:string[];tasks:boolean;origin?:string;
  automation:{budget:number;until:string|null;codes:string[]};queue:Finding[];log:{when:string;actor:string;event:string}[]};
@@ -155,6 +181,7 @@ export function Operations({publication=false}:{publication?:boolean}){
    </form>
    {token&&<label className="block text-sm">One-time lookup key · store securely<input className={input} type="password" readOnly value={token} onFocus={e=>e.target.select()}/></label>}
   </>:<>
+   <PageAudit revision={data.revision}/>
    <p className={muted}>This policy approves private review cards only. Temporary redirects require separate authorization below. Each run uses the last seven days or the shorter retained period across all traffic. No page, tag, crawler rule or advertising budget can change through reviews.</p>
    <p className="text-sm">{data.automation.until&&Date.parse(data.automation.until)>Date.now()&&data.automation.budget?data.automation.budget+' approvals left through '+data.automation.until:'Observation only'}</p>
    <form className="space-y-3" onSubmit={e=>{

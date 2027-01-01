@@ -35,7 +35,7 @@ function savedScope():Scope{
 }
 type Segment={findings?:Finding[];requests:number;views:number;crawlers:number;errors:number;limited:number;clientErrors:number;counts:Record<string,[string,number][]>};
 type Report={
-  outcomes?:{rows:[string,number][];partial:boolean};
+  outcomes?:{sources?:{channel:string;linked:number;confirmed:number;won:number}[];rows:[string,number][];partial:boolean};
   findings?:Finding[];
   segments?:Partial<Record<Exclude<Scope,'all'>,Segment>>;clientErrors?:number;
   destination?:string;state:Version&{history:Version[]};enabled:boolean;bots:boolean;from:string;through:string;
@@ -68,6 +68,8 @@ const help:Record<string,string>={
   Intelligence:'Evidence from this traffic selection. Suggestions do not change public behavior.',
   Providers:'Read Google or Cloudflare reports separately from Frontbase layout counts.',
   'Crawler requests by page':'Reported crawler and page template. These are unverified claims.',
+  'Missing pages by language':'Layout requests with a 404. A dash means the response did not specify a language.',
+  'Crawler successes by language':'Published pages that returned HTTP 200 to a declared crawler. This does not establish indexing.',
   'Slow crawler requests':'Claimed crawler requests taking at least a second of elapsed time.',
   'Errors by page':'Client and server responses grouped by template and status.',
   Overview:'Compare daily volume, requested pages, response codes and time spent preparing pages.',
@@ -158,7 +160,7 @@ const groups:Record<string,[string,string][]>={
   Acquisition:[['channel','Referrer category'],['internal','Same-site referrals by agent']],
   Behavior:[['page','Pages and templates'],['slow','Renders of one second or longer']],
   Crawlers:[['bot','User-agent claims'],['failures','Errors by agent and status']],
-  Conversions:[],Intelligence:[['crawlerPages','Crawler requests by page'],['slowCrawlers','Slow crawler requests'],['problemPages','Errors by page']],Providers:[]
+  Conversions:[],Intelligence:[['missingByLocale','Missing pages by language'],['discoveredByLocale','Crawler successes by language'],['crawlerPages','Crawler requests by page'],['slowCrawlers','Slow crawler requests'],['problemPages','Errors by page']],Providers:[]
 };
 
 export function Traffic({tab}:{tab:string}){
@@ -318,6 +320,16 @@ export function Traffic({tab}:{tab:string}){
       <p className={hint}>{data.outcomes?'First retained, consented source by submission date. Workflow completion does not confirm a sale. CRM milestones show the latest confirmed stage. Amounts stay in each currency’s minor units.':'Off · Enable visit history and separate CRM consent under Privacy & Tracking. Only new opt-ins qualify.'}</p>
       {data.outcomes?.partial&&<p role="status">Partial report · up to 1,000 linked submissions</p>}
       {data.outcomes&&<>
+       {!!data.outcomes.sources?.length&&<div className="overflow-x-auto">
+        <table className="w-full text-sm text-right tabular-nums">
+         <caption className="text-left pb-2">Consented submissions by source</caption>
+         <thead><tr><th className="text-left">Source</th><th>Linked</th><th>Qualified or won</th><th>Won</th>{!data.outcomes.partial&&<th>Win rate</th>}</tr></thead>
+         <tbody>{data.outcomes.sources.map(row=><tr className="border-t" key={row.channel}><th scope="row" className="text-left py-2">{row.channel}</th>
+          <td>{num(row.linked)}</td><td>{num(row.confirmed)}</td><td>{num(row.won)}</td>
+          {!data.outcomes!.partial&&<td>{(100*row.won/row.linked).toFixed(1)}%</td>}</tr>)}</tbody>
+        </table>
+        <p className={hint}>Won divided by linked submissions, including those awaiting review. Rates are hidden for partial reports.</p>
+       </div>}
        {data.outcomes.rows.length?<dl className="divide-y">{data.outcomes.rows.map(([k,n])=><div key={k} className="flex justify-between py-2 text-sm"><dt>{k}</dt><dd className="tabular-nums">{n.toLocaleString()}</dd></div>)}</dl>:<p className={hint}>No consented submissions in this period.</p>}
        <ConfirmOutcome refresh={()=>{say('CRM outcome confirmed');reload()}}/>
       </>}
