@@ -15,6 +15,10 @@ export type { DeviceRuntime, DeviceSession } from './deviceRuntimeSessions';
 type Turn = BrowserAgentMessage;
 
 export async function createWorkspaceDeviceSession(scope?: string): Promise<DeviceSession> {
+    if (import.meta.env.VITE_DEPLOYMENT_MODE==='cloud') {
+        // A Cloud tab owns a private decoder. Never share KV state across projects or accounts.
+        return (await import('./deviceRuntimeSessions')).createDeviceSession();
+    }
     if (globalThis.crossOriginIsolated) {
         if (scope) {
             const { createSharedDeviceSession } = await import('./deviceSharedClient');
@@ -46,7 +50,7 @@ export async function generateOnDevice(
         name: 'list_engines', description: 'Read the authenticated workspace Edge Compute inventory.',
         run: async () => (await edgeInfrastructureApi.getEngines()).map(({name,provider,is_active}) => ({name,provider,active:is_active})),
     });
-    const url = new URL(selected.path, window.location.origin).href;
+    const url = import.meta.env.VITE_DEPLOYMENT_MODE==='cloud'?selected.upstreamUrl:new URL(selected.path, window.location.origin).href;
     signal.throwIfAborted();
     const latest = messages.at(-1);
     const turnQuery:import('./miniLM').TurnQuery|undefined = latest?.role==='user' ? {text:latest.content} : undefined;
@@ -323,7 +327,7 @@ export async function generateOnDevice(
     let route:InspectionRoute='model';
     const live = profile?.profile?.context;
     const fragments:ContextFragment[]=[];
-    if (profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
+    if (import.meta.env.VITE_DEPLOYMENT_MODE!=='cloud' && profile && !hasImage && !reference && (live?.notes || live?.pages || live?.savedViews || live?.components)) {
         const { localReferenceTurn } = await import('./localReferenceTurn');
         let conflictingDurations=false;
         const enriched = notesOnly

@@ -10,7 +10,7 @@ export async function browserRoute(
     const profile=settings.profile;
     const cursor=dialogue.cursor;
     delete dialogue.cursor;
-    if(!profile||!workspaceRoutingEnabled(profile)||settings.liveSuffix||settings.devicePages){
+    if(!profile||!workspaceRoutingEnabled(profile,settings.verifiedPageReads?query:undefined)||settings.liveSuffix||settings.devicePages){
         if(cursor)throw Error('Workspace changed. Please repeat your request.');
         return;
     }
@@ -18,7 +18,7 @@ export async function browserRoute(
     const current=()=>settings.profile===profile&&scope===JSON.stringify([dialogue.chat,settings.routingTag]);
     const tools=workspaceTurnConfig(settings,[],query).available;
     const plan=await routeWorkspaceTurn({
-        query,profile,tools:settings.tools,signal,scope,cursor,current,standaloneRecord,
+        query,profile,verifiedPageReads:settings.verifiedPageReads,tools:settings.tools,signal,scope,cursor,current,standaloneRecord,
         async read(name,args,abort){
             const matched=tools.filter(t=>t.name===name);
             if(matched.length!==1)throw Error('This workspace tool is unavailable.');

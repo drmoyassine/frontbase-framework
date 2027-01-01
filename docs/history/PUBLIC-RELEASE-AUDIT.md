@@ -1,3 +1,11 @@
+2027-01-02 · [P0.1–P0.4 source verification](../evidence/cloud-workspace-pilot.md) on codex/cloud-workspace-harness. Signed SQLite and PostgreSQL isolation fixtures, seven Studio tabs, browser Nano, local Docker Nano and Qwen, isolated Workers AI, 121 console tests, conformance and targeted mutation controls passed. Keep deployed qualification, independent CI, P0.5 and P0.6 open. No production rollout.
+
+2027-01-01 · [FrontAgent Cloud architecture review](../plans/frontagent-cloud-architecture-review.md) complete. [Local probes](../evidence/frontagent-cloud-architecture-probes.md) reproduced missing Cloud routes, the chat echo, user preference overlap within a project and incompatible browser inspector expectations. Three backend suites and 60 console tests passed. P0 implementation and authenticated Cloud qualification remain open. No rollout.
+
+2027-01-01 · [Copilot panel](../plans/cloud-workspace-agent.md#copilot-source-checkpoint) · Locally verified in Cloud and community builds. 153 focused tests, 100 view-binding cases, contract and four fixture mutation checks passed. Chromium exercised the native WebMCP interface behind experimental flags. One real browser Nano card used pinned weights served locally. Production rollout, live project grants and assisted draft writes remain open.
+
+2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) · P0 open. Disposable Cloud-mode tests reproduced empty replies and missing model and profile routes. The public console uses the Cloud chat path. Signed-in live qualification, tenant controls and the shared editor remain open.
+
 1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. PR #107 deployed to the independent consumer, Cloud and VPS. Keep live Google consent, Cloudflare report reconnection and a full post-release day open.
 
 1 January 2027 · [Integrated release and next work](../plans/integrated-analytics-rollout.md). PR #105 merged, CI green, and all three instances updated. Study in USA remains separately pinned. Production checks were anonymous.

@@ -40,6 +40,7 @@ import { assertPublicationReady } from '@/lib/offline-builder/drafts';
 import { PageSettingsDrawer } from './PageSettingsDrawer';
 import { VersionHistoryDialog } from './settings/VersionHistoryDialog';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
+import { CopilotButton } from '../agent/CopilotButton';
 import { resolvePagePreviewUrl } from '@/lib/edgeUtils';
 import { isCloud } from '@/lib/edition';
 import { EdgePublishDialog } from '../dashboard/settings/shared/EdgePublishDialog';
@@ -384,6 +385,7 @@ export const BuilderHeader: React.FC<{
 
         {/* Right Section */}
         <div className="builder-toolbar-actions flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+          <CopilotButton />
           {/* Status Badge */}
           {pageStatus && (
             <Badge

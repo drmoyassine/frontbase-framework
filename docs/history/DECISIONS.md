@@ -1,3 +1,7 @@
+2 January 2027 · The owner authorized P0.1–P0.4 using one [FrontAgent harness](../plans/frontagent-cloud-architecture-review.md) and existing free test capacity. Project allowlisting, initial sampling and the read-only tool set are [pilot choices](../evidence/cloud-workspace-pilot.md) pending rollout review. No production default is selected.
+
+2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) · The owner assigned P0 to working Cloud assistance and requested a lightweight starting model. Compare Nano, Mini and Vision before selecting a default. Coach tools, supervised publishing and isolated coding remain design proposals.
+
 2026-12-31 · [Google reporting](../plans/unified-connected-accounts.md). Distinguish reporting, resource creation and visitor tracking. Default to read-only discovery and require explicit optional write grants.
 
 2026-12-31 · [Public serving and traffic intelligence](../plans/serving-and-traffic-qualification.md). Separate reusable public data from per-request authorization and form issuance. Keep traffic classifications distinct from verified identity, access policy and consent.

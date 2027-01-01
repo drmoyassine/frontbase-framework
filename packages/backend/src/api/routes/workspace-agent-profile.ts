@@ -144,10 +144,16 @@ export async function hostedDiscovery(resolve:WorkspaceDiscovery,req:Request,pri
 }
 
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
-    workspaceScope?:(tenant:string,id:string)=>Promise<string>,discovery?:WorkspaceDiscovery) {
-    const path = '/api/edge-workspace-models/profile';
+    workspaceScope?:(tenant:string,id:string)=>Promise<string>,discovery?:WorkspaceDiscovery,
+    cloud?:{path:string;access:(context:object)=>{actor:string;grant:string;manage:boolean}}) {
+    const path = cloud?.path ?? '/api/edge-workspace-models/profile';
+    const keyFor=(principal:Principal)=>cloud?'cloud-workspace-agent-v1':profileKey(principal);
+    const allowed=(name:string)=>!cloud||['local_date','pages_list','pages_get'].includes(name);
+    const tagFor=(c:{req:{raw:Request}},t:string,key:string,p:Principal,rev:number|undefined)=>
+        routingTag(c.req.raw,t,cloud?JSON.stringify([key,cloud.access(c).grant]):key,p,rev);
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
     async function skills(tenant: string) {
+        if(cloud)return [];
         const custom = await runner.query('SELECT id, name, description FROM agent_skills WHERE tenant_slug = ? AND description IS NOT NULL', [tenant]);
         return [
             { id: 'b85d208f-fef2-4208-a2cb-421fb6377905', name: 'Database Query',
@@ -157,7 +163,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     }
     app.get(path, async c => {
         const tenant = c.get('tenant'), store = kv(tenant);
-        const key = profileKey(c.get('principal'));
+        const key = keyFor(c.get('principal'));
         const history = key ? (await workspaceHistory(store, key, tenant)).value : null;
         const active = history && activeDefinition(history);
         const catalogue = c.req.query('catalogue') === '1';
@@ -169,7 +175,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
             const revision=history?.revisions.at(-1)?.revision;
             if(!discovery || catalogue || !key || !revision || !saved || !guidanceEnabled(saved) ||
                 c.req.query('guidance')!=='1' ||
-                c.req.header('x-frontbase-routing-tag')!==await routingTag(c.req.raw,tenant,key,c.get('principal'),revision))return denied();
+                c.req.header('x-frontbase-routing-tag')!==await tagFor(c,tenant,key,c.get('principal'),revision))return denied();
             try{
                 const signal=c.req.raw.signal;
                 const assigned=await assignedDiscovery(discovery,tenant,key.slice(workspaceProfilePrefix.length),revision,'browser',signal);
@@ -184,15 +190,19 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         // Neither a local key nor the partition identifier grants tool access.
         c.header('Cache-Control','no-store');
         return c.json({ profile: saved,
+            ...(cloud && {verifiedPageReads:true}),
             ...(discovery && saved && !catalogue && guidanceEnabled(saved) && {discovery:true}),
             ...(saved?.loop?.views && key && !catalogue && workspaceScope &&
                 {viewScope:await workspaceScope(tenant,key.slice(workspaceProfilePrefix.length))}),
-            ...(saved && key && history && !catalogue && {routingTag:await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
-            ...toolList.map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
+            ...(saved && key && history && !catalogue && {routingTag:await tagFor(c,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision)}), ...(history && catalogue && { revisions: editorState(history, workspaceEditorProfile) }), defaultPrompt: defaultWorkspaceAgentPrompt, skills: await skills(tenant), tools: [
+            ...toolList.filter(t=>allowed(t.name)&&(!cloud||catalogue||saved?.tools.includes(t.name))).map(({ name,label,description,method,readOnly }) => ({ name,label,description,write: method !== 'GET' && !readOnly })),
             ...discovered.map(({ name,label,description,write }) => ({ name,label,description,write })),
         ] });
     });
-    async function validateGrants(tenant: string, draft: z.infer<typeof profile> | null) {
+    async function validateGrants(tenant: string, draft: ReturnType<typeof workspaceProfile> | null) {
+        if(cloud && draft && (draft.tools.some(name=>!allowed(name)) || draft.skills.length ||
+            (draft.context?.memory && draft.context.memory.preset!=='personal') || draft.loop?.handoff==='ask'))
+            return 'Only project page reads and the local clock are available in this pilot.';
         const external = draft?.tools.filter(name => !toolNames.has(name)) ?? [];
         if (external.length) {
             const available = new Set((await connected.discover(tenant, external)).map(tool => tool.name));
@@ -206,14 +216,15 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     }
 
     app.put(path, bodyLimit({ maxSize: 24000 }), async c => {
-        const key = profileKey(c.get('principal'));
+        if(cloud)return c.json({detail:'Use a versioned draft.'},403);
+        const key = keyFor(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const tenant = c.get('tenant'), store = kv(tenant);
         const parsed = profile.nullable().safeParse(await c.req.json().catch(() => undefined));
         if (!parsed.success) return c.json({ detail: 'Invalid workspace agent profile' }, 400);
         const definition = parsed.data && workspaceDefinition(parsed.data, tenant);
         if (parsed.data && !definition) return c.json({ detail: 'Invalid workspace agent definition' }, 400);
-        const error = await validateGrants(tenant, parsed.data);
+        const error = await validateGrants(tenant, definition ? workspaceProfile(definition) : null);
         if (error) return c.json({ detail: error }, 400);
         const { value, raw } = await workspaceHistory(store, key, tenant);
         const date = now();
@@ -227,7 +238,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         maxSize: 24000,
         onError: c => c.json({ detail: 'The draft exceeds 24,000 bytes. Shorten section titles or instructions, or select fewer tools.' }, 413),
     }), async c => {
-        const key = profileKey(c.get('principal'));
+        const key = keyFor(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const tenant = c.get('tenant'), store = kv(tenant);
         const body = draftCommand.safeParse(await c.req.json().catch(() => undefined));
@@ -245,7 +256,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     });
 
     app.post(path + '/revisions', bodyLimit({ maxSize: 1024 }), async c => {
-        const key = profileKey(c.get('principal'));
+        const key = keyFor(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const tenant = c.get('tenant'), store = kv(tenant);
         const body = revisionCommand.safeParse(await c.req.json().catch(() => undefined));
@@ -267,31 +278,32 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     // The read may have completed before revocation while its result was still in
     // transit. Re-resolve the signed-in principal and the latest publication at release.
     app.post(path + '/verify', async c => {
-        const tenant = c.get('tenant'), principal = c.get('principal'), key = profileKey(principal);
+        const tenant = c.get('tenant'), principal = c.get('principal'), key = keyFor(principal);
         const expected = c.req.header('x-frontbase-routing-tag');
         if (!key || !expected) return c.json({detail:'Workspace access required.'},403);
         const {value} = await workspaceHistory(kv(tenant), key, tenant);
         const revision = value.revisions.at(-1)?.revision;
-        if (!revision || !activeDefinition(value) || expected !== await routingTag(c.req.raw, tenant, key, principal, revision))
+        if (!revision || !activeDefinition(value) || expected !== await tagFor(c, tenant, key, principal, revision))
             return c.json({detail:'Workspace access changed.'},409);
         c.header('Cache-Control','no-store');
         return c.json({current:true});
     });
 
     app.post(path + '/tool', bodyLimit({ maxSize: 16000 }), async c => {
-        const tenant = c.get('tenant'), key = profileKey(c.get('principal'));
+        const tenant = c.get('tenant'), key = keyFor(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const store = kv(tenant);
         const { value: history } = await workspaceHistory(store, key, tenant);
         const expected=c.req.header('x-frontbase-routing-tag');
-        if(expected && expected!==await routingTag(c.req.raw,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision))
+        if(cloud&&!expected)return c.json({detail:'Current project grant required.'},403);
+        if(expected && expected!==await tagFor(c,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision))
             return c.json({detail:'The published profile changed.'},409);
         const definition = activeDefinition(history);
         const saved = definition && workspaceProfile(definition);
         const input = toolInput.safeParse(await c.req.json().catch(() => null));
         if (!input.success) return c.json({ detail: 'Invalid tool input' }, 400);
         const { name, args, review, approval } = input.data;
-        if (!saved?.tools.includes(name) || saved.loop?.mode === 'direct' || saved.loop?.maxModelPasses === 1) return c.json({ detail: 'Tool is disabled' }, 403);
+        if (!allowed(name) || !saved?.tools.includes(name) || saved.loop?.mode === 'direct' || saved.loop?.maxModelPasses === 1) return c.json({ detail: 'Tool is disabled' }, 403);
         const tool = toolList.find(t => t.name === name);
         const external = !tool && (await connected.discover(tenant, [name]).catch(() => [])).find(t => t.name === name);
         if (!tool && !external) return c.json({ detail: 'Connected tool is unavailable' }, 422);
@@ -310,6 +322,15 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         // during discovery or review invalidates this in-flight operation.
         const canDispatch = async () => {
             if (c.req.raw.signal.aborted) return false;
+            if(cloud){
+                const headers=new Headers(c.req.raw.headers);
+                headers.delete('content-length');
+                const live=await app.fetch(new Request(new URL(path+'/verify',c.req.url),{
+                    method:'POST',headers,signal:c.req.raw.signal,
+                }));
+                await live.body?.cancel();
+                if(!live.ok)return false;
+            }
             const current = (await workspaceHistory(store, key, tenant)).value;
             return !c.req.raw.signal.aborted && current.revisions.at(-1)?.revision === history.revisions.at(-1)?.revision;
         };
@@ -364,10 +385,11 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if(!write && !await canDispatch())return cancelled();
         // A large editor layout can exceed the tool's response budget. Keep
         // complete, verified metadata instead of handing callers broken JSON.
-        if(tool.name==='pages_get' && result.length>10000){
+        if(tool.name==='pages_get' && (cloud||result.length>10000)){
             const page=JSON.parse(result);
             if(page?.success!==true||page.data?.id!==id)return c.json({detail:'Invalid page response'},422);
             const {title,slug}=page.data;
+            if(cloud)return c.json({result:JSON.stringify({success:true,data:{id,title:title||page.data.name,slug}})});
             const compact=JSON.stringify({success:true,data:{id,title,slug},truncated:true});
             if(compact.length>10000)return c.json({detail:'Page metadata exceeds the response limit'},422);
             return c.json({result:compact});

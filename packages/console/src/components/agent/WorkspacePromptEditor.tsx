@@ -1,3 +1,4 @@
+import {isCloud} from '@/lib/edition';
 import { AgentResponseSettings } from './AgentResponseSettings';
 import {ScreenProvider} from './ScreenCheckControl';
 import {MemoryLoop,MemorySettings} from './MemorySettings';
@@ -88,6 +89,10 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const toolsRef = useRef<HTMLDetailsElement>(null);
     const id = useId();
     const defaultDraft = defaultWorkspaceDraft(registry.defaultPrompt);
+    if(isCloud()){
+        defaultDraft.tools=defaultDraft.tools.filter(name=>registry.tools.some(t=>t.name===name));
+        defaultDraft.generation={...defaultGeneration,temperature:0,maxOutputTokens:128};
+    }
     const [revisions, setRevisions] = useState(registry.revisions);
     function savedForm(state?: AgentRevisionState<WorkspaceAgentDraft>) {
         return editProfile((state?.hasDraft ? state.draft : state?.active) ?? defaultDraft);
@@ -102,7 +107,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
     const dirty = JSON.stringify(draft) !== JSON.stringify(savedForm(revision));
     const { sections, ...fields } = draft;
     const { systemPrompt, promptSections, error: promptError } = assemblePrompt(sections);
-    const error = promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Memory.':'') || workspaceLoopError(draft.loop) ||
+    const error = (isCloud()&&draft.loop?.handoff==='ask'?'Handoff is unavailable for Cloud projects.':'') || promptError || (draft.context?.memory&&!validMemoryPreset(draft.context.memory)?'Complete the memory identifiers in Memory.':'') || workspaceLoopError(draft.loop) ||
         (draft.context?.allocation && !validContextAllocation(draft.context.allocation) ? 'Check section minimums, maximums and reserves in Loop.' : '') || generationError(draft.generation ?? defaultGeneration) || (!draft.name.trim() ? 'Enter a profile name in Settings.' : '');
     const grants = revision.active?.tools ?? defaultDraft.tools;
     const publicFields = { defaultPrompt: registry.defaultPrompt, skills: registry.skills, tools: registry.tools };
@@ -136,7 +141,7 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
             const profile = runtimeProfile(next.active);
             client.setQueryData([...queryKey, true], { ...registry, profile, revisions: next });
             if (method === 'POST') {
-                client.setQueryData([...queryKey, false], { ...registry, profile, revisions: undefined });
+                if(!isCloud())client.setQueryData([...queryKey, false], { ...registry, profile, revisions: undefined });
                 void client.invalidateQueries({ queryKey: [...queryKey, false] });
             }
             setStatus(message);
@@ -199,11 +204,11 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                                     onSkills={skills => setDraft(current => ({ ...current, skills }))} />
                         </div>
                         <div id={id + 'Knowledge'} hidden={tab !== 'Knowledge'}>
-                            <WorkspaceKnowledge {...contextProps}/>
+                            {isCloud()?<p className="p-4 text-sm">Only page names and metadata granted in Capabilities are available here. Device libraries and private records are disconnected.</p>:<WorkspaceKnowledge {...contextProps}/>}
                         </div>
                         <div id={id + 'Memory'} hidden={tab !== 'Memory'} className="space-y-3 text-sm">
-                            <MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision}
-                                context={draft.context} onChange={contextProps.onContext}/>
+                            {isCloud()?<p>Conversation context is local to this tab. Shared records and offline memory sync are disabled.</p>:<MemorySettings published={dirty || revision.hasDraft ? null : revision.activeRevision}
+                                context={draft.context} onChange={contextProps.onContext}/>}
                             <MemoryLoop context={draft.context} onChange={contextProps.onContext}/>
                             <WorkspaceHistory {...contextProps}/>
                         </div>
@@ -255,10 +260,10 @@ function Editor({ registry, queryKey, settings, studio, readiness }: { studio: T
                             </section>
                             <AgentResponseSettings draft={draft} setDraft={next => setDraft(next)} version={revision.version} />
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-muted-foreground">Reset creates a draft. Publish to apply it.</span>
+                                <span className="text-xs text-muted-foreground">{isCloud()?'Publish this empty draft to disable workspace chat for this project.':'Reset creates a draft. Publish to apply it.'}</span>
                                 <Button type="button" size="sm" variant="outline" disabled={dirty}
-                                    onClick={() => void update('PUT', { profile: null }, 'Default settings saved as a draft.')}>
-                                    Draft default settings
+                                    onClick={() => void update('PUT', { profile: null }, isCloud()?'Disablement drafted. Publish to apply it.':'Default settings saved as a draft.')}>
+                                    {isCloud()?'Draft agent disablement':'Draft default settings'}
                                 </Button>
                             </div>
                         </div>

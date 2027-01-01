@@ -59,7 +59,7 @@ async function cachedBytes(asset: Asset): Promise<ArrayBuffer | undefined> {
 
 // Chat can use verified bytes in memory. An explicit installation requires persistence.
 export function loadMiniLMAsset(asset: Asset, caller: AbortSignal, persist = false, progress?: Progress): Promise<ArrayBuffer> {
-    return withIdleTimeout(caller, (signal, reset) => load(asset, signal, persist, reset, progress));
+    return withIdleTimeout(caller, (signal, reset) => load(asset, signal, persist, reset, progress, import.meta.env.VITE_DEPLOYMENT_MODE==='cloud'));
 }
 
 // Public pages have no admin session. Never forward their URL, credentials or

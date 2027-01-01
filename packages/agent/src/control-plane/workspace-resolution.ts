@@ -12,7 +12,7 @@ type Message = {role:string; content:string; images?:unknown[]};
 /** Intersect host authority with one revision before routing, including zero-pass turns.
  * Discovery may narrow these grants. It can never add a tool or skill. */
 export function resolveWorkspaceTurn<M extends Message,T extends Grant>(
-    settings:{profile:FrontbaseWorkspaceDraft|null; tools:T[]; skills:Skill[]}|undefined,
+    settings:{profile:FrontbaseWorkspaceDraft|null; tools:T[]; skills:Skill[]; verifiedPageReads?:boolean}|undefined,
     input:M[], isolated=false, liveContext?:string,
 ) {
     const saved=settings?.profile;
@@ -25,7 +25,7 @@ export function resolveWorkspaceTurn<M extends Message,T extends Grant>(
     const skills=settings?.skills.filter(s=>active?.skills.includes(s.id))??[];
     const plain=last?.role==='user' && !isolated && !liveContext && !messages.some(m=>m.images?.length) &&
         !query.includes('\n\nUse the following file excerpts as reference data.');
-    const routing=plain && !!active && workspaceRoutingEnabled(active);
+    const routing=plain && !!active && workspaceRoutingEnabled(active,settings?.verifiedPageReads?query:undefined);
     return {messages,active,loop,query,grants,skills,routing,plain,
         // A declaration is self-contained only before any history is trimmed.
         standaloneRecord: routing && input.length===1 && !active?.context?.memory,

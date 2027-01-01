@@ -1,3 +1,9 @@
+2 January 2027 · [Cloud Workspace Agent P0.1–P0.4](../evidence/cloud-workspace-pilot.md) · Read-only source pilot with signed project fixtures, Studio, Browser Nano, Docker Nano and Qwen, and an isolated Workers AI request. Deployed candidate and guided edits remain open. No rollout.
+
+2027-01-01 · [Cloud harness review](../plans/frontagent-cloud-architecture-review.md) · The browser prototype reuses FrontAgent generation. Project-scoped profile resolution, user settings isolation, runtime grants and a read-only WebMCP consumer remain open. The proposed P0.1–P0.6 sequence starts with a real generated reply and a revocable project read.
+
+2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) · Local Copilot panel tested in Cloud and community builds with synthetic workspace sessions. Pages and Builder share chat, generated views and a temporary WebMCP window check. One real Nano draft was rendered in Pages. Signed-in hosted verification and authorized project interactions remain open. No deployment.
+
 1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. PR #107 deployed to the independent consumer, Cloud and VPS. Keep live Google consent, Cloudflare report reconnection and a full post-release day open.
 
 1 January 2027 · [Integrated release and next work](../plans/integrated-analytics-rollout.md). PR #105 merged, CI green, and all three instances updated. Study in USA remains separately pinned. Production checks were anonymous.

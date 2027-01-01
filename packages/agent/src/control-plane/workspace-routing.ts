@@ -18,6 +18,7 @@ export type WorkspaceRoute = {
     review?:{name:'pages_update';args:{id:string;title:string}};
 };
 export type WorkspaceRouteOptions = {
+    verifiedPageReads?:boolean;
     query:string; signal:AbortSignal; scope:string; cursor?:WorkspaceCursor; standaloneRecord?:boolean;
     profile:FrontbaseWorkspaceDraft; tools:readonly Tool[];
     /** Only a host can supply an operation. A model verdict never grants a read. */
@@ -30,9 +31,12 @@ const denied:WorkspaceRoute={kind:'deny',reason:'unavailable-action',text:'This 
 const stopped:WorkspaceRoute={kind:'deny',reason:'changed',text:'The request expired or access changed. Please start again.'};
 const ask=(reason:string,text:string):WorkspaceRoute=>({kind:'ask',reason,text});
 const smart:WorkspaceRoute={kind:'smart',reason:'existing-policy'};
-export function workspaceRoutingEnabled(profile?:FrontbaseWorkspaceDraft|null) {
+export function workspaceRoutingEnabled(profile?:FrontbaseWorkspaceDraft|null,verifiedPageQuery?:string) {
     const loop=profile?.loop;
-    return !!profile && profile.systemPrompt===WORKSPACE_DEFAULT_PROMPT && !profile.skills.length &&
+    // A host can require an authoritative answer to a single exact page-title request
+    // even with a custom persona. This flag grants no read and never enables other intents.
+    const exact=verifiedPageQuery!==undefined && parseRead(verifiedPageQuery)?.name==='pages_get';
+    return !!profile && (profile.systemPrompt===WORKSPACE_DEFAULT_PROMPT||exact) && !profile.skills.length &&
         !loop?.toolGuidance && !loop?.responseGuidance?.trim() && (loop?.mode??'smart')==='smart' &&
         loop?.maxModelPasses!==1 && loop?.maxToolSteps!==0 &&
         (!profile.context?.memory || profile.context.memory.preset==='personal');
@@ -166,7 +170,7 @@ export function workspaceCalculation(profile:FrontbaseWorkspaceDraft,query:strin
 export async function routeWorkspaceTurn(o:WorkspaceRouteOptions):Promise<WorkspaceRoute>{
     const {profile,signal,scope,cursor}=o,loop=profile.loop,now=o.clock??Date.now;
     signal.throwIfAborted();
-    if(!workspaceRoutingEnabled(profile))return cursor?stopped:smart;
+    if(!workspaceRoutingEnabled(profile,o.verifiedPageReads?o.query:undefined))return cursor?stopped:smart;
     const grants=()=>workspaceGrants(loop,profile.tools,o.tools);
     const allowed=(name:string,write=false)=>profile.tools.filter(n=>n===name).length===1 &&
         grants().filter(t=>t.name===name).length===1 && grants().some(t=>t.name===name&&t.write===write);
