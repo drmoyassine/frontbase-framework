@@ -1,5 +1,14 @@
 # Unified Connected Accounts
 
+## Connected Accounts UX
+
+- CA-UX-0/1. Audit provider configurations, grants and reporting sources. Adapt existing capability labels and provider mappings for discovery. Distinguish declared capabilities from active grants and verified reports.
+- CA-UX-2. Show each saved identity once in All. Filter by capability, search and open the account from its compact card. Put actions under the overflow menu. Make badges keyboard accessible.
+- CA-UX-3. Add account opens a single searchable, capability-filtered list. Use selects an existing account. Connect starts the appropriate sign-in or credential form. Keep scope warnings visible. Respect locked contexts and eligible providers.
+- CA-UX-4/5. Retain explicit Cloudflare reporting selection, token fallback, credential access checks, Google reporting and Sheets setup. Keep account retirement and new provider management probes separate from this UI change.
+- CA-UX-6/7. Reuse the picker where account selection is supported. Preserve provider-specific management, keyboard navigation, help and compact layouts.
+- CA-UX-8. Run targeted browser component tests, build, workspace checks and package budgets. Preserve the independent consumer pin and existing consent, mail and traffic settings.
+
 ## Account cards
 
 In Settings → Connected Accounts, expand Connection details to review stored grants, check usage, test or reconnect an individual entry. A linked reporting source takes priority. Without a link an explicit OAuth return or selection takes priority, followed by an active Analytics grant. Names alone never combine accounts. Granted describes the saved scope at sign-in. Unverified requires a service check. Check reporting access reads only the services on that card.
