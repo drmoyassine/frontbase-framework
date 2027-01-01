@@ -46,18 +46,18 @@ export function createProviderOAuthRelay(deps:OAuthRelayDeps){
         await deps.vault.purge();return next();
     });
     app.get('/health',c=>c.json({status:'ok',providers:Object.keys(deps.clients)}));
-    app.post('/supabase/refresh',async c=>{
-        const client=deps.clients.supabase;
+    for(const provider of ['supabase','cloudflare'] as const)app.post('/'+provider+'/refresh',async c=>{
+        const client=deps.clients[provider];
         if(!client||!deps.verifyReceiver||c.req.header('origin')||c.req.header('cookie')||c.req.header('content-type')?.split(';')[0]!=='application/json')
             return c.json({error:'relay_refused'},403);
         const input=await readBody(c.req.raw,24576),target=input?.target as OAuthRelayTarget;
         if(!target||target.purpose!=='connect'||Object.keys(target).some(k=>!['origin','host','purpose'].includes(k))
             ||Object.keys(input).some(k=>!['target','verifier','refreshToken'].includes(k))
             ||!validToken(input.verifier)||typeof input.refreshToken!=='string'||!input.refreshToken||input.refreshToken.length>16384
-            ||!deps.admit(target,'supabase')||!await deps.verifyReceiver(target,await hash(input.verifier)))
+            ||!deps.admit(target,provider)||!await deps.verifyReceiver(target,await hash(input.verifier)))
             return c.json({error:'relay_refused'},403);
         const renewed=await refreshOAuthAuthorization(client,{
-            provider:'supabase',accessToken:'',refreshToken:input.refreshToken,accounts:[],scopes:[],
+            provider,accessToken:'',refreshToken:input.refreshToken,accounts:[],scopes:[],
         },{fetch:deps.fetch,now});
         return c.json({accessToken:renewed.accessToken,refreshToken:renewed.refreshToken,expiresAt:renewed.expiresAt,scopes:renewed.scopes});
     });

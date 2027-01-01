@@ -1,4 +1,4 @@
-import {supabaseManagementConfig} from '../supabase-management-renewal.js';
+import {supabaseManagementConfig,providerRenewal} from '../supabase-management-renewal.js';
 import {PageNamespaceConflict} from './pages-store.js';
 import { registerDeploymentBindingsRoutes } from './routes/deployment-bindings.js';
 import {createProviderOAuth,type ProviderOAuthClient,type OAuthProvider} from '../provider-oauth.js';
@@ -729,7 +729,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         }
         : undefined;
     registerTraffic(app, runner, now,resolvePublicFields);
-    registerReports(app, runner, secretCipher, externalFetch,phase2For,deps.googleReporting);
+    registerReports(app, runner, secretCipher, externalFetch,phase2For,deps.googleReporting,
+        providerRenewal('cloudflare',phase2For,{client:deps.providerOAuth?.clients.cloudflare,relay:deps.providerOAuth?.relay,fetch:externalFetch,now}));
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

@@ -12,7 +12,7 @@ type Storage=(tenant:string,kind:string)=>{
     read():Promise<Stored|null>;
     clear(blob:string):Promise<boolean>;
     save(data:object,initial?:boolean):Promise<boolean|undefined>;
-    replace(blob:string,data:object):Promise<boolean>;
+    replace(blob:string,data:object):Promise<string|false>;
 };
 export type GoogleReportingHost={origin:string;relayOrigin?:unknown;receiverSecret?:unknown;client?:unknown;secret?:unknown};
 const client=z.string().max(256).regex(/^[a-z0-9-]+\.apps\.googleusercontent\.com$/);

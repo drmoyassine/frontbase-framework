@@ -17,7 +17,8 @@ import { datasourcesApi } from '@/modules/dbsync/api';
 import { ConnectProviderDialog } from './ConnectProviderDialog';
 import { KaggleDeployments } from './KaggleDeployments';
 
-import {Capability,Services} from './AccountCapabilities';
+import {ReportingHealth} from '../../TrafficIntelligence';
+import {Capability,Services,accountCards,ConnectionUsage} from './AccountCapabilities';
 import {useReportingCapabilities} from '../../TrafficIntelligence';
 import {reportingProviders} from '../../reportingCatalog';
 import {GoogleReporting, type GoogleHint} from '../../GoogleReporting';
@@ -32,9 +33,11 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
     const linked=saved(status.connection);
     const dedicated=!!status.host&&!status.connection;
     const fallback=!accounts.length||dedicated||!!status.host&&!linked;
-    const selected=expanded==='return'?(linked?.id??(fallback?'token':saved(target)?.id??(!target?accounts[0]?.id:undefined))):expanded;
-    const group=(p:EdgeProviderAccount)=>p.provider==='cloudflare'?p.provider_metadata?.identity_group||p.id:p.id;
-    const grouped=Array.from(new Set(providers.map(group))).flatMap(key=>providers.filter(p=>group(p)===key));
+    const [choice,choose]=useState<string>();
+    const grouped=accountCards(providers,linked?.id,choice??target);
+    const firstCloud=grouped.find(g=>g.primary.provider==='cloudflare'&&g.primary.is_active)?.primary;
+    const selected=expanded==='return'?(linked?.id??(target?saved(target)?.id:fallback?'token':firstCloud?.id)):expanded;
+    const health=(provider:'cloudflare'|'google')=>ready&&<ReportingHealth key={JSON.stringify(status)} status={status} provider={provider}/>;
     const row=(id:string,label:string,state:string,action:string,body:React.ReactNode)=>
         <Capability title={label} state={ready?state:busy?'Checking…':'Status unavailable'} action={action}
           expanded={selected===id} disabled={busy||!ready} toggle={()=>expand(selected===id?undefined:id)}>
@@ -48,7 +51,11 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
         </p>;
         const state=status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):
           p.provider_metadata?.grants?.includes('Analytics')?'Granted · Not linked':'Not linked';
-        return row(p.id,reportingProviders.cloudflare.capability,state,status.reconnect?'Reconnect':status.host?'Manage':'Configure',reports.cloudflare(p.id));
+        return <>
+            {row(p.id,reportingProviders.cloudflare.capability,state,status.reconnect?'Reconnect':status.host?'Manage':'Configure',reports.cloudflare(p.id))}
+            {!status.host&&firstCloud===p&&
+                row('token','Read-only token','Optional','Configure',reports.cloudflare(undefined,true))}
+        </>;
     }
     const queryClient = useQueryClient();
     const [connectDialogOpen, setConnectDialogOpen] = useState(false);
@@ -166,12 +173,74 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
         }
     };
 
+    function actions(p:EdgeProviderAccount){
+        const isTurso=p.provider==='turso';
+        return (
+            <div className="flex flex-wrap items-center gap-2">
+                {/* Edit credentials */}
+                {p.provider === 'kaggle' && <KaggleDeployments account={p.id} />}
+                {!isTurso && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-primary"
+                        onClick={() => setEditProvider(p)}
+                        title={p.provider_metadata?.identity_group?'Reconnect account':'Edit credentials'}
+                    >
+                        <Pencil className="w-4 h-4" />
+                    </Button>
+                )}
+                {/* Re-test connection (non-Turso) */}
+                {!isTurso && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-primary"
+                        disabled={retestingId === p.id}
+                        onClick={() => handleRetest(p.id)}
+                        title="Test connection"
+                    >
+                        {retestingId === p.id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <Zap className="w-4 h-4" />
+                        }
+                    </Button>
+                )}
+
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" title="Remove connection" disabled={p.provider==='cloudflare'&&(!ready||busy||status.connection===p.id)} className="text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Remove {p.name}{p.provider==='cloudflare'?' · '+p.id.slice(-8):''}?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {isTurso
+                                    ? 'This will remove all registered Turso databases and their credentials from Frontbase.'
+                                    : 'This will remove the credentials from Frontbase. Existing deployed Edge Engines will continue to run, but Frontbase won\'t be able to update them.'
+                                }
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(p.id)} className="bg-destructive hover:bg-destructive/90">
+                                Remove
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        );
+    }
+
     return (
         <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4">
                 <div>
                     <CardTitle>Connected Accounts</CardTitle>
-                    <CardDescription>Manage services by account. Granted shows permissions at sign-in. Linking reports does not enable tracking.</CardDescription>
+                    <CardDescription>Manage services by account. Granted shows permissions recorded at sign-in. Unverified means access has not been confirmed. Linking reports does not enable tracking.</CardDescription>
                 </div>
                 <div className="flex gap-2">
                     <Button size="sm" onClick={() => setConnectDialogOpen(true)}>
@@ -275,10 +344,9 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        {grouped.map(p => {
+                        {grouped.map(({primary:p,members}) => {
                             const Icon = PROVIDER_ICONS[p.provider] || Server;
                             const testState = retestResults[p.id];
-                            const related=accounts.filter(a=>group(a)===group(p));
                             const hasCredentials = (p as any).has_credentials;
                             const isTurso = p.provider === 'turso';
                             const isExpanded = expandedAccounts[p.id] ?? isTurso;
@@ -343,7 +411,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                             )}
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <h4 className="break-words font-medium text-sm">{p.name}{p.provider==='cloudflare'&&<span className="text-xs text-muted-foreground"> · {p.id.slice(-8)}</span>}</h4>
+                                                    <h4 className="break-words font-medium text-sm">{p.name}</h4>
                                                     {p.is_active && <Badge variant="secondary" className="bg-green-500/10 text-green-500 hover:bg-green-500/20">Saved</Badge>}
                                                     {hasCredentials && (
                                                         <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 gap-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
@@ -358,8 +426,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                                 </div>
                                                 <p className="text-xs text-muted-foreground capitalize mt-0.5">{p.provider === 'malware_scanner' ? 'Malware scanner' : p.provider}</p>
 
-                                                {related.length>1&&<span className="text-xs text-muted-foreground">Same Cloudflare account · Connection {related.indexOf(p)+1} of {related.length}</span>}
-                                                {testState && (
+                                                {testState && p.provider!=='cloudflare' && (
                                                     <div className={`flex items-center gap-1 mt-1 text-[11px] ${testState.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                                                         }`}>
                                                         {testState.success
@@ -371,66 +438,37 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {/* Edit credentials */}
-                                            {p.provider === 'kaggle' && <KaggleDeployments account={p.id} />}
-                                            {!isTurso && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="text-muted-foreground hover:text-primary"
-                                                    onClick={() => setEditProvider(p)}
-                                                    title="Edit credentials"
-                                                >
-                                                    <Pencil className="w-4 h-4" />
-                                                </Button>
-                                            )}
-                                            {/* Re-test connection (non-Turso) */}
-                                            {!isTurso && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="text-muted-foreground hover:text-primary"
-                                                    disabled={retestingId === p.id}
-                                                    onClick={() => handleRetest(p.id)}
-                                                    title="Test connection"
-                                                >
-                                                    {retestingId === p.id
-                                                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                                                        : <Zap className="w-4 h-4" />
-                                                    }
-                                                </Button>
-                                            )}
-
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" title="Remove connection" disabled={p.provider==='cloudflare'&&(!ready||busy||status.connection===p.id)} className="text-muted-foreground hover:text-destructive">
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Remove Provider?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            {isTurso
-                                                                ? 'This will remove all registered Turso databases and their credentials from Frontbase.'
-                                                                : 'This will remove the credentials from Frontbase. Existing deployed Edge Engines will continue to run, but Frontbase won\'t be able to update them.'
-                                                            }
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDelete(p.id)} className="bg-destructive hover:bg-destructive/90">
-                                                            Remove
-                                                        </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </div>
+                                        {p.provider!=='cloudflare'&&actions(p)}
                                     </div>
 
                                     <Services account={p}/>
                                     {analytics(p)}
+                                    {linked?.id===p.id&&health('cloudflare')}
+                                    {p.provider==='cloudflare'&&(
+                                        <details className="border-t text-sm">
+                                            <summary className="cursor-pointer px-4 py-3 text-muted-foreground hover:text-foreground">
+                                                Connection details{members.length>1?' ('+members.length+')':''}
+                                            </summary>
+                                            <p className="px-4 pb-2 text-xs text-muted-foreground">
+                                                {members.length>1&&'Same Cloudflare account. '}Permissions above reflect the selected connection at sign-in. Reconnecting updates only that connection.
+                                            </p>
+                                            {[p,...members.filter(m=>m.id!==p.id)].map(m=>(
+                                                <div className="border-t px-4 py-2" key={m.id}>
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="space-y-1">
+                                                            <p className="font-medium">{m.id.slice(-8)} · {m.id===linked?.id?'Reporting source':!m.is_active?'Inactive':m.id===p.id?'Selected':'Additional connection'}</p>
+                                                            <p className="text-xs text-muted-foreground">{m.provider_metadata?.grants?.join(', ')||'Permissions unverified'}</p>
+                                                            <ConnectionUsage id={m.id}/>
+                                                            {ready&&!busy&&!status.host&&m.is_active&&m!==p&&
+                                                                <button type="button" className="text-xs underline" onClick={()=>{choose(m.id);expand(m.id)}}>Set up reporting with this connection</button>}
+                                                        </div>
+                                                        {actions(m)}
+                                                    </div>
+                                                    {retestResults[m.id]&&<p role="status">{retestResults[m.id]?.detail}</p>}
+                                                </div>
+                                            ))}
+                                        </details>
+                                    )}
                                     {/* Turso: child databases list */}
                                     {isTurso && isExpanded && (
                                         <div className="border-t px-4 pb-4 pt-3 space-y-2">
@@ -504,8 +542,9 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                         })}
                     </div>
                 )}
-                {!isLoading&&(!status.host||fallback)&&<div className="rounded-lg border bg-card">
+                {!isLoading&&fallback&&<div className="rounded-lg border bg-card">
                     <h4 className="px-4 py-3 text-sm font-medium">{reportingProviders.cloudflare.name} · {accounts.length?'Reporting only':reportingProviders.cloudflare.capability}</h4>
+                    {health('cloudflare')}
                     {row('token',accounts.length&&!status.host?'Read-only token':'Analytics',
                       status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):'Not linked',
                       status.host?'Manage':'Configure',reports.cloudflare(undefined,!!accounts.length&&!status.host))}
@@ -515,6 +554,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                         <h4 className="font-medium text-sm">{reportingProviders.google.name}</h4>
                         <Button size="sm" variant="outline" onClick={()=>setSheetsDialogOpen(true)}><Table className="mr-2 size-4"/>Connect Google Sheets</Button>
                     </div>
+                    {health('google')}
                     {row('google',reportingProviders.google.capability,status.property||status.site?'Linked':'Not linked',
                       status.property||status.site?'Manage':'Configure',
                       <GoogleReporting status={status} hint={google} busy={busy} refresh={reports.refresh}/>)}

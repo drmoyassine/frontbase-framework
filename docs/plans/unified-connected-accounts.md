@@ -1,5 +1,17 @@
 # Unified Connected Accounts
 
+## Account cards
+
+In Settings → Connected Accounts, expand Connection details to review stored grants, check usage, test or reconnect an individual entry. A linked reporting source takes priority. Without a link an explicit OAuth return or selection takes priority, followed by an active Analytics grant. Names alone never combine accounts. Granted describes the saved scope at sign-in. Unverified requires a service check. Check reporting access reads only the services on that card.
+
+Check usage looks for saved references in the same workspace across Cloudflare reporting, the workspace agent, edge resources, buckets and data sources. Removal checks again before revocation and stops if those checks fail. This inventory cannot rule out external integrations, implicit provider selection or concurrent changes. Keep existing credentials until an operator confirms retirement.
+
+Show one card per verified Cloudflare identity within a workspace. Preserve individual encrypted credentials, active resource references and explicit OAuth reconnect targets. Show permissions for the selected connection, with other grants available in connection details. Keep provider health on the corresponding account, including a separate read-only token when applicable. Test duplicate names, divergent grants, linked and stale IDs, provider isolation and in-use removal. Roll out to the independently pinned consumer, Cloud and Docker after checks. No tracking, consent or throttling changes.
+
+Operators can set FRONTBASE_GOOGLE_REPORT_ORIGIN to the exact HTTPS dashboard origin in addition to FRONTBASE_GOOGLE_REPORT_RELAY_URL and FRONTBASE_GOOGLE_REPORT_RECEIVER_SECRET. Without an override the installation public origin applies. [Receiver registration](../../examples/oauth-relay/README.md) is server-side. Link reports in Settings → Connected Accounts. Check reporting access reads a single day for each selected service and bypasses cached responses. It sends no visitor events. Missing permissions, revoked grants and installations without renewal credentials still require operator action. A linked status alone is not a live provider check.
+
+1 January 2027 · Reporting continuity. Use one dedicated Google web application on the shared relay and one receiver key per installation. Start with approved testers only. Offer read-only Google sign-in and a manual client fallback. Check linked services individually on demand. Renew expiring Cloudflare grants with a tenant-scoped lease and save Google rotation before report retrieval. Verify failures, isolation, concurrent requests and deployment rollback. Consent, visitor collection and traffic controls remain independent.
+
 1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
 
 ## CA-1–6 · Google authorization, discovery and creation

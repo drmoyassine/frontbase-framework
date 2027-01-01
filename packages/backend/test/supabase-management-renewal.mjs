@@ -28,6 +28,12 @@ const save=async(tenant,id,authorization)=>storeFor(tenant).upsertEdgeResource({
 await save(tenant,'existing-account',installed);
 const upstream=async(input,init)=>{
  const url=new URL(String(input)),headers=new Headers(init?.headers);
+ if(url.href==='https://dash.cloudflare.com/oauth2/token'){
+    const body=new URLSearchParams(init.body);
+    assert.equal(body.get('client_id'),cf.clientId);
+    assert.equal(body.get('refresh_token'),'cf-old');
+    return Response.json({access_token:'cf-updated',refresh_token:'cf-replacement',expires_in:3600});
+ }
  if(url.pathname.endsWith('/oauth/token')){
     assert.equal(headers.get('authorization'),'Basic '+btoa('relay-client:server-only-client-secret'));
     const body=new URLSearchParams(init.body);
@@ -43,12 +49,20 @@ const upstream=async(input,init)=>{
  if(!permits||headers.get('authorization')!=='Bearer access-'+rotations)return Response.json({}, {status:401});
  return Response.json([{id:'fixture',ref:'fixture',name:'Fixture Supabase project',organization_id:'fixture-organization'}]);
 };
-const relay=createProviderOAuthRelay({origin:relayOrigin,clients:{supabase:client},cipher:await createSecretCipher('relay-secret'),
+const cf={provider:'cloudflare',clientId:'public-client',scopes:[],redirectUri:relayOrigin+'/api/provider-oauth/cloudflare/callback'};
+const relay=createProviderOAuthRelay({origin:relayOrigin,clients:{supabase:client,cloudflare:cf},cipher:await createSecretCipher('relay-secret'),
  vault:await sqlOAuthRelayVault(relayDb,()=>time),fetch:upstream,now:()=>time,admit:t=>t?.origin===origin&&t.host===target.host,
  verify:async()=>{},verifyReceiver:async(t,value)=>t.origin===origin&&value===proof});
 const relayRequest=(body,headers={})=>relay.request(relayOrigin+'/supabase/refresh',{method:'POST',
  headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
 const request={target,verifier:registrationKey,refreshToken:'old-refresh'};
+const cfRefresh=(verifier,extra={})=>relay.request(relayOrigin+'/cloudflare/refresh',{method:'POST',
+ headers:{'content-type':'application/json',...extra},body:JSON.stringify({target,verifier,refreshToken:'cf-old'})});
+assert.equal((await cfRefresh('x'.repeat(43))).status,403);
+assert.equal((await cfRefresh(registrationKey,{origin})).status,403);
+const refreshed=await cfRefresh(registrationKey);
+assert.equal(refreshed.status,200);
+assert.equal((await refreshed.json()).refreshToken,'cf-replacement');
 for(const [body,headers] of [[{...request,verifier:'z'.repeat(43)},{}],[request,{origin}],[request,{cookie:'session=x'}],
  [{...request,target:{...target,origin:'https://foreign.example'}},{}]]){
  assert.equal((await relayRequest(body,headers)).status,403);
