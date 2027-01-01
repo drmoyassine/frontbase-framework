@@ -1,6 +1,23 @@
 # Cloud Workspace Agent pilot
 
-2 January 2027 · Developer Preview · Local verification against the source branch based on `e1fb1380`. The initial [review](../plans/frontagent-cloud-architecture-review.md) and [failure probes](frontagent-cloud-architecture-probes.md) describe the earlier implementation. No live site, operator account, shared database, DNS or release changed.
+2 January 2027 · Developer Preview · Local verification against the source branch based on `e1fb1380`. The initial [review](../plans/frontagent-cloud-architecture-review.md) and [failure probes](frontagent-cloud-architecture-probes.md) describe the earlier implementation. The original source checks ran in isolation. The Cloud rollout below followed those checks.
+
+## Cloud rollout on 2 January 2027
+
+[PR #111](https://github.com/drmoyassine/frontbase-framework/pull/111) reconciled the pilot with #109 and #110. [All 14 checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53206034184) passed. Merge `769d3f2e` has the same tree as `8d355676`. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/53208416605) passed. Serial local checks and builds, the neutral Vercel snapshot, 29 Cloud smoke checks, 121 console tests, conformance, four fixture mutations and authorization checks passed.
+
+| Cloud version | Scope |
+| --- | --- |
+| v91 · `07ab1900-7f7d-4cc5-b1f5-14a7780d9e78` | Previous production version. Retained for rollback. |
+| v93 | Temporary version override at 0% with a single disposable project. Never promote this QA version. |
+| v92 · `4a6fb1e6-8b37-46f4-a7c5-ef6987cedb15` | Deployed at 100% on app.frontbase.dev. All 22 original binding names and types, resource identifiers, plain variables, runtime and handlers matched v91. No pilot assignment or hosted inference added. |
+| v94 | Inactive clean copy so later uploads inherit the production settings without the disposable grant. |
+
+**Signed verification on v93.** The same code and console were used on v92 and v93. A synthetic owner signed up, opened all seven Studio tabs and used the Pages Copilot. The API saved and published an agent revision for this test project. Chromium downloaded the public Nano GGUF and MiniLM assets, returned the requested code word and made a verified page read. Anonymous access, an unknown project, a missing routing tag and a nonexistent page were denied. Revoking the tool rejected the old routing tag and denied a new request. The unassigned baseline refused the same signed session. Logged out and confirmed zero remaining test owners, identities, projects, pages, settings and tenant records.
+
+**Test corrections.** The homepage shortcut excludes untouched starter pages. Use the Pages list. Passing the model through the browser test pipe exceeded its message limit, so the successful run used the real model URLs. Sending while the catalogue is loading can show an unavailable message. Waiting for the catalogue resolved it. Distinguish loading from missing permissions before widening access.
+
+**Release verification.** Checked v92 at 0% first. After promotion the ordinary dashboard response selected the expected bundle and the JavaScript digest matched the local build. Pages, Studio, the isolated inference frame and SDK assets responded successfully. Unauthenticated workspace requests returned 401. The rollout left DNS, billing, the marketing Worker, customer projects and downstream deployments unchanged. To revert, verify the current deployment is still v92 and restore v91 to 100% on the Cloud Worker alone. Recheck login, the dashboard bundle and anonymous denials.
 
 ## P0.1 through P0.4
 
@@ -76,4 +93,4 @@ The checkout started at `e1fb1380`. During the run, `origin/main` moved to `4091
 
 ## Remaining rollout work
 
-Keep this opt-in and the wider launch gate open. Rehearse removal and rollback in an isolated deployed Cloud candidate with real login and two distinct principals. Verify private service bindings, provider-specific cancellation, live role and account changes, reopened tabs and offline/reconnect behavior. A request already accepted by a remote provider may continue consuming compute after the local stream is cancelled. Repeat on a fresh category bank before making quality claims. Mini, Vision, low-storage recovery, full prompt and tool matrix, visitor agents and a production rollout were outside this check. P0.5 covers the remaining protocol and browser inspection work. P0.6 covers guided, reviewed and reversible changes.
+Keep this opt-in and the wider launch gate open. Rehearse removal and rollback in an isolated deployed Cloud candidate with real login and two distinct principals. Verify private service bindings, provider-specific cancellation, live role and account changes, reopened tabs and offline/reconnect behavior. A request already accepted by a remote provider may continue consuming compute after the local stream is cancelled. Repeat on a fresh category bank before making quality claims. Mini, Vision, low-storage recovery, full prompt and tool matrix, visitor agents and a wider customer rollout were outside this check. P0.5 covers the remaining protocol and browser inspection work. P0.6 covers guided, reviewed and reversible changes.
