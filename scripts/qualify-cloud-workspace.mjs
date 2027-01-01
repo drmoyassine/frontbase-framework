@@ -6,7 +6,8 @@ import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep } from 'node:path';
 const {chromium}=createRequire(new URL('../examples/cf-full/package.json',import.meta.url))('@playwright/test');
-const root=resolve(fileURLToPath(new URL('../packages/console/dist/',import.meta.url)));
+const native=process.argv[2]==='--native-ui-only';
+const root=resolve(fileURLToPath(new URL(native?'../examples/cf-full/console-dist/admin/':'../packages/console/dist/',import.meta.url)));
 assert(existsSync(resolve(root,'frontagent/frontagent.js')), 'Build the Cloud console first');
 const entries=['Homepage','How to play','News'].map((name,i)=>({
     id:'page'+i,pageId:'page'+i,kind:'page',name,path:['/','/play','/news'][i],
@@ -34,7 +35,7 @@ import {extname,basename} from 'node:path';
 import os from 'node:os';
 assert(process.argv[2],'Provide a local directory containing Nano and the two pinned MiniLM assets');
 const hostOnly=process.argv[2]==='--host-ui-only';
-assert(os.freemem()>(hostOnly?1.75:3.5)*2**30,'Wait for memory before starting Chromium');
+assert(os.freemem()>((native||hostOnly)?1.75:3.5)*2**30,'Wait for memory before starting Chromium');
 Object.assign(user,{id:owner.id,tenant_id:'atlas',tenant_slug:'atlas'});
 Object.assign(tenant,{id:'atlas',slug:'atlas'});
 fixtures['/api/projects']={projects:[{id:project,name:'Atlas',role:'owner'},{id:'default',name:'Other',role:'owner'}]};
@@ -69,7 +70,7 @@ entries[0].name=originalPage.name;
 entries[0].path='/page';
 let browser;
 try{
-    browser=await chromium.launch();
+    browser=await chromium.launch(native?{channel:'chrome',args:['--enable-blink-features=WebMCP']}:{});
     const context=await browser.newContext({serviceWorkers:'block',viewport:{width:1440,height:900}});
     await context.addInitScript(p=>{
         if(location.protocol==='http:')sessionStorage.setItem('frontbase.project',location.hash==='#other'?'default':p);
@@ -103,14 +104,46 @@ try{
     const panel=page.locator('.copilot-panel'),log=panel.getByRole('log');
     try{
         const send=async(text,first=false)=>{
+            const count=await log.getByText(text,{exact:true}).count();
             await page.getByLabel('Message Copilot').fill(text);
             await button('Send message').click();
             if(first)await button('Enable and send').click();
-            await log.getByText(text,{exact:true}).last().waitFor();
+            await log.getByText(text,{exact:true}).nth(count).waitFor();
             await page.waitForFunction(()=>document.querySelector('.copilot-panel [role="log"]')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
             console.log((await log.innerText()).slice(-300));
         };
-        if(!hostOnly){
+        if(native){
+            const {connectScreenInspector}=await import('../packages/agent/dist/control-plane/index.js');
+            await page.goto(origin+'/admin/ai-agents?view=workspace');
+            await page.getByRole('group',{name:'Editor tabs'}).getByRole('button',{name:'Capabilities'}).click();
+            await page.locator('summary').filter({hasText:'Live context'}).first().click();
+            await page.getByLabel('Current screen name').check();
+            const share=async()=>{
+                await button('Share with WebMCP').click();
+                await button('Stop browser checks').waitFor();
+                await page.getByText('Shared with browser agents and Test.').waitFor();
+            };
+            await share();
+            let session=await page.evaluateHandle(connectScreenInspector,page.url());
+            assert.equal((await session.evaluate(s=>s.check())).screen,'ai-agents');
+            const denied=assert.rejects(session.evaluate(s=>s.requestTools()),/Browser check unavailable/);
+            await button('Decline').click();
+            await denied;
+            await assert.rejects(session.evaluate(s=>s.check()),/Browser check unavailable/);
+            await session.dispose();
+            session=await page.evaluateHandle(connectScreenInspector,page.url());
+            const approved=session.evaluate(s=>s.requestTools());
+            await button('Open once').click();
+            assert.deepEqual(await approved,{toolsOpen:true});
+            await button('Stop browser checks').click();
+            await share();
+            await assert.rejects(session.evaluate(s=>s.check()),/Browser check unavailable/);
+            await session.dispose();
+            await button('Stop browser checks').click();
+            assert(!calls.some(c=>c.startsWith('PUT')||c.startsWith('POST')));
+            console.log('PASS native Cloud editor read, refusal, approval, stale handle and no draft changes.');
+        }
+        if(!hostOnly&&!native){
             await page.goto(origin+'/admin/ai-agents?view=workspace');
             const tabs=page.getByRole('group',{name:'Editor tabs'});
             for(const name of ['Prompt','Capabilities','Knowledge','Memory','Loop','Channels','Settings']){
@@ -140,8 +173,7 @@ try{
             console.log('Shared OpenUI chart passed in Studio Test.');
             let unblock;
             delayCatalogue=new Promise(resolve=>{unblock=resolve});
-            await page.goto(origin+'/admin/pages');
-            await page.getByText('Edit',{exact:true}).first().click();
+            await page.goto(origin+'/admin/builder/'+record.id+'?element='+headingId);
             await button('Toggle Agent Chat').click();
             const firstInput=page.getByLabel('Message Copilot');
             try{
@@ -167,8 +199,7 @@ try{
             assert(calls.some(x=>x.includes('/tool 200')));
             assert(calls.some(x=>x.includes('/verify 200')));
             assert(!calls.some(x=>x.includes('/chat')));
-            const heading=page.getByText(headline,{exact:true}).first();
-            await heading.click();
+            assert(page.url().includes('/builder/'+record.id));
             await button('Suggest shorter headings').click();
             await page.waitForFunction(()=>document.querySelector('textarea[aria-label="Message Copilot"]').value.length>0);
             const prompt=await page.getByLabel('Message Copilot').inputValue();
@@ -237,5 +268,5 @@ try{
         assert.match(await log.innerText(),/REMOTE-RESULT/);
         assert.deepEqual(errors,[]);
         console.log('Assigned remote UI, refusal and per-turn approval passed with a controlled binding.');
-    }catch(e){console.error((await page.locator('body').innerText()).slice(-620),calls,errors,[...loaded]);throw e;}
+    }catch(e){console.error(page.url(),(await page.locator('body').innerText()).slice(-1080),calls,errors,[...loaded]);throw e;}
 }finally{await browser?.close();server.close();server.closeAllConnections();}

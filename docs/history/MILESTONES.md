@@ -1,3 +1,5 @@
+2 January 2027 · [Browser Workspace Agent](../evidence/cloud-workspace-pilot.md) · Manager startup without per-project provisioning, composer readiness, shared chart and screen contracts and one guided heading edit in review. Retain the hosted-provider hold and the separate site release pins.
+
 2 January 2027 · [Cloud Workspace Agent P0.1–P0.4](../evidence/cloud-workspace-pilot.md#cloud-rollout-on-2-january-2027) · #111 merged as 769d3f2e. Cloud v92 deployed without assignments. A disposable browser pilot verified Studio, local Nano and MiniLM, read-only tools and revocation. Production hosted providers, wider activation and guided edits remain open.
 
 2027-01-01 · [Cloud harness review](../plans/frontagent-cloud-architecture-review.md) · The browser prototype reuses FrontAgent generation. Project-scoped profile resolution, user settings isolation, runtime grants and a read-only WebMCP consumer remain open. The proposed P0.1–P0.6 sequence starts with a real generated reply and a revocable project read.

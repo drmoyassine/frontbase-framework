@@ -61,7 +61,20 @@ const base='/api/workspace-agent',profile=base+'/profile';
     assert.equal((await verify(owner,project)).status,200);
     assert.equal((await verify(other,'default')).status,409);
     assert.equal((await verify(owner,'default')).status,409);
-    console.log('PASS automatic Cloud browser agent, manager scope and isolation');
+    // A manager can explicitly retire the implicit starter. Future GETs must respect that.
+    await tenantStore.createTenant('retired','retired',now());
+    const manager=await actor('retired','owner');
+    const before=await (await req(enabled,manager,profile+'?catalogue=1',undefined,'default')).json();
+    const save=await enabled.fetch(new Request('https://example.test'+profile+'/revisions',{
+        method:'PUT',headers:{cookie:manager.cookie,origin:'https://example.test','X-Project-Id':'default','Content-Type':'application/json'},
+        body:JSON.stringify({version:before.revisions.version,profile:null})}));
+    assert.equal(save.status,200);
+    const publish=await req(enabled,manager,profile+'/revisions',{version:(await save.json()).version,action:'publish'},'default');
+    assert.equal(publish.status,200);
+    const after=await (await req(enabled,manager,profile,undefined,'default')).json();
+    assert.equal(after.profile,null);
+    assert(!after.routingTag&&!after.draftAccount);
+    console.log('PASS automatic Cloud browser agent, manager scope, isolation and explicit disable');
 }
 const pilot={tenant:'atlas',project,editors:[],generation:'v1'};
 projects.push(pilot,{tenant:'atlas',project:'default',editors:[],generation:'v1'});
@@ -133,6 +146,7 @@ await call(editor,profile+'/revisions',403,{version:restored.version,action:'pub
 await call(editor,profile,403,draft,'PUT');
 await call(editor,settings,403,{...update,scope:'tenant'},'PUT');
 await read(page.id,currentGrant,409,editor);
+assert.equal(member.draftAccount,undefined);
 await read(page.id,member.routingTag,200,editor);
 await call(editor,profile+'/tool',403,{name:'triggerWorkflow',args:{}},'POST',project,member.routingTag);
 await call(editor,profile+'/tool',403,{name:'pages_update',args:{id:page.id,title:'NO'}},'POST',project,member.routingTag);

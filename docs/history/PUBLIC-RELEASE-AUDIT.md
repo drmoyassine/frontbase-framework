@@ -1,4 +1,4 @@
-2 January 2027 · Cloud browser activation and P0.5–P0.6 in progress on codex/cloud-copilot-activation. Check first-message readiness, project and role boundaries, shared Copilot events, WebMCP, reversible guided edits and isolated release pins. Keep hosted inference opt-in and protect the published site.
+2 January 2027 · [Cloud browser activation, P0.5 and P0.6](../evidence/cloud-workspace-pilot.md) · Project managers can use a Nano starter on enabled deployments. Cold start, native screen reads and chart parity passed locally. Guided drafts, rollout and rollback are tracked separately from hosted inference and public launch.
 
 2 January 2027 · [Connected Accounts picker](../plans/unified-connected-accounts.md) implemented on the review branch. 49 focused UI checks passed for account grouping, reporting, masked credentials, provider search, scoped sign-in, menus and filters. CI and host verification tracked separately. No new grants or tracking changes.
 

@@ -1,3 +1,5 @@
+2027-01-02 · [Cloud browser activation](../evidence/cloud-workspace-pilot.md) is scoped to project managers on enabled deployments. Hosted inference and visitor permissions remain separate. Retain the Developer Preview label and public launch gates.
+
 2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) is a P0 gate for the wider Cloud pilot. Verify a working lightweight assistant, isolation and reversible draft changes before widening invitations. Retain Developer Preview and the separate self-hosted release gates.
 
 2026-12-31 · [Cloud launch review](../plans/cloud-public-launch.md) · Retain Developer Preview. The [bounded dashboard result](../evidence/cloud-concurrency.md) supports supervised testing. Keep independent adoption, operational recovery and sustained observation open. Separate the proposed read-only public page launch from paid conversion, visitor applications and the self-hosted release.

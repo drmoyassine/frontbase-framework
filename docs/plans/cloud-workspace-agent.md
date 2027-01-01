@@ -1,5 +1,7 @@
 # Cloud Workspace Agent and guided creation
 
+**2 January 2027.** [Activation and guided draft evidence](../evidence/cloud-workspace-pilot.md) covers the browser default for project managers, the shared Copilot, native screen checks and a conditional heading edit. Preserve the launch gates for further invitations, additional roles and hosted providers.
+
 **1 January 2027 · P0 open · Developer Preview.** [Cloud launch plan](cloud-public-launch.md) · [FrontAgent](../guides/frontagent.md)
 
 The owner made working Workspace Agent support a launch priority. The sequence and defaults below are proposals. They do not enable a feature, authorize a deployment or change a customer profile.

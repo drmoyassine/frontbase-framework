@@ -1,5 +1,19 @@
 # Cloud Workspace Agent pilot
 
+## Browser startup and guided drafts, 2 January 2027
+
+Set `FRONTBASE_WORKSPACE_BROWSER=1` on Cloud to offer a browser starter to authenticated project managers. Remove the switch or restore the prior Worker version to roll back. Explicit project assignments remain authoritative. A malformed assignment fails closed. GET does not persist a profile. Existing saved states, including a disabled agent, take precedence. Editors require an explicit grant. Impersonation, platform administration and visitors remain outside this route.
+
+The starter uses Nano and MiniLM after device consent. It exposes only page listing and exact reads through the shared profile. A slow catalogue holds the first message in the composer. Hosted inference needs separate assignments and consent. This change does not enable a provider.
+
+Studio Test, docked Copilot and floating Copilot share the chat controller and OpenUI renderer. The supplied chart fixture exercises all three. The browser test uses Chrome and the native document API. Sharing a screen check on Pages grants no editor actions. Stopping and sharing again invalidates prior handles. The existing editor approval path remains separate. There is no debugger or AG-UI dependency in the tenant app.
+
+The coach uses a selected plain Heading and renders the model reply as editable text. It never executes instructions in a reply. The browser rechecks the agent revision and the existing Builder draft API checks the account, page hash and timestamp. A saved result must be read back. Undo requires the same checks. Publication remains a separate Builder operation. Test with `node scripts/qualify-cloud-workspace.mjs <pinned-media>` and `node scripts/test-cloud-copilot.mjs`.
+
+The signed local test used two project tabs and real Nano with MiniLM at 4,096 context. It delayed the model catalogue through the first Enter, generated a reply, resolved an exact page among competing titles and refused it after revocation. A selected fixture heading exercised decline, explicit editing of the proposed text, conditional save, persisted readback, undo and a competing save. The Cloud smoke separately publishes and withdraws disposable pages for two owners. No live customer page was published. Chrome with WebMCP enabled passed editor read, decline, one approval, stale handle and no mutation (`node scripts/qualify-cloud-workspace.mjs --native-ui-only`). A controlled provider exercised per-turn consent. These functional checks do not measure writing quality or qualify live hosted inference.
+
+### Earlier pilot evidence
+
 2 January 2027 · Developer Preview · Local verification against the source branch based on `e1fb1380`. The initial [review](../plans/frontagent-cloud-architecture-review.md) and [failure probes](frontagent-cloud-architecture-probes.md) describe the earlier implementation. The original source checks ran in isolation. The Cloud rollout below followed those checks.
 
 ## Cloud rollout on 2 January 2027
