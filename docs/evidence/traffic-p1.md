@@ -13,3 +13,25 @@
 ## Local evidence
 
 The traffic operations, attribution, visitor traffic and live layout serving tests passed. Fixtures covered changed metadata, canonical mismatch, disabled sources, tenant and role boundaries, repeated submissions, erasure, English and Arabic rendering and fresh tickets. The Traffic and GoogleReporting dashboard suites passed 26/26 after correcting form path extraction. The independent URL policy passed 5/5. No visitor credentials, form values or raw traffic logs are part of this record.
+
+## Deployment · 1 January 2027
+
+[PR #107](https://github.com/drmoyassine/frontbase-framework/pull/107) merged at `72ac6df7`. The merge tree matched `5d010909`. [All 14 PR jobs passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/53112824139) and [main passed](https://github.com/drmoyassine/frontbase-framework/actions/runs/53114601426). Both serial workspace builds and type checks passed. All eleven package sizes passed. Conformance measured 252 of 334, with 31 external exclusions, 50 expected refusals, one fixture blocker and no violations or unreachable operations. The four fixture and nine HTTP mutation tests, four Google suites and nine live layout suites passed. The pin repeated 26/26 dashboard tests with unchanged timeouts after a navigation test exceeded five seconds during concurrent builds.
+
+| Host | Live | Previous |
+| --- | --- | --- |
+| Study in USA | Worker 250, `f484634e`, isolated source `83cb3ef` | Worker 249, `18600f2c` |
+| Frontbase Cloud | Worker 88, `4fc4e611` | Worker 87, `60ecfd23` |
+| VPS | EasyPanel `cmycqw2p0009w07nw3ihh6c1n` | `cmycax0t6008v07nwf27r635y` |
+
+Both Workers were staged at zero traffic. Ten consumer modules and two Cloud modules matched their local builds. The respective 23 and 19 binding definitions were preserved. Cloud passed five community host tests and 29 smoke checks. Live Cloud and VPS dashboard entries matched local bytes, health and service worker requests succeeded and five anonymous API requests per host were denied. Authenticated Cloud and VPS journeys were not repeated.
+
+The independent consumer passed 14 bilingual pages, 20 controls, five verified image redirects, two retired-script misses, the unresolved application path and protected endpoints. Two runs of 12 program requests checked fresh tickets without submissions. Repeat median time to headers was 604 ms English and 1,009 ms Arabic before, then 256 ms and 346 ms after. The edge location changed from Cairo to Zurich, so these small samples do not establish a speedup. All seven historical 5xx samples from the two baseline windows returned 200 on recheck with the correct canonical. The original failure cause is unresolved.
+
+The authenticated consumer dashboard returned the correct apex canonical and both language links for each homepage and refused the known missing path. CRM attribution remains off. No leads, mail, bookings, Google collection or public discovery were enabled. ShapBot stays at 0%.
+
+### Open verification
+
+1. Compare the first full day from 1 January 08:44 UTC after the reporting delay on 2 January at 08:59 UTC. The private comparison excludes the cutover minute. Preserve per-version percentiles, crawler mix and application error counts. Do not present post-release targets as achieved yet.
+2. The authenticated dashboard showed Cloudflare reporting required reconnection before and after promotion. Its saved source is separate from the working operator CLI. Review the linked grant without creating a duplicate. Google reports were disconnected and managed sign-in unavailable. An approved web client and operator consent remain necessary.
+3. Recheck the consented rate after real opt-ins and confirmed outcomes become available. Keep delivery tests and automatic public changes separate.
