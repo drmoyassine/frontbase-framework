@@ -15,7 +15,9 @@ async function request(path:string,method='GET',body?:unknown){
  if(!response.ok||!data)throw Error(data?.detail||'Unable to load this resource. Check your permissions and connection.');
  return data;
 }
-export function ReportingHealth({status}:{status:ReportingStatus}){
+export function ReportingHealth({status:all,provider}:{status:ReportingStatus;provider?:'google'|'cloudflare'}){
+ const status=provider==='google'?{...all,host:undefined,cloudflareRenewal:false}:
+    provider==='cloudflare'?{...all,property:undefined,site:undefined}:all;
  const [result,set]=useState<string[]>([]), [checking,busy]=useState(false);
  const targets=[...(status.host?['cloudflare']:[]),...(status.property?['analytics']:[]),...(status.site?['search']:[])];
  if(!targets.length)return null;
@@ -38,7 +40,7 @@ export function ReportingHealth({status}:{status:ReportingStatus}){
    <span className={muted}>{[status.cloudflareRenewal&&'Cloudflare',(status.property||status.site)&&'Google'].filter(Boolean).join(' and ')||'Manual credentials'}
     {status.cloudflareRenewal||status.property||status.site?' · Access renews when reports load.':' · Update tokens with your provider.'}</span>
    <Button type="button" variant="outline" size="sm" className="ml-auto" disabled={checking} onClick={check}
-     title="Read one day from each linked service without enabling visitor tracking.">{checking?'Checking…':'Check reporting access'}</Button>
+     title="Read one day from the linked services on this card without enabling visitor tracking.">{checking?'Checking…':'Check reporting access'}</Button>
    <div role="status" className="basis-full empty:hidden">{result.map(line=><p key={line}>{line}</p>)}</div>
  </div>;
 }

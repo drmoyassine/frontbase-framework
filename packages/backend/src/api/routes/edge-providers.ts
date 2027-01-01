@@ -283,6 +283,33 @@ export function registerEdgeProvidersRoutes(
         } catch { /* revocation never blocks disconnect */ }
     };
 
+    // Inspect local references on demand. No resource names or configuration leave the server.
+    async function cloudflareUses(tenant:string,id:string) {
+        const store=p2(tenant), uses=new Set<string>();
+        const references=(value:unknown):boolean=>value===id || (!!value && typeof value==='object'
+            && Object.values(value).some(references));
+        const key='vu:report:cloudflare';
+        const report=await store.getSetting(key);
+        if(report!==null){
+            if(!secretCipher.isEncrypted(report))throw Error('invalid_report');
+            const grant=JSON.parse(await secretCipher.decrypt(report));
+            if(grant.key!==key||grant.tenant!==tenant||!grant.data)throw Error('invalid_report');
+            if(grant.data.connection===id)uses.add('Analytics');
+        }
+        if(await kvFor(tenant).getJson<string|null>('workspace_agent_provider_id',null)===id)uses.add('Workspace agent');
+        for(const row of await store.listEdgeResources()){
+            if(row.id===id||String(row.kind).startsWith('oauth_'))continue;
+            if(references(await store.decodeEdgeResourceConfig(row.config)))uses.add('Infrastructure');
+        }
+        for(const bucket of await store.listBuckets()){
+            if(references(await store.decodeEdgeResourceConfig(bucket.config)))uses.add('Storage');
+        }
+        for(const source of await store.listDatasources()){
+            if(references((await store.getDatasourceConfig(String(source.id)))?.config))uses.add('Data sources');
+        }
+        return [...uses];
+    }
+
     // DELETE /api/edge-providers/{provider_id}
     app.delete('/api/edge-providers/:provider_id', async (c) => {
         const id = c.req.param('provider_id');
@@ -290,6 +317,11 @@ export function registerEdgeProvidersRoutes(
         if (!existing) return providerNotFound(c);
         if (existing.provider === scannerProvider && await scannerAccountInUse(p2(c.get('tenant')), id))
             return c.json({ detail: 'Choose another scanner for the buckets using this account before removing it.' }, 409);
+        if(existing.provider==='cloudflare'){
+            const uses=await cloudflareUses(c.get('tenant'),id).catch(()=>null);
+            if(!uses)return c.json({detail:'Cannot verify dependencies. Connection retained.'},409);
+            if(uses.length)return c.json({detail:'Reassign these services before removing the connection: '+uses.join(', ')},409);
+        }
         await revokeOnDisconnect(c.get('tenant'), existing);
         await p2(c.get('tenant')).deleteEdgeResource(id);
         c.header('content-type', 'application/json');
@@ -301,6 +333,11 @@ export function registerEdgeProvidersRoutes(
         const store = p2(c.get('tenant'));
         const provider = await providerFor(c.get('tenant'), c.req.param('provider_id'));
         if (!provider) return providerNotFound(c);
+        if(provider.provider==='cloudflare'&&c.req.query('usage')==='1'){
+            c.header('Cache-Control','no-store');
+            const uses=await cloudflareUses(c.get('tenant'),String(provider.id)).catch(()=>null);
+            return uses?c.json({uses}):c.json({detail:'Cannot verify dependencies.'},409);
+        }
         const view = await providerView(store, provider);
         if (!view.has_credentials) {
             return c.json({ detail: 'No credentials stored for this provider' }, 404);

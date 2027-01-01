@@ -192,7 +192,10 @@ export const edgeInfrastructureApi = {
     },
     deleteProvider: async (id: string): Promise<void> => {
         const res = await fetch(`${API_BASE}/api/edge-providers/${id}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error('Failed to delete provider');
+        if (!res.ok) {
+            const info = res.status === 409 ? await res.json().catch(() => null) : null;
+            throw new Error(info?.detail || 'Failed to delete provider');
+        }
     },
 
     // Engines
