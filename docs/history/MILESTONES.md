@@ -1,6 +1,6 @@
-Framework integration · Claimed for reconciliation of Visitors & Users with main, CI, isolated consumer rollout and production verification.
+1 January 2027 · [Integrated release and next work](../plans/integrated-analytics-rollout.md). PR #105 merged, CI green, and all three instances updated. Study in USA remains separately pinned. Production checks were anonymous.
 
-2026-12-31 · [CA-1–6](../evidence/serving-traffic-google.md) implemented and tested locally. Google registration, operator configuration, real consent and deployment remain open.
+2026-12-31 · [CA-1–6](../evidence/serving-traffic-google.md) implemented and tested locally. Deployment completed on January 1. Google registration, operator configuration and real consent remain open.
 
 2026-12-31 · [PERF-1–3 and INT-1–3](../evidence/serving-traffic-google.md) implemented and tested in isolation. Matched production measurements remain open.
 

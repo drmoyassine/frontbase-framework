@@ -1,6 +1,8 @@
 # Public serving and traffic intelligence
 
-31 December 2026 · [Parallel implementation tested locally](../evidence/serving-traffic-google.md). Production measurement pending. Review branch base dacba28c, isolated consumer source 15ac024. Production stays on Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
+1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
+
+31 December 2026 · [Parallel implementation tested locally](../evidence/serving-traffic-google.md). Production measurement pending. Review branch base dacba28c, isolated consumer source 15ac024. The pre-rollout baseline was Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
 
 ## Baseline and measurement
 
@@ -24,4 +26,4 @@ The seven-day Cloudflare sample ending 31 December at 20:22 UTC contained about 
 
 Keep source and focused tests partitioned between streams. Run heavy builds serially. Record exact checks, failures and untested paths. Require regression, authorization, privacy and compatibility gates before any future rollout. Compare matched traffic mix and time windows before claiming gains. Directional goals are zero resource failures, CPU p95 below 30 ms, wall p95 below 1 s, fewer than four subrequests per success and under 10% slow program renders.
 
-Later work remains separate. PERF-4 covers verified asset recovery, redirects and low-cost misses. PERF-5 covers matched production qualification. INT-4–6 cover SEO and AI search audits, localized facts and consented attribution. No live rollout, automated public changes or full-site crawl in this assignment.
+Later work remains separate. PERF-4 covers verified asset recovery, redirects and low-cost misses. PERF-5 covers matched production qualification. INT-4–6 cover SEO and AI search audits, localized facts and consented attribution. The separately authorized release is recorded above. Automated public changes and full-site crawling remain outside this scope.
