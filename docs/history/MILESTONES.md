@@ -1,4 +1,4 @@
-2 January 2027 · [Cloud Workspace Agent P0.1–P0.4](../evidence/cloud-workspace-pilot.md) · Read-only source pilot with signed project fixtures, Studio, Browser Nano, Docker Nano and Qwen, and an isolated Workers AI request. Deployed candidate and guided edits remain open. No rollout.
+2 January 2027 · [Cloud Workspace Agent P0.1–P0.4](../evidence/cloud-workspace-pilot.md#cloud-rollout-on-2-january-2027) · #111 merged as 769d3f2e. Cloud v92 deployed without assignments. A disposable browser pilot verified Studio, local Nano and MiniLM, read-only tools and revocation. Production hosted providers, wider activation and guided edits remain open.
 
 2027-01-01 · [Cloud harness review](../plans/frontagent-cloud-architecture-review.md) · The browser prototype reuses FrontAgent generation. Project-scoped profile resolution, user settings isolation, runtime grants and a read-only WebMCP consumer remain open. The proposed P0.1–P0.6 sequence starts with a real generated reply and a revocable project read.
 
