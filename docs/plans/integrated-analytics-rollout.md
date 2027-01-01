@@ -1,5 +1,7 @@
 # Integrated release and next work
 
+1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. Production qualification, client registration and Google consent tracked separately.
+
 ## Release record
 
 [PR #105](https://github.com/drmoyassine/frontbase-framework/pull/105) reconciled Visitors & Users, site branding, team invitations, analytics, public serving and Connected Accounts with Cloud publishing and FrontAgent on main. The integrated application source is `9c03d186`. The final test-only follow-up `c700c347` updated the two-customer browser journey to use Visitors & Users → Team and assert the legacy settings redirect. PR #105 merged at `84e93b25`. [Pull request checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53065728169) · [Main checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53067750070).

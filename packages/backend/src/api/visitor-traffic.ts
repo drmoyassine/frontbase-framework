@@ -217,6 +217,8 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
                     add('crawlerPages',claim+' · '+hit.page,n);
                     if(hit.latency==='1 s or more')add('slowCrawlers',claim+' · '+hit.page,n);
                 }
+                if(hit.status===404)add('missingByLocale',hit.locale+' · '+hit.page,n);
+                if(hit.status===200&&signal.segment==='bots')add('discoveredByLocale',hit.locale+' · '+hit.page,n);
                 if(hit.status>=400)add('problemPages',hit.page+' · '+hit.status,n);
                 if(hit.status>=400)add('failures',claim+' · '+hit.status,n);
                 if(hit.latency==='1 s or more')add('slow',hit.page,n);
@@ -272,7 +274,7 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
 }
 
 import {teamGrants} from './team-policy.js';
-export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string,resolve?:(tenant:string,r:Request)=>Promise<Response|null>){
+export function registerTraffic(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,clock:()=>string,resolve?:(tenant:string,r:Request,audit?:boolean)=>Promise<Response|null>){
     const root='/api/visitors';
     app.use(root+'/*',async(c,next)=>{
         const user=c.get('principal')?.user as {role?:string}|undefined;

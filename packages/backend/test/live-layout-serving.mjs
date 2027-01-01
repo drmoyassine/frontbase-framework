@@ -202,6 +202,8 @@ assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase
  const project=async(url,headers={})=>renderLiveLayoutPublication(db,'one',new Request('https://live.example'+url,{headers}),{...options,discoveryOnly:true});
  const doc=await (await project('/first/')).json();
  assert.deepEqual(Object.keys(doc).sort(),['canonical','description','locale','title']);
+ const audit=await (await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),{...options,discoveryOnly:true,auditMetadata:true})).json();
+ assert.equal(audit.canonical,doc.canonical);assert.ok(Array.isArray(audit.alternates));assert.equal(typeof audit.structured,'boolean');
  assert.match(doc.title,/First title/);
  assert.equal((await project('/first/',{cookie:'private=1'})).status,404);
  assert.equal((await project('/no-such-article/')).status,404);

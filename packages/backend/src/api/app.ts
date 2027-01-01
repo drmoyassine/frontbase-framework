@@ -615,8 +615,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
-    const resolvePublicFields=(owner:string,request:Request)=>
-        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,offlineLists:deps.cloudMode||!request.headers.has('X-Frontbase-Offline')?undefined:deps.offlineLists,
+    const resolvePublicFields=(owner:string,request:Request,auditMetadata=false)=>
+        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,auditMetadata,offlineLists:deps.cloudMode||!request.headers.has('X-Frontbase-Offline')?undefined:deps.offlineLists,
             host:{syncFor:syncStoreFor,accountConfigFor,externalFetch},liveQuery:publishedLiveQuery(input=>app.fetch(input)),
             resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true)});
     registerDiscovery(app,runner,deps.requestTenant??(async()=>deps.cloudMode?undefined:'_root'),resolvePublicFields);

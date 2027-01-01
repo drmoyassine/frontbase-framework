@@ -55,6 +55,7 @@ export interface LiveLayoutServingOptions{
     indexingOnly?:boolean;
     /** Server-internal projection of indexable, anonymous metadata only. */
     discoveryOnly?:boolean;
+    auditMetadata?:boolean;
     /** Only the authenticated inline layout draft needs unbound sample values. */
     bindingEditor?:boolean;
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
@@ -362,7 +363,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                 audience.authenticated||audience.userId||audience.contactType||audience.permissionLevel||
                 request.headers.has('Authorization')||request.headers.has('Cookie')||
                 !seo.canonical.startsWith('https://'))return new Response(null,{status:404,headers});
-            return Response.json({canonical:seo.canonical,locale,title:seo.title,description:seo.description},{headers});
+            const metadata={canonical:seo.canonical,locale,title:seo.title,description:seo.description};
+            if(!options.auditMetadata)return Response.json(metadata,{headers});
+            const alternatives=liveAlternates(policy.policy,recordIdentity,publication.locales,sourceLocale,
+                sourceUrl.pathname,publication.configuration.site.origin,resolved.policyPlan.indexing);
+            return Response.json({...metadata,image:!!seo.image,structured:!!seo.structuredData,
+                alternates:alternatives?.map(a=>a.language)??[],multilingual:publication.locales.length>1},{headers});
         }
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)

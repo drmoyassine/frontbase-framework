@@ -43,7 +43,7 @@ export function previewQueue(cfg:Config,findings:ReturnType<typeof analyze>,now:
     return findings.filter(f=>p.codes.some(code=>code===f.code)&&!cfg.queue.some(q=>f.code===q.code)).slice(0,Math.min(p.budget,5-cfg.queue.length));
 }
 
-export function registerInsightAdmin(app:App,db:DbRunner,read:(tenant:string)=>Promise<{findings:Review[];truncated:boolean}>,resolve?: (tenant:string,req:Request)=>Promise<Response|null>){
+export function registerInsightAdmin(app:App,db:DbRunner,read:(tenant:string)=>Promise<{findings:Review[];truncated:boolean}>,resolve?: (tenant:string,req:Request,audit?:boolean)=>Promise<Response|null>){
     const url='/api/visitors/operations';
     app.get(url,async c=>{
         const tenant=c.get('tenant'),{cfg}=await state(db,tenant);
@@ -61,6 +61,30 @@ export function registerInsightAdmin(app:App,db:DbRunner,read:(tenant:string)=>P
         const actor=String(user.id??user.sub??'administrator');
         const changed=async(patch:Partial<Config>,message:string,output:object={})=>
             await save(patch,actor,message)?c.json({ok:true,...output}):c.json({detail:'Refresh and retry.'},409);
+        if(body.action==='audit-page'){
+            const parsed=z.object({revision:z.number(),path}).strict().safeParse(body.input);
+            if(!parsed.success||!resolve)return c.json({detail:'Enter one published path ending in /.'},422);
+            try{
+                // Only this tenant's public projection, without cookies, credentials or arbitrary URLs.
+                const location=parsed.data.path;
+                const res=await resolve(tenant,new Request(origin+location,{signal:AbortSignal.timeout(8000)}),true);
+                if(!res||res.status===404)return c.json({detail:'No public indexable page at this path.'},404);
+                if(res.status!==200)return c.json({detail:'Public page could not be verified.'},503);
+                const doc=await res.json() as {canonical:string;locale:string;title:string;description:string;
+                    image:boolean;structured:boolean;alternates:string[];multilingual:boolean};
+                const issues:string[]=[];
+                const canonical=new URL(doc.canonical);
+                if(canonical.pathname!==location||canonical.search||canonical.hash)issues.push('Check the canonical path for this language.');
+                if(!doc.title.trim())issues.push('Add a descriptive title.');
+                if(!doc.description.trim()||doc.description===doc.title||doc.description.startsWith(doc.title+' · '))
+                    issues.push('Write a distinct summary in the page language.');
+                if(!doc.image)issues.push('Add a share image.');
+                if(!doc.structured)issues.push('Review structured data.');
+                if(doc.multilingual&&!doc.alternates.includes(doc.locale))issues.push('Review language alternates and indexability.');
+                return c.json({checkedAt:new Date().toISOString(),locale:doc.locale,canonical:doc.canonical,
+                    title:doc.title.slice(0,240),description:doc.description.slice(0,900),alternates:doc.alternates,issues});
+            }catch{return c.json({detail:'Metadata unavailable. Retry the check.'},503)}
+        }
         if(body.action==='check-repair'||body.action==='arm'){
             if(body.action==='arm'&&!['owner','master_admin','tenant_admin'].includes(String(c.get('principal')?.user?.role)))return c.json({detail:'Owner authorization required.'},403);
             const parsed=replacement.safeParse(body.input);
@@ -146,8 +170,8 @@ export function registerDiscovery(app:App,db:DbRunner,tenantFor:(req:Request)=>P
         const response=await read(tenant,new Request(cfg.origin+location,{signal}));
         if(response?.status!==200)return null;
         const data=await response.json() as Record<string,string>;
-        if(!data.canonical||new URL(data.canonical).pathname!==location||!data.title||!data.description)return null;
-        return {canonical:data.canonical,locale:data.locale,title:data.title.slice(0,240),description:data.description.slice(0,900)};
+        if(data.canonical!==cfg.origin+location||!data.locale||!data.title?.trim()||!data.description?.trim())return null;
+        return {canonical:data.canonical,locale:data.locale,readAt:new Date().toISOString(),title:data.title.slice(0,240),description:data.description.slice(0,900)};
     }
     const deadline=async<T,>(req:Request,fn:(s:AbortSignal)=>Promise<T>)=>{
         const signal=AbortSignal.any([req.signal,AbortSignal.timeout(8000)]);
@@ -177,7 +201,7 @@ export function registerDiscovery(app:App,db:DbRunner,tenantFor:(req:Request)=>P
                 const escape=(s:string)=>s.replace(/[\r\n]/g,' ').replace(/[^\p{L}\p{N} .,،-]/gu,' ');
                 c.header('Content-Type','text/markdown; charset=utf-8');
                 if(next)c.header('Link','<'+root+'/sources?format=markdown&offset='+next+'>; rel="next"');
-                return c.body(items.map(i=>'## '+escape(i.title)+'\n\n'+escape(i.description)+'\n\n'+i.canonical).join('\n\n'));
+                return c.body(items.map(i=>'## '+escape(i.title)+'\n\n'+escape(i.description)+'\n\n'+escape(i.locale)+' · '+i.readAt+'\n\n'+i.canonical).join('\n\n'));
             }
             return c.json({version:1,readAt:new Date().toISOString(),items,next});
         }catch{return c.body(null,503)}
@@ -207,7 +231,7 @@ export function registerDiscovery(app:App,db:DbRunner,tenantFor:(req:Request)=>P
                     if(!page||page.canonical!==cfg.origin+job.path)return null;
                     const item=await approvedRecord(r=>read(tenant,r),page.canonical,cfg.record!,job.recordId,signal);
                     if(!item||item.locale!==page.locale)return null;
-                    return {canonical:page.canonical,locale:page.locale,readAt:at,recordId:job.recordId,fields:item.fields};
+                    return {canonical:page.canonical,locale:page.locale,readAt:new Date().toISOString(),recordId:job.recordId,fields:item.fields};
                 });
                 if(!row||(await state(db,tenant)).raw!==raw)return c.body(null,404);
                 outcome='completed';
@@ -219,7 +243,7 @@ export function registerDiscovery(app:App,db:DbRunner,tenantFor:(req:Request)=>P
                     signal.throwIfAborted();
                     const item=await project(tenant,cfg,loc,signal);
                     if(!item)return null;
-                    rows.push({canonical:item.canonical,locale:item.locale,readAt:at,fields:Object.fromEntries(job.fields.map(k=>[k,item[k]]))});
+                    rows.push({canonical:item.canonical,locale:item.locale,readAt:item.readAt,fields:Object.fromEntries(job.fields.map(k=>[k,item[k]]))});
                 }
                 return rows;
             });

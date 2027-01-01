@@ -51,14 +51,20 @@ export async function attribution(db:DbRunner,tenant:string,from:string,at:strin
         JOIN public_inquiries p ON p.tenant_slug=s.tenant_slug AND s.key='vu:c:'||substr(p.created_at,1,10)||':'||p.id
         WHERE s.tenant_slug=? AND s.key>=? AND s.key<? AND p.expires_at>? AND p.created_at<=?
         ORDER BY s.key DESC LIMIT 1001`,[tenant,prefix+from,prefix+'9',at,at]);
+    const bySource=new Map<string,{channel:string;linked:number;confirmed:number;won:number}>();
     const totals=new Map<string,number>();
     const add=(k:string,n=1)=>totals.set(k,(totals.get(k)??0)+n);
     for(const r of entries.slice(0,1000)){
         const {channel,kind,outcome}=JSON.parse(String(r.value)) as Link;
+        const group=bySource.get(channel)??{channel,linked:0,confirmed:0,won:0};
+        group.linked++;
+        if(outcome)group.confirmed++;
+        if(outcome?.stage==='won')group.won++;
+        bySource.set(channel,group);
         add(channel+' · '+kind);
         if(r.workflow_status==='completed')add(channel+' · workflow completed');
         if(outcome)add(channel+' · '+outcome.stage);
         if(outcome?.stage==='won')add(channel+' · '+outcome.currency+' minor units',outcome.amountMinor);
     }
-    return {rows:[...totals],partial:entries.length>1000};
+    return {rows:[...totals],sources:[...bySource.values()],partial:entries.length>1000};
 }

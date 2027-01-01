@@ -12,6 +12,30 @@ function mount(tab:string,data=report){
     const fn=vi.fn().mockImplementation(async()=>new Response(JSON.stringify(data)));
     vi.stubGlobal('fetch',fn);render(<TooltipProvider><Traffic tab={tab}/></TooltipProvider>);return fn;
 }
+it('shows consented win rates only for complete reports',async()=>{
+ const outcomes={sources:[{channel:'Search',linked:4,confirmed:2,won:1}],rows:[['Search · won',1]],partial:false};
+ const data={...report,outcomes};
+ mount('analytics',data);fireEvent.click(await screen.findByText('Conversions'));
+ expect(screen.getByText('25.0%')).toBeTruthy();cleanup();
+ outcomes.partial=true;
+ mount('analytics',data);fireEvent.click(await screen.findByText('Conversions'));
+ expect(screen.queryByText('25.0%')).toBeNull();expect(screen.getByText('Search')).toBeTruthy();
+});
+it('reviews one published path and clears stale facts on edits',async()=>{
+ const fn=mount('analytics');
+ fireEvent.click(await screen.findByText('Intelligence'));
+ fn.mockResolvedValueOnce(new Response(JSON.stringify({revision:1,automation:{codes:[],budget:0},log:[],queue:[]})));
+ const details=screen.getByText('Review policy & audit').parentElement!;
+ details.setAttribute('open','');
+ const path=await screen.findByLabelText('Published path');
+ fireEvent.change(path,{target:{value:'/ar/'}});
+ fn.mockResolvedValueOnce(new Response(JSON.stringify({locale:'ar',title:'دليل',description:'كتب',alternates:['en','ar'],issues:[],checkedAt:new Date().toISOString()})));
+ fireEvent.click(screen.getByText('Check page'));
+ expect(await screen.findByText('دليل')).toBeTruthy();
+ expect(JSON.parse(fn.mock.calls.at(-1)![1].body)).toEqual({action:'audit-page',input:{revision:1,path:'/ar/'}});
+ fireEvent.change(path,{target:{value:'/'}});
+ expect(screen.queryByText('دليل')).toBeNull();
+});
 afterEach(()=>{sessionStorage.clear();cleanup();vi.unstubAllGlobals()});
 it('shows requests without a user provider and separates receipt counts from page goals',async()=>{
     mount('analytics');
