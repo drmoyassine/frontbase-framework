@@ -10,9 +10,17 @@ const secret=randomUUID();
 const db=sqliteRunner(':memory:');await migrateUp(db);
 const origin='https://school.test',account='a'.repeat(32),zone='b'.repeat(32),other='c'.repeat(32);
 const first=randomUUID(),second=randomUUID();
+let renewals=0;
 let mode='',calls=0,auth='',revoke=false;
 const mock=async(url,init)=>{
     const u=new URL(url);
+    if(u.hostname==='dash.cloudflare.com'){
+        assert.equal(u.pathname,'/oauth2/token');
+        assert.equal(new URLSearchParams(init.body).get('refresh_token'),'old-authorization');
+        renewals++;
+        await new Promise(resolve=>setTimeout(resolve,25));
+        return Response.json({access_token:second,refresh_token:'new-authorization',expires_in:3600});
+    }
     calls++;
     assert.equal(u.origin,'https://api.cloudflare.com');
     auth=new Headers(init.headers).get('authorization');
@@ -35,8 +43,9 @@ const mock=async(url,init)=>{
     if(u.pathname.endsWith('/workers/routes'))return ok([{pattern:'school.test/*',script:'project'},...(mode==='ambiguous'?[{pattern:'school.test/*',script:'backup'}]:[])]);
     throw Error('unexpected request');
 };
-const app=await createApiApp({makeRunner:async()=>db,sessionSecret:secret,externalFetch:mock,
+const makeApp=providerOAuth=>createApiApp({makeRunner:async()=>db,sessionSecret:secret,externalFetch:mock,providerOAuth,
     resolvePrincipal:async req=>({tenant:req.headers.get('tenant'),user:{role:req.headers.get('role'),id:'qa'}})});
+let app=await makeApp();
 async function call(path,data,tenant='_root',role='owner',method=data?'POST':'GET'){
     const r=await app.fetch(new Request(origin+'/api/'+path,{method,headers:{origin,tenant,role,'content-type':'application/json'},body:data?JSON.stringify(data):undefined}));
     const raw=await r.text();
@@ -169,4 +178,20 @@ assert.deepEqual(same[0].provider_metadata.grants,['Workers','D1','Workers KV','
 assert(!JSON.stringify(same).includes(originalKey)&&!JSON.stringify(same).includes('hidden.scope'));
 assert(!(await call('edge-providers/',undefined,'other')).data.some(r=>pair.includes(r.id)));
 assert(!listed.find(r=>r.id===imported)?.provider_metadata?.grants?.includes('Analytics'));
+app=await makeApp({origin,clients:{cloudflare:{provider:'cloudflare',clientId:'test',scopes:[],redirectUri:origin+'/api/provider-oauth/cloudflare/callback'}}});
+const rotating=await create({access_token:first,api_token:first,oauth:{provider:'cloudflare',expires_at:1,refresh_token:'old-authorization'}});
+assert.equal((await scan({connection:rotating},'other')).status,422);
+assert.equal(renewals,0);
+const duplicate=await Promise.all([scan({connection:rotating}),scan({connection:rotating})]);
+assert.deepEqual(duplicate.map(r=>r.status),[200,200]);
+assert.equal(renewals,1);
+assert.equal(auth,'Bearer '+second);
+const [encrypted]=await db.query('SELECT config FROM edge_resources WHERE id=?',[rotating]);
+assert(!encrypted.config.includes('new-authorization'));
+const renewed=JSON.parse(await cipher.decrypt(encrypted.config));
+assert.equal(renewed.oauth.refresh_token,'new-authorization');
+assert.equal(renewed.cloudflare_refresh_lease,undefined);
+assert.equal(renewed.api_token,second);
+assert.equal(renewed.access_token,second);
+console.log('PASS Cloudflare demand renewal, concurrent readers, isolation, encrypted rotation');
 console.log('PASS same-identity grouping, tenant isolation, allowlisted capability hints');

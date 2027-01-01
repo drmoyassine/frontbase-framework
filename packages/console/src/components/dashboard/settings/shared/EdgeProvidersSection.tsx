@@ -17,6 +17,7 @@ import { datasourcesApi } from '@/modules/dbsync/api';
 import { ConnectProviderDialog } from './ConnectProviderDialog';
 import { KaggleDeployments } from './KaggleDeployments';
 
+import {ReportingHealth} from '../../TrafficIntelligence';
 import {Capability,Services} from './AccountCapabilities';
 import {useReportingCapabilities} from '../../TrafficIntelligence';
 import {reportingProviders} from '../../reportingCatalog';
@@ -262,6 +263,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                 />
             </CardHeader>
             <CardContent className="min-w-0 space-y-3">
+                {ready&&<ReportingHealth key={JSON.stringify(status)} status={status}/>}
                 {reports.message&&<p role="status" className="text-sm">{reports.message}</p>}
                 {isError&&<p role="alert">Unable to load saved accounts. Refresh accounts to retry.</p>}
                 {target&&!isLoading&&!saved(target)&&<p role="alert">The selected account is unavailable. Choose a saved connection.</p>}

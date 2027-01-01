@@ -13,6 +13,7 @@ const receiverSecret=secret(),client='12345-console.apps.googleusercontent.com',
 const root='/api/visitors/providers/';
 const db=sqliteRunner(':memory:');
 await migrateUp(db);
+let failReport=false,latestRefresh;
 let scope='',writes=0,revoked=false,rotation=false,invalidScope=false;
 const prefix='https://www.googleapis.com/auth/';
 const google=async (url,init)=>{
@@ -24,11 +25,13 @@ const google=async (url,init)=>{
         assert.equal(form.get('client_secret'),clientSecret);
         const edit=scope.includes('analytics.edit')||scope.endsWith('/webmasters');
         const exchange=form.get('grant_type')==='authorization_code';
+        if(!exchange)latestRefresh=form.get('refresh_token');
         if(exchange)assert.ok(form.get('code_verifier').length>=43);
         return reply({token_type:'Bearer',access_token:'test-access-token',scope:invalidScope?prefix+'analytics.edit':scope,
             ...(!edit&&(exchange||rotation)&&{refresh_token:rotation?'replacement-handle':'test-refresh-token'})});
     }
     assert.equal(new Headers(init.headers).get('authorization'),'Bearer test-access-token');
+    if(failReport&&u.hostname==='analyticsdata.googleapis.com')return replyDenied();
     if(u.hostname==='analyticsadmin.googleapis.com'){
         if(u.pathname.endsWith('/accountSummaries'))return reply({accountSummaries:[
             {account:'accounts/10',displayName:'QA',propertySummaries:[{property:'properties/20',displayName:'Existing'}]}]});
@@ -136,10 +139,11 @@ assert.equal((await api('google/select',{revision:info.revision,property:'999'})
 const link={revision:info.revision,property:'20',site:'sc-domain:example.test'};
 await body(await api('google/select',link));
 assert.equal((await api('google/select',link)).status,409);
-rotation=true;
-await body(await api('read/analytics'));
-rotation=false;
+rotation=true;failReport=true;
+assert.equal((await api('read/analytics')).status,503);
+rotation=false;failReport=false;
 await body(await api('read/search'));
+assert.equal(latestRefresh,'replacement-handle');
 revoked=true;
 assert.equal((await api('read/analytics')).status,503);
 revoked=false;

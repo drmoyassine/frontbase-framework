@@ -1,3 +1,5 @@
+1 January 2027 · [Reporting continuity](../plans/unified-connected-accounts.md). Local build, checks, package budgets, OAuth and relay gates, HTTP and conformance mutations, Google reporting and 27 UI tests passed. Tenant-scoped Cloudflare renewal and early Google rotation persistence covered by synthetic grants. One existing analytics test exceeded five seconds under load and passed on the serial rerun with a 30 second allowance. Live consent, provider reads and rollout require separate confirmation.
+
 1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. PR #107 deployed to the independent consumer, Cloud and VPS. Keep live Google consent, Cloudflare report reconnection and a full post-release day open.
 
 1 January 2027 · [Integrated release and next work](../plans/integrated-analytics-rollout.md). PR #105 merged, CI green, and all three instances updated. Study in USA remains separately pinned. Production checks were anonymous.

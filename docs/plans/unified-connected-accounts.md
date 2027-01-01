@@ -1,5 +1,9 @@
 # Unified Connected Accounts
 
+Operators can set FRONTBASE_GOOGLE_REPORT_ORIGIN to the exact HTTPS dashboard origin in addition to FRONTBASE_GOOGLE_REPORT_RELAY_URL and FRONTBASE_GOOGLE_REPORT_RECEIVER_SECRET. Without an override the installation public origin applies. [Receiver registration](../../examples/oauth-relay/README.md) is server-side. Link reports in Settings → Connected Accounts. Check reporting access reads a single day for each selected service and bypasses cached responses. It sends no visitor events. Missing permissions, revoked grants and installations without renewal credentials still require operator action. A linked status alone is not a live provider check.
+
+1 January 2027 · Reporting continuity. Use one dedicated Google web application on the shared relay and one receiver key per installation. Start with approved testers only. Offer read-only Google sign-in and a manual client fallback. Check linked services individually on demand. Renew expiring Cloudflare grants with a tenant-scoped lease and save Google rotation before report retrieval. Verify failures, isolation, concurrent requests and deployment rollback. Consent, visitor collection and traffic controls remain independent.
+
 1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
 
 ## CA-1–6 · Google authorization, discovery and creation

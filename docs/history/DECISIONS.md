@@ -1,3 +1,5 @@
+2027-01-01 · [Reporting access](../plans/unified-connected-accounts.md). Centralize the Google client on the confidential relay and use separate installation receiver keys. Keep scope upgrades and collection opt-in. Renew before reporting requests and preserve manually supplied tokens. An explicit HTTPS reporting origin may be configured independently of the installation login origin.
+
 2026-12-31 · [Google reporting](../plans/unified-connected-accounts.md). Distinguish reporting, resource creation and visitor tracking. Default to read-only discovery and require explicit optional write grants.
 
 2026-12-31 · [Public serving and traffic intelligence](../plans/serving-and-traffic-qualification.md). Separate reusable public data from per-request authorization and form issuance. Keep traffic classifications distinct from verified identity, access policy and consent.

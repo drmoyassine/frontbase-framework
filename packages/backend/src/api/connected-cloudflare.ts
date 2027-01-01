@@ -13,12 +13,22 @@ const domain=z.string().max(253).regex(/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/)
 
 // Resolve the connection within the authenticated tenant on every use.
 // Keep the secret and revision local to this request.
-export async function reportingSource(store:Phase2Store,connection:string){
+type Renew=(id:string)=>Promise<unknown>;
+export async function reportingSource(store:Phase2Store,connection:string,renew?:Renew,inspect=false):Promise<{
+    token:string;known:Map<string,string>;renewable:boolean;revision:unknown;label:string;
+}>{
     const row=await store.getEdgeResource(providerId.parse(connection));
     if(!row||row.kind!=='provider'||row.provider!=='cloudflare'||row.status!=='active')throw Error('reconnect');
     const config=await store.decodeEdgeResourceConfig(row.config);
-    const oauth=config.oauth as {expires_at?:number;accounts?:Choice[];provider?:string}|undefined;
-    if(oauth&&(oauth.provider&&oauth.provider!=='cloudflare'||oauth.expires_at!=null&&!(oauth.expires_at>Date.now())))throw Error('reconnect');
+    const oauth=config.oauth as {refresh_token?:string;expires_at?:number;accounts?:Choice[];provider?:string}|undefined;
+    if(oauth?.provider&&oauth.provider!=='cloudflare')throw Error('reconnect');
+    const renewable=!!(renew&&oauth?.provider==='cloudflare'&&oauth.refresh_token&&typeof oauth.expires_at==='number');
+    if(renewable&&!inspect&&oauth!.expires_at!<=Date.now()+30000){
+        await renew!(connection);
+        // Re-read the active row after the lease, including its new encrypted revision.
+        return reportingSource(store,connection);
+    }
+    if(oauth?.expires_at!=null&&!(oauth.expires_at>Date.now())&&!(inspect&&renewable))throw Error('reconnect');
     const token=config.access_token??config.api_token??config.apiToken??config.token??config.accessToken;
     if(typeof token!=='string'||!/^[!-~]{8,4096}$/.test(token))throw Error('reconnect');
     const known=new Map<string,string>();
@@ -27,12 +37,12 @@ export async function reportingSource(store:Phase2Store,connection:string){
     if(Array.isArray(oauth?.accounts))for(const a of oauth.accounts){
         if(resourceId.safeParse(a?.id).success)known.set(a.id,name(a.name)||a.id);
     }
-    return {token,known,revision:row.config,label:name(row.name)};
+    return {token,known,renewable,revision:row.config,label:name(row.name)};
 }
 
-export async function discoverCloudflare(send:Send,store:Phase2Store,input:unknown){
+export async function discoverCloudflare(send:Send,store:Phase2Store,input:unknown,renew?:Renew){
     const {connection,account,zone}=selector.parse(input);
-    const source=await reportingSource(store,connection);
+    const source=await reportingSource(store,connection,renew);
     const warnings:string[]=[];
     const list=async(path:string,permission:string,pages=false)=>{
         const items:any[]=[];
@@ -91,13 +101,13 @@ export async function discoverCloudflare(send:Send,store:Phase2Store,input:unkno
 }
 
 const setupRequest=z.object({host:domain}).strict();
-export async function deploymentReport(send:Send,store:Phase2Store,input:unknown,origin:string){
+export async function deploymentReport(send:Send,store:Phase2Store,input:unknown,origin:string,renew?:Renew){
     const {host}=setupRequest.parse(input);
     const rows=(await store.listEdgeResources('provider')).filter(row=>row.status==='active'&&
         row.provider==='cloudflare'&&String(row.id).startsWith('oauth-setup:'));
     if(rows.length!==1)throw Error('choose');
     const connection=providerId.parse(rows[0]!.id);
-    const source=await reportingSource(store,connection);
+    const source=await reportingSource(store,connection,renew);
     const account=connection.split(':').at(-1)!;
     if(!source.known.has(account))throw Error('choose');
     const inventory=await discoverCloudflare(send,store,{connection,account});

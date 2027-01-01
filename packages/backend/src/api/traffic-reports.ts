@@ -51,8 +51,8 @@ const googleToken=async(send:Remote,g:z.infer<typeof google>,args:Record<string,
 type Line=[string,number];
 const clean=(s:unknown)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').slice(0,120);
 const num=(v:unknown)=>{const n=Number(v);if(!Number.isFinite(n))throw Error('invalid');return n};
-export async function googleReport(send:Remote,g:Google,kind:string,days:number,path?:string,tenant='',host?:ReturnType<typeof reportingHost>){
-    const token=await readToken(send,g,tenant,host);
+export async function googleReport(send:Remote,g:Google,kind:string,days:number,path?:string,tenant='',host?:ReturnType<typeof reportingHost>,access?:string){
+    const token=access??await readToken(send,g,tenant,host);
     const rows:Line[]=[];
     if(kind==='search'||kind==='inspection'){
         if(!g.site)throw Error('denied');
@@ -190,7 +190,8 @@ async function diagnose(send:Remote,c:CF){
     const missing=Object.keys(checks).filter(key=>checks[key]!=='Verified');
     return missing.length?'Check '+missing.join(' and ')+' and the selected resources. Update permissions or reconnect.':'Check the selected resources and reporting window.';
 }
-export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store,config?:GoogleReportingHost){
+export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store,config?:GoogleReportingHost,renew?:(tenant:string,id:string)=>Promise<unknown>){
+    const renewal=(tenant:string)=>renew?.bind(null,tenant);
     const host=reportingHost(config,fetcher);
     const root='/api/visitors/providers',send=request(fetcher);
     const cache=new Map<string,{until:number;result:object}>();
@@ -213,7 +214,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
             if(!cipher.isEncrypted(blob))throw Error('denied');
             cache.clear();
             return 1===await db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=?',
-                [blob,new Date().toISOString(),tenant,key,previous]);
+                [blob,new Date().toISOString(),tenant,key,previous])?blob:false;
         },async save(data:object,initial=false){
             const blob=await cipher.encrypt(JSON.stringify({key,tenant,data,version:crypto.randomUUID()}));
             if(!cipher.isEncrypted(blob))throw Error('denied');
@@ -236,9 +237,9 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const tenant=c.get('tenant');
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
         const ref=edge?.data?.connection;
-        const current=ref?await reportingSource(stores(tenant),ref).catch(()=>null):undefined;
+        const current=ref?await reportingSource(stores(tenant),ref,renewal(tenant),true).catch(()=>null):undefined;
         return c.json({...(host&&host.origin===new URL(c.req.url).origin&&{googleManaged:true}),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
-            ...(ref&&{connection:ref,label:current?.label,reconnect:!current})});
+            ...(ref&&{connection:ref,label:current?.label,...(current?.renewable&&{cloudflareRenewal:true}),reconnect:!current})});
     });
     app.post(root+'/cloudflare/review',async c=>{
         const input=z.union([z.object({current:z.literal(true)}).strict(),
@@ -249,7 +250,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
             const grant='current' in input.data?await dbStore.read():null;
             const selection=grant?.data??input.data;
             const ref=selection.connection;
-            const source=ref?await reportingSource(providers,ref):null;
+            const source=ref?await reportingSource(providers,ref,renewal(tenant)):null;
             if(!source&&!grant)return c.json({detail:'Select an active Cloudflare account.'},409);
             const inventory=source?await discoverCloudflare(send,providers,{connection:ref,account:selection.account,zone:selection.zone}):null;
             const account=selection.account??inventory?.account;
@@ -264,7 +265,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const tenant=c.get('tenant'),reports=store(tenant,'cloudflare'),providers=stores(tenant);
         try{
             if(await reports.read())return c.json({detail:'Existing reporting settings preserved.'},409);
-            const {source,data}=await deploymentReport(send,providers,await c.req.json(),new URL(c.req.url).hostname);
+            const {source,data}=await deploymentReport(send,providers,await c.req.json(),new URL(c.req.url).hostname,renewal(tenant));
             const config={account:data.account,zone:data.zone,host:data.host,worker:data.worker,token:source.token};
             try{await edgeReport(send,config,1)}
             catch(e){
@@ -277,14 +278,14 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         }catch{return c.json({detail:'Setup complete. Confirm the Cloudflare account, site and Worker in Connected Accounts to enable reports.'},422)}
     });
     app.post(root+'/cloudflare/discover',async c=>{
-        try{return c.json(await discoverCloudflare(send,stores(c.get('tenant')),await c.req.json()))}
+        try{return c.json(await discoverCloudflare(send,stores(c.get('tenant')),await c.req.json(),renewal(c.get('tenant'))))}
         catch{return c.json({detail:'Connection unavailable. Refresh the account list or reconnect Cloudflare.'},422)}
     });
     app.post(root+'/cloudflare',async c=>{
         const parsed=z.union([cf,linked]).safeParse(await c.req.json().catch(()=>null));
         if(!parsed.success)return c.json({detail:'Check zone, host, account and Worker.'},422);
         const tenant=c.get('tenant'), data=parsed.data;
-        const resolve=()=> 'connection' in data?reportingSource(stores(tenant),data.connection):Promise.resolve(undefined);
+        const resolve=()=> 'connection' in data?reportingSource(stores(tenant),data.connection,renewal(tenant)):Promise.resolve(undefined);
         try{
             const source=await resolve();
             const config='token' in data?data:{account:data.account,zone:data.zone,host:data.host,worker:data.worker,token:source!.token};
@@ -357,20 +358,26 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         if(!grant)return c.json({detail:'Connect this report in Settings → Connected Accounts.'},409);
         const key=JSON.stringify([tenant,grant.version,days,kind,c.req.query('path')]);
         const ref=kind==='cloudflare'&&grant.data.connection;
-        const resolve=()=>reportingSource(stores(tenant),ref).catch(()=>null);
+        const resolve=()=>reportingSource(stores(tenant),ref,renewal(tenant)).catch(()=>null);
         const live=ref?await resolve():undefined;
         if(ref&&!live)return c.json({detail:'Cloudflare connection unavailable. Reconnect it in Connected Accounts.'},409);
         const uncached=ref||grant.data.scopes;
-        const hit=uncached?undefined:cache.get(key);
+        const hit=uncached||c.req.query('verify')==='1'?undefined:cache.get(key);
         if(hit&&hit.until>Date.now())return c.json(hit.result);
         try{
             const config=live?{token:live.token,host:grant.data.host,worker:grant.data.worker,zone:grant.data.zone,account:grant.data.account}:grant.data;
             const originalRefresh=grant.data.refresh;
-            const data=kind==='cloudflare'?await edgeReport(send,config,days):await googleReport(send,grant.data,kind,days,c.req.query('path'),tenant,host);
-            if(live&&live.revision!==(await resolve())?.revision)throw Error('denied');
+            const token=kind==='cloudflare'?undefined:await readToken(send,grant.data,tenant,host);
+            // Persist a rotated token even when the subsequent report is unavailable.
+            let revision=grant.blob;
             if(grant.data.refresh!==originalRefresh){
-                if(!await s.replace(grant.blob,grant.data))throw Error('denied');
-            }else if((await s.read())?.version!==grant.version)throw Error('denied');
+                const rotated=await s.replace(grant.blob,grant.data);
+                if(!rotated)throw Error('denied');
+                revision=rotated;
+            }
+            const data=kind==='cloudflare'?await edgeReport(send,config,days):await googleReport(send,grant.data,kind,days,c.req.query('path'),tenant,host,token);
+            if(live&&live.revision!==(await resolve())?.revision)throw Error('denied');
+            if((await s.read())?.blob!==revision)throw Error('denied');
             const result={...data,at:new Date().toISOString()};
             if(uncached)return c.json(result);
             if(cache.size>=32)cache.delete(cache.keys().next().value!);
