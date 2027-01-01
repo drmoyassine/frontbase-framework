@@ -2,7 +2,7 @@
  * ConnectProviderDialog — Reusable stacked modal for connecting a provider account.
  *
  * Can be used as:
- * 1. Standalone (from Accounts tab) with provider dropdown
+ * 1. Standalone (from Accounts tab) with provider search
  * 2. Scoped to a single provider (from AccountResourcePicker / Edge forms)
  *
  * Architecture:
@@ -11,7 +11,7 @@
  *   - Turso save flow          — Inline (find-or-create + add DB) — small enough
  */
 
-import { useState, useCallback, useId } from 'react';
+import { useEffect, useState, useCallback, useId } from 'react';
 import {CONNECTED_ACCOUNTS_PATH,connectProvider,readProviderConnections} from '@/components/deployment/provider-connect';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -28,8 +28,8 @@ import {
     DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { edgeInfrastructureApi, type EdgeProviderAccount } from '@/hooks/useEdgeInfrastructure';
-import { API_BASE, CAPABILITY_LABELS } from './edgeConstants';
-import type { ProviderCapability } from './edgeConstants';
+import { API_BASE } from './edgeConstants';
+import {ProviderPicker, type AccountOptions} from './ProviderPicker';
 import { useConnectProvider } from './connect-dialog/useConnectProvider';
 import { LightningDiscovery } from './connect-dialog/LightningDiscovery';
 import { NeonDiscovery } from './connect-dialog/NeonDiscovery';
@@ -39,6 +39,7 @@ import { NeonDiscovery } from './connect-dialog/NeonDiscovery';
 // ============================================================================
 
 interface ConnectProviderDialogProps {
+    accounts?: AccountOptions;
     provider?: string;
     allowedProviders?: string[];
     open: boolean;
@@ -54,6 +55,7 @@ interface ConnectProviderDialogProps {
 // ============================================================================
 
 export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
+    accounts,
     provider: lockedProvider,
     allowedProviders,
     open,
@@ -70,7 +72,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
     const state = useConnectProvider(effectiveLockedProvider, open, editProvider);
     const {
         providers, refetch,
-        providerType, effectiveProvider, currentConfig, visibleProviders,
+        effectiveProvider, currentConfig, visibleProviders,
         handleProviderChange,
         name, setName,
         credFields, setCredFields,
@@ -82,11 +84,16 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         handleGenericSave,
         resetForm,
     } = state;
+    const [picked,setPicked]=useState(false);
+    useEffect(()=>{if(!open)setPicked(false)},[open]);
+    const filteredProviders=allowedProviders
+        ? visibleProviders.filter(([key])=>allowedProviders.includes(key)) : visibleProviders;
+    const picking=!effectiveLockedProvider && (!picked || !filteredProviders.some(([key])=>key===effectiveProvider));
     const supportsOAuth = ['cloudflare', 'vercel', 'supabase', 'upstash', 'kaggle'].includes(effectiveProvider);
     const authorization = useQuery({
         queryKey: ['provider-oauth-status'],
         queryFn: () => readProviderConnections(),
-        enabled: open && supportsOAuth,
+        enabled: open && !picking && supportsOAuth,
         staleTime: 60_000,
         retry: false,
     });
@@ -194,10 +201,16 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
         onOpenChange, onConnected, setIsConnecting, setError,
     ]);
 
-    // Filter visible providers
-    const filteredProviders = allowedProviders
-        ? visibleProviders.filter(([key]) => allowedProviders.includes(key))
-        : visibleProviders;
+    if (picking) return <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>Connect account</DialogTitle>
+                <DialogDescription className="sr-only">Find a provider by name, service or capability.</DialogDescription>
+            </DialogHeader>
+            <ProviderPicker providers={filteredProviders} options={allowedProviders ? undefined : accounts}
+                select={key=>{handleProviderChange(key);resetDiscovery();setPicked(true)}}/>
+        </DialogContent>
+    </Dialog>;
 
     // ── Render ───────────────────────────────────────────────────────────
     return (
@@ -207,16 +220,12 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     <DialogTitle>
                         {editProvider
                             ? `Edit ${currentConfig.label} Account`
-                            : lockedProvider
-                                ? `Connect ${currentConfig.label}`
-                                : 'Connect Edge Provider'}
+                            : `Connect ${currentConfig.label}`}
                     </DialogTitle>
                     <DialogDescription>
                         {editProvider
                             ? `Update credentials or display name for this ${currentConfig.label} connection.`
-                            : lockedProvider
-                                ? `Connect your ${currentConfig.label} account.`
-                                : 'Authorize Frontbase to deploy workers on your behalf.'}
+                            : `Connect your ${currentConfig.label} account.`}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -228,29 +237,8 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                         </Alert>
                     )}
 
-                    {/* Provider selector — hidden when locked or editing */}
-                    {!lockedProvider && !editProvider && (
-                        <div className="space-y-2">
-                            <Label>Provider</Label>
-                            <Select value={providerType} onValueChange={(val) => { handleProviderChange(val); resetDiscovery(); }}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    {filteredProviders.map(([key, cfg]) => (
-                                        <SelectItem key={key} value={key}>
-                                            <span className="flex items-center gap-2">
-                                                <span>{cfg.label}</span>
-                                                <span className="text-[10px] text-muted-foreground">
-                                                    {cfg.capabilities
-                                                        ?.map(c => CAPABILITY_LABELS[c as ProviderCapability] || c)
-                                                        .join(' · ')}
-                                                </span>
-                                            </span>
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    )}
+                    {!effectiveLockedProvider && <Button variant="link" className="px-0" disabled={isTesting||isConnecting}
+                        onClick={()=>{resetForm();resetDiscovery();setPicked(false)}}>← Change provider</Button>}
 
                     {manualAvailable && !hideDisplayName && effectiveProvider !== 'turso' && (
                         <div className="space-y-2">
@@ -264,9 +252,9 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     {oauthAvailable && effectiveProvider === 'supabase' && !editProvider && <p className="text-sm text-muted-foreground">After authorization, choose the Supabase project for your datasource.</p>}
                     {oauthAvailable&&effectiveProvider==='cloudflare'&&<p className="text-sm text-muted-foreground">
                         This connection includes deployment access. For reporting, allow both Account Analytics Read and Analytics Read on Cloudflare.
-                        {editProvider?' Select the same account to update this connection in place.':' Already connected? Cancel and reconnect the saved entry.'}
+                        {editProvider?' Select the same account to update this connection in place.':''}
                     </p>}
-                    {oauthAvailable&&<p className="text-xs text-muted-foreground">Finish authorization within 10 minutes in this tab. If it expires, return here and reconnect the same account.</p>}
+                    {oauthAvailable&&<p className="text-xs text-muted-foreground">Finish authorization in this tab within 10 minutes.</p>}
                     {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',reportingReturn,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
                     {effectiveProvider === 'kaggle' && <>
                         {!oauthAvailable && <Button type="button" disabled>Connect to Kaggle</Button>}

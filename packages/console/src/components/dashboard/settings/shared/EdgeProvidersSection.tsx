@@ -1,8 +1,11 @@
+import {AccountGrid,AccountMenu} from './AccountGrid';
+import {savedTiles,type CapabilityKey} from './accountCatalog';
+import {DropdownMenuItem,DropdownMenuSeparator} from '@/components/ui/dropdown-menu';
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Cloud, Plus, Trash2, Loader2, Shield, Server, Zap, ChevronDown, ChevronRight, Database, CheckCircle2, XCircle, Pencil, Table, Copy, TestTube } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Shield, Server, Zap, ChevronDown, ChevronRight, Database, CheckCircle2, XCircle, Table, Copy } from 'lucide-react';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
@@ -37,17 +40,29 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
     const grouped=accountCards(providers,linked?.id,choice??target);
     const firstCloud=grouped.find(g=>g.primary.provider==='cloudflare'&&g.primary.is_active)?.primary;
     const selected=expanded==='return'?(linked?.id??(target?saved(target)?.id:fallback?'token':firstCloud?.id)):expanded;
+    const [view,setView]=useState<string|null>();
+    const tiles=savedTiles(grouped.map(g=>g.primary),status);
+    const current=view===undefined?selected:view;
+    const detail=current==='token'||current==='google'||grouped.some(g=>g.members.some(m=>m.id===current))?current:null;
+    const [deploymentAccount,setDeploymentAccount]=useState<string>();
+    const [removal,setRemoval]=useState<EdgeProviderAccount>();
+    function openAccount(id:string,cap?:CapabilityKey){
+        setConnectDialogOpen(false);
+        choose(id);
+        setView(id);
+        expand(cap==='analytics'||id==='token'||id==='google'?id:undefined);
+    }
     const health=(provider:'cloudflare'|'google')=>ready&&<ReportingHealth key={JSON.stringify(status)} status={status} provider={provider}/>;
     const row=(id:string,label:string,state:string,action:string,body:React.ReactNode)=>
         <Capability title={label} state={ready?state:busy?'Checking…':'Status unavailable'} action={action}
-          expanded={selected===id} disabled={busy||!ready} toggle={()=>expand(selected===id?undefined:id)}>
+          expanded={selected===id} disabled={busy||!ready} toggle={()=>{setView(detail);expand(selected===id?undefined:id)}}>
           {ready&&body}
         </Capability>;
     function analytics(p:EdgeProviderAccount){
         if(p.provider!=='cloudflare'||!p.is_active)return null;
         if(status.host&&linked?.id!==p.id)return <p className="border-t px-4 py-3 text-sm text-muted-foreground">
             Analytics · Reports use {linked?'connection '+linked.id.slice(-8):dedicated?'a read-only token':'an unavailable connection'}.
-            <button type="button" className="ml-2 underline" onClick={()=>expand(linked?.id??'token')}>View reporting source</button>
+            <button type="button" className="ml-2 underline" onClick={()=>openAccount(linked?.id??'token','analytics')}>View reporting source</button>
         </p>;
         const state=status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):
           p.provider_metadata?.grants?.includes('Analytics')?'Granted · Not linked':'Not linked';
@@ -126,9 +141,9 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
         }
     };
 
-    // Auto-fetch Turso databases on mount (card starts expanded for Turso)
+    // Discover databases only when the account is opened.
     useEffect(() => {
-        providers.filter(p => p.provider === 'turso').forEach(async (p) => {
+        providers.filter(p => p.id===detail && p.provider === 'turso').forEach(async (p) => {
             if (!tursoDatabases[p.id]) {
                 try {
                     const res = await fetch(`${API_BASE}/api/edge-providers/discover-by-account/${p.id}`, { method: 'POST' });
@@ -143,7 +158,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                 }
             }
         });
-    }, [providers]);
+    }, [providers,detail]);
 
     const handleRetest = async (providerId: string) => {
         setRetestingId(providerId);
@@ -173,66 +188,35 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
         }
     };
 
+    const protectedSource=(p:EdgeProviderAccount)=>p.provider==='cloudflare'&&(!ready||busy||status.connection===p.id);
     function actions(p:EdgeProviderAccount){
-        const isTurso=p.provider==='turso';
-        return (
-            <div className="flex flex-wrap items-center gap-2">
-                {/* Edit credentials */}
-                {p.provider === 'kaggle' && <KaggleDeployments account={p.id} />}
-                {!isTurso && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-primary"
-                        onClick={() => setEditProvider(p)}
-                        title={p.provider_metadata?.identity_group?'Reconnect account':'Edit credentials'}
-                    >
-                        <Pencil className="w-4 h-4" />
-                    </Button>
-                )}
-                {/* Re-test connection (non-Turso) */}
-                {!isTurso && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-primary"
-                        disabled={retestingId === p.id}
-                        onClick={() => handleRetest(p.id)}
-                        title="Test connection"
-                    >
-                        {retestingId === p.id
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <Zap className="w-4 h-4" />
-                        }
-                    </Button>
-                )}
-
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" title="Remove connection" disabled={p.provider==='cloudflare'&&(!ready||busy||status.connection===p.id)} className="text-muted-foreground hover:text-destructive">
-                            <Trash2 className="w-4 h-4" />
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Remove {p.name}{p.provider==='cloudflare'?' · '+p.id.slice(-8):''}?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                {isTurso
-                                    ? 'This will remove all registered Turso databases and their credentials from Frontbase.'
-                                    : 'This will remove the credentials from Frontbase. Existing deployed Edge Engines will continue to run, but Frontbase won\'t be able to update them.'
-                                }
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(p.id)} className="bg-destructive hover:bg-destructive/90">
-                                Remove
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
-        );
+        return <>
+            {p.provider==='kaggle'&&<DropdownMenuItem onSelect={()=>setDeploymentAccount(p.id)}>Model deployments</DropdownMenuItem>}
+            {p.provider!=='turso'&&<>
+                <DropdownMenuItem onSelect={()=>setEditProvider(p)}>
+                    {p.provider_metadata?.identity_group?'Reconnect account':'Edit credentials'}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={retestingId===p.id} onSelect={()=>{
+                    openAccount(p.id);
+                    void handleRetest(p.id);
+                }}>Test connection</DropdownMenuItem>
+            </>}
+            <DropdownMenuSeparator/>
+            <DropdownMenuItem disabled={protectedSource(p)} className="text-destructive"
+                onSelect={()=>setRemoval(p)}>Remove connection</DropdownMenuItem>
+        </>;
+    }
+    function tileActions(id:string){
+        const group=grouped.find(g=>g.primary.id===id);
+        if(!group)return null;
+        return <>
+            {group.primary.provider==='cloudflare'&&<DropdownMenuItem onSelect={()=>openAccount(id)}>
+                Review permissions and usage
+            </DropdownMenuItem>}
+            {group.members.length===1?actions(group.primary):<DropdownMenuItem onSelect={()=>openAccount(id)}>
+                Manage connections ({group.members.length})
+            </DropdownMenuItem>}
+        </>;
     }
 
     return (
@@ -240,17 +224,18 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4">
                 <div>
                     <CardTitle>Connected Accounts</CardTitle>
-                    <CardDescription>Manage services by account. Granted shows permissions recorded at sign-in. Unverified means access has not been confirmed. Linking reports does not enable tracking.</CardDescription>
+                    <CardDescription>Select an account to review access and services.</CardDescription>
                 </div>
                 <div className="flex gap-2">
                     <Button size="sm" onClick={() => setConnectDialogOpen(true)}>
-                        <Plus className="w-4 h-4 mr-2" /> Connect Provider
+                        <Plus className="w-4 h-4 mr-2" /> Add account
                     </Button>
                     <Button size="sm" variant="outline" disabled={busy||isLoading}
                         onClick={()=>{void refetch();void reports.refresh()}}>Refresh accounts</Button>
                 </div>
                 <ConnectProviderDialog
                     open={connectDialogOpen}
+                    accounts={{saved:tiles,linkedCloudflare:!!linked,open:openAccount,sheets:()=>{setConnectDialogOpen(false);setSheetsDialogOpen(true)}}}
                     onOpenChange={setConnectDialogOpen}
                     onConnected={() => {
                         refetch();
@@ -334,18 +319,30 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                 {reports.message&&<p role="status" className="text-sm">{reports.message}</p>}
                 {isError&&<p role="alert">Unable to load saved accounts. Refresh accounts to retry.</p>}
                 {target&&!isLoading&&!saved(target)&&<p role="alert">The selected account is unavailable. Choose a saved connection.</p>}
-                {isLoading ? (
-                    <div className="flex justify-center p-6"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-                ) : providers.length === 0 ? (
-                    <div className="text-center p-8 border border-dashed rounded-lg bg-muted/20">
-                        <Cloud className="w-8 h-8 text-muted-foreground mx-auto mb-3 opacity-50" />
-                        <h3 className="text-sm font-medium">No Providers Connected</h3>
-                        <p className="text-sm text-muted-foreground mt-1">Connect an account to start deploying.</p>
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        {grouped.map(({primary:p,members}) => {
-                            const Icon = PROVIDER_ICONS[p.provider] || Server;
+                {deploymentAccount&&<KaggleDeployments account={deploymentAccount} close={()=>setDeploymentAccount(undefined)}/>}
+                {removal&&<AlertDialog open onOpenChange={o=>{if(!o)setRemoval(undefined)}}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Remove {removal.name} · {removal.id.slice(-8)}?</AlertDialogTitle>
+                            <AlertDialogDescription>{removal.provider==='turso'
+                                ? 'This will remove all registered Turso databases and their credentials from Frontbase.'
+                                : 'This removes the credentials from Frontbase. Deployed engines will continue to run, but Frontbase will no longer be able to update them with this connection.'}
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction disabled={protectedSource(removal)} onClick={()=>void handleDelete(removal.id)}>Remove</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>}
+                {isLoading ? <div className="flex justify-center p-6"><Loader2 className="size-6 animate-spin"/></div> :
+                    !detail ? <AccountGrid tiles={tiles} open={openAccount} actions={tileActions}/> :
+                    <Button size="sm" variant="ghost" onClick={()=>{setView(null);expand(undefined);choose(undefined)}}>
+                        <ArrowLeft className="mr-2 size-4"/>All accounts
+                    </Button>}
+                {detail&&<div className="space-y-3">
+                    {grouped.filter(g=>g.members.some(m=>m.id===detail)).map(({primary:p,members}) => {
+                        const Icon = PROVIDER_ICONS[p.provider] || Server;
                             const testState = retestResults[p.id];
                             const hasCredentials = (p as any).has_credentials;
                             const isTurso = p.provider === 'turso';
@@ -438,14 +435,14 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                                 )}
                                             </div>
                                         </div>
-                                        {p.provider!=='cloudflare'&&actions(p)}
+                                    {p.provider!=='cloudflare'&&<AccountMenu name={p.name}>{actions(p)}</AccountMenu>}
                                     </div>
 
                                     <Services account={p}/>
                                     {analytics(p)}
                                     {linked?.id===p.id&&health('cloudflare')}
                                     {p.provider==='cloudflare'&&(
-                                        <details className="border-t text-sm">
+                                        <details open className="border-t text-sm">
                                             <summary className="cursor-pointer px-4 py-3 text-muted-foreground hover:text-foreground">
                                                 Connection details{members.length>1?' ('+members.length+')':''}
                                             </summary>
@@ -460,9 +457,9 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                                             <p className="text-xs text-muted-foreground">{m.provider_metadata?.grants?.join(', ')||'Permissions unverified'}</p>
                                                             <ConnectionUsage id={m.id}/>
                                                             {ready&&!busy&&!status.host&&m.is_active&&m!==p&&
-                                                                <button type="button" className="text-xs underline" onClick={()=>{choose(m.id);expand(m.id)}}>Set up reporting with this connection</button>}
+                                                                <button type="button" className="text-xs underline" onClick={()=>{openAccount(m.id,'analytics')}}>Set up reporting with this connection</button>}
                                                         </div>
-                                                        {actions(m)}
+                                                        <AccountMenu name={m.id.slice(-8)}>{actions(m)}</AccountMenu>
                                                     </div>
                                                     {retestResults[m.id]&&<p role="status">{retestResults[m.id]?.detail}</p>}
                                                 </div>
@@ -533,7 +530,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                                                 );
                                             })}
                                             {childDbs.length === 0 && tursoDatabases[p.id] && (
-                                                <p className="text-xs text-muted-foreground">No databases yet. Use "Connect Provider → Turso" to add one.</p>
+                                                <p className="text-xs text-muted-foreground">No databases yet. Use "Add account → Turso" to add one.</p>
                                             )}
                                         </div>
                                     )}
@@ -541,15 +538,15 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                             );
                         })}
                     </div>
-                )}
-                {!isLoading&&fallback&&<div className="rounded-lg border bg-card">
-                    <h4 className="px-4 py-3 text-sm font-medium">{reportingProviders.cloudflare.name} · {accounts.length?'Reporting only':reportingProviders.cloudflare.capability}</h4>
+                }
+                {detail==='token'&&<div className="rounded-lg border bg-card">
+                    <h4 className="px-4 py-3 text-sm font-medium">{reportingProviders.cloudflare.name} · Reporting only</h4>
                     {health('cloudflare')}
                     {row('token',accounts.length&&!status.host?'Read-only token':'Analytics',
                       status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):'Not linked',
-                      status.host?'Manage':'Configure',reports.cloudflare(undefined,!!accounts.length&&!status.host))}
+                      status.host?'Manage':'Configure',reports.cloudflare(undefined,!status.host&&view==='token'))}
                 </div>}
-                <div className="rounded-lg border bg-card">
+                {detail==='google'&&<div className="rounded-lg border bg-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                         <h4 className="font-medium text-sm">{reportingProviders.google.name}</h4>
                         <Button size="sm" variant="outline" onClick={()=>setSheetsDialogOpen(true)}><Table className="mr-2 size-4"/>Connect Google Sheets</Button>
@@ -558,7 +555,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                     {row('google',reportingProviders.google.capability,status.property||status.site?'Linked':'Not linked',
                       status.property||status.site?'Manage':'Configure',
                       <GoogleReporting status={status} hint={google} busy={busy} refresh={reports.refresh}/>)}
-                </div>
+                </div>}
             </CardContent>
         </Card>
     );
