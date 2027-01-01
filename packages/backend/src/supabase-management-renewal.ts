@@ -8,10 +8,11 @@ type Relay={relayOrigin:string;target:OAuthRelayTarget;registrationKey?:string};
 type ManagementConfig=(tenant:string,id:string,rejectedToken?:string)=>Promise<Record<string,unknown>>;
 const leaseMs=45000;
 
-function grant(config:Record<string,unknown>):OAuthAuthorization|undefined{
+type Renewable='supabase'|'cloudflare';
+function readGrant(provider:Renewable,config:Record<string,unknown>):OAuthAuthorization|undefined{
     const meta=config.oauth as Record<string,unknown>|undefined;
-    if(meta?.provider!=='supabase'||typeof config.access_token!=='string')return;
-    return {provider:'supabase',accessToken:config.access_token,
+    if(meta?.provider!==provider||typeof config.access_token!=='string')return;
+    return {provider,accessToken:config.access_token,
         ...(typeof meta.refresh_token==='string'?{refreshToken:meta.refresh_token}:{}),
         ...(typeof meta.expires_at==='number'?{expiresAt:meta.expires_at}:{}),
         accounts:Array.isArray(meta.accounts)?meta.accounts:[],scopes:Array.isArray(meta.scopes)?meta.scopes:[],
@@ -22,7 +23,7 @@ async function viaRelay(relay:Relay,authorization:OAuthAuthorization,fetch:ApiFe
     if(!relay.registrationKey||!/^[\w-]{43}$/.test(relay.registrationKey))throw Error('supabase_renewal_unavailable');
     const url=new URL(relay.relayOrigin);
     if(url.origin!==relay.relayOrigin||url.protocol!=='https:')throw Error('supabase_renewal_unavailable');
-    const response=await fetch(url.origin+'/supabase/refresh',{method:'POST',headers:{'content-type':'application/json'},
+    const response=await fetch(url.origin+'/'+authorization.provider+'/refresh',{method:'POST',headers:{'content-type':'application/json'},
         body:JSON.stringify({target:relay.target,verifier:relay.registrationKey,refreshToken:authorization.refreshToken}),
         redirect:'manual',signal:AbortSignal.timeout(25000)});
     const token=await json(response);
@@ -36,9 +37,15 @@ async function viaRelay(relay:Relay,authorization:OAuthAuthorization,fetch:ApiFe
 
 /** Renew only on management reads. The durable per-account claim prevents
  * two Workers from redeeming the same rotating Supabase refresh token. */
-export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,options:{
-    client?:ProviderOAuthClient;relay?:Relay;fetch:ApiFetch;now:()=>string;
-}):ManagementConfig{
+export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,options:Options){
+    return providerRenewal('supabase',stores,options);
+}
+
+type Options={client?:ProviderOAuthClient;relay?:Relay;fetch:ApiFetch;now:()=>string};
+export function providerRenewal(provider:Renewable,stores:(tenant:string)=>Phase2Store,options:Options):ManagementConfig{
+    const leaseKey=provider+'_refresh_lease';
+    const grant=(config:Record<string,unknown>)=>readGrant(provider,config);
+    if(options.client&&options.client.provider!==provider)throw Error('provider_mismatch');
     return async (tenant,id,rejectedToken)=>{
         const store=stores(tenant), saved=await store.getEdgeResourceConfig(id);
         if(!saved)throw Error('provider_account_unavailable');
@@ -52,7 +59,7 @@ export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,opt
                 const latest=await store.getEdgeResourceConfig(id);
                 if(!latest)throw Error('provider_account_unavailable');
                 if(grant(latest)?.accessToken!==authorization.accessToken)return latest;
-                if(!latest.supabase_refresh_lease)break;
+                if(!latest[leaseKey])break;
             }
             throw Error('supabase_renewal_in_progress');
         };
@@ -60,14 +67,15 @@ export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,opt
         const current=await store.getEdgeResourceConfig(id);
         if(!current)throw Error('provider_account_unavailable');
         if(grant(current)?.accessToken!==authorization.accessToken)return current;
-        const lease=current.supabase_refresh_lease as {id?:string;until?:number}|undefined;
+        const lease=current[leaseKey] as {id?:string;until?:number}|undefined;
         if(typeof lease?.until==='number'&&lease.until>time)return awaitWinner();
-        const claimed={...current,supabase_refresh_lease:{id:crypto.randomUUID(),until:time+leaseMs}};
-        await store.refreshSupabaseAccountConfig(id,current,claimed,stamp());
+        const claimId=crypto.randomUUID();
+        const claimed={...current,[leaseKey]:{id:claimId,until:time+leaseMs}};
+        await store.refreshProviderConfig(provider,id,current,claimed,stamp());
         const owned=await store.getEdgeResourceConfig(id);
         if(!owned)throw Error('provider_account_unavailable');
         if(grant(owned)?.accessToken!==authorization.accessToken)return owned;
-        const held=(state:Record<string,unknown>)=>(state.supabase_refresh_lease as {id?:string}|undefined)?.id===claimed.supabase_refresh_lease.id;
+        const held=(state:Record<string,unknown>)=>(state[leaseKey] as {id?:string}|undefined)?.id===claimId;
         if(!held(owned))return awaitWinner();
         let rotated=false;
         try{
@@ -80,10 +88,10 @@ export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,opt
                 const state=await store.getEdgeResourceConfig(id);
                 if(!state)throw Error('provider_account_unavailable');
                 if(!held(state))return state;
-                const {supabase_refresh_lease:_lease,...rest}=state;
-                const next={...rest,access_token:renewed.accessToken,api_token:renewed.accessToken,
+                const {[leaseKey]:_lease,...rest}=state;
+                const next={...rest,access_token:renewed.accessToken,api_token:rest.oauth && (rest.oauth as {management?:unknown}).management ? rest.api_token : renewed.accessToken,
                     oauth:{...(rest.oauth as object),refresh_token:renewed.refreshToken,expires_at:renewed.expiresAt,scopes:renewed.scopes}};
-                await store.refreshSupabaseAccountConfig(id,state,next,stamp());
+                await store.refreshProviderConfig(provider,id,state,next,stamp());
                 const savedNext=await store.getEdgeResourceConfig(id);
                 if(!savedNext)throw Error('provider_account_unavailable');
                 if(!held(savedNext))return savedNext;
@@ -92,8 +100,8 @@ export function supabaseManagementConfig(stores:(tenant:string)=>Phase2Store,opt
         }catch{
             const state=await store.getEdgeResourceConfig(id);
             if(!rotated&&state&&held(state)){
-                const {supabase_refresh_lease:_lease,...rest}=state;
-                await store.refreshSupabaseAccountConfig(id,state,rest,stamp());
+                const {[leaseKey]:_lease,...rest}=state;
+                await store.refreshProviderConfig(provider,id,state,rest,stamp());
             }
             throw Error('supabase_renewal_failed');
         }

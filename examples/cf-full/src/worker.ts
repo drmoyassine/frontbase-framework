@@ -497,12 +497,15 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         adminMfa:mfa,
         requireAdminMfa:requireMfa,
         resolvePrincipalChecksSessionVersion:true,
-        ...(opts.publicOrigin?{googleReporting:{
-            origin:opts.publicOrigin,relayOrigin:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_RELAY_URL,
+        googleReporting:{
+            origin:typeof opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_ORIGIN==='string'
+                ? opts.providerOAuthEnv.FRONTBASE_GOOGLE_REPORT_ORIGIN : (opts.publicOrigin??''),
+            relayOrigin:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_RELAY_URL,
             receiverSecret:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_RECEIVER_SECRET,
             client:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_CLIENT_ID,
             secret:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_CLIENT_SECRET,
-        },providerOAuth:{
+        },
+        ...(opts.publicOrigin?{providerOAuth:{
             origin:opts.publicOrigin, clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),
             relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin),
         }}:{}),

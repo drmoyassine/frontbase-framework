@@ -15,6 +15,34 @@ async function request(path:string,method='GET',body?:unknown){
  if(!response.ok||!data)throw Error(data?.detail||'Unable to load this resource. Check your permissions and connection.');
  return data;
 }
+export function ReportingHealth({status}:{status:ReportingStatus}){
+ const [result,set]=useState<string[]>([]), [checking,busy]=useState(false);
+ const targets=[...(status.host?['cloudflare']:[]),...(status.property?['analytics']:[]),...(status.site?['search']:[])];
+ if(!targets.length)return null;
+ async function check(){
+   busy(true);set([]);
+   try{
+     const lines:string[]=[];
+     for(const kind of targets){
+       const service=kind==='cloudflare'?'Cloudflare':kind==='analytics'?'Google Analytics':'Search Console';
+       try{
+         await request('providers/read/'+kind+'?days=1&verify=1');
+         lines.push(service+' · Report access verified');
+       }catch(error){lines.push(service+' · '+(error as Error).message)}
+     }
+     set(lines);
+   }finally{busy(false)}
+ }
+ return <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
+   <span className="font-medium">Reporting access</span>
+   <span className={muted}>{[status.cloudflareRenewal&&'Cloudflare',(status.property||status.site)&&'Google'].filter(Boolean).join(' and ')||'Manual credentials'}
+    {status.cloudflareRenewal||status.property||status.site?' · Access renews when reports load.':' · Update tokens with your provider.'}</span>
+   <Button type="button" variant="outline" size="sm" className="ml-auto" disabled={checking} onClick={check}
+     title="Read one day from each linked service without enabling visitor tracking.">{checking?'Checking…':'Check reporting access'}</Button>
+   <div role="status" className="basis-full empty:hidden">{result.map(line=><p key={line}>{line}</p>)}</div>
+ </div>;
+}
+
 export function useReportingCapabilities(setup:boolean){
  const [status,set]=useState<ReportingStatus>({}),[message,say]=useState(''),[busy,wait]=useState(true);
  const [ready,loaded]=useState(false);

@@ -4,6 +4,18 @@ import {fireEvent,render,screen,waitFor,cleanup} from '@testing-library/react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {TooltipProvider} from '@/components/ui/tooltip';
 import {Traffic} from './Traffic';
+import {ReportingHealth} from './TrafficIntelligence';
+
+it('checks each linked report on demand and shows failures separately',async()=>{
+  const read=vi.fn(async(url:string)=>url.includes('/search?')?Response.json({detail:'Permission denied'},{status:503}):Response.json({rows:[]}));
+  vi.stubGlobal('fetch',read);
+  render(<ReportingHealth status={{cloudflareRenewal:true,host:'example.test',property:'42',site:'sc-domain:example.test'}}/>);
+  expect(read).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Check reporting access'}));
+  expect(await screen.findByText('Search Console · Permission denied')).toBeTruthy();
+  expect(screen.getAllByText(/Report access verified/)).toHaveLength(2);
+  expect(read.mock.calls.map(([url])=>url.split('/read/')[1])).toEqual(['cloudflare','analytics','search'].map(k=>k+'?days=1&verify=1'));
+});
 const policy={visits:false,link:false,days:7,goals:[],rules:[{bot:'ShapBot',name:'ShapBot',prefix:'/',action:'monitor',percent:0,retry:120,expires:null}]};
 const report={from:'2026-12-22',through:'2026-12-28',requests:32,views:28,crawlers:16,errors:0,limited:0,
   visits:[],counts:{bot:[['ShapBot',16]],receipts:[['accepted',3]]},state:{policy,history:[],revision:0},

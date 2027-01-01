@@ -55,7 +55,7 @@ function Authorize({access,managed,start,title}:{access:Access; managed:boolean;
   const secure=window.location.protocol==='https:';
   return <div className="space-y-3">
     {managed?<Button type="button" className={action} disabled={disabled} onClick={()=>start(access)}>{title}</Button>:
-      <p className={muted}>Managed Google sign-in is unavailable here. Ask your administrator to configure Google sign-in or use Advanced with your own web application.</p>}
+      <p className={muted}>Managed Google sign-in is unavailable here. The site operator needs to connect Frontbase Reporting first. Advanced is for Google Cloud app credentials only. Never enter a Gmail password.</p>}
     {!secure&&<p>Open this dashboard over HTTPS before entering application credentials.</p>}
     <button type="button" className="block text-sm underline underline-offset-4 focus-visible:ring-2"
       disabled={!secure} aria-expanded={advanced} onClick={()=>show(!advanced)}>Advanced · Use your own Google OAuth client{access.edit?' for '+(access.edit==='analytics'?'Analytics':'Search Console')+' editing':''}</button>
