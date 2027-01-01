@@ -1,5 +1,5 @@
 import {postgresStateRunner,sqliteRunner,issueSession,createResolvePrincipal} from '@frontbase/edge-infra';
-import {createApiApp,migrateUp} from '../dist/index.js';
+import {createApiApp,migrateUp,cloudWorkspacePilot} from '../dist/index.js';
 import {TenantStore} from '../dist/db/tenants.js';
 import {UserStore} from '../dist/db/users.js';
 import assert from 'node:assert/strict';
@@ -39,6 +39,30 @@ const first=await req(cloud,owner,'/api/projects',{name:'Other project'});if(!fi
 const project=(await first.json()).project.id;
 
 const base='/api/workspace-agent',profile=base+'/profile';
+{
+    assert.equal(cloudWorkspacePilot(),undefined);
+    assert.equal(cloudWorkspacePilot('bad',undefined,undefined,true),undefined);
+    const opts=cloudWorkspacePilot(undefined,undefined,undefined,true);
+    const enabled=await createApiApp({...depsCloud,cloudWorkspace:opts});
+    const fresh=await req(enabled,owner,profile,undefined,project);
+    assert.equal(fresh.status,200);
+    const initial=await fresh.json();
+    assert.equal(initial.profile.name,'Workspace Agent');
+    assert.deepEqual(initial.profile.tools.sort(),['pages_get','pages_list']);
+    assert.ok(initial.routingTag);
+    assert.deepEqual(initial.draftAccount,{tenant:'atlas:project:'+project,user:owner.id});
+    assert.deepEqual((await (await req(enabled,owner,base,undefined,project)).json()).sources,[]);
+    assert.equal((await req(enabled,editor,profile,undefined,'default')).status,403);
+    assert.equal((await req(enabled,other,profile,undefined,project)).status,404);
+    const viewer=await actor('atlas','viewer');
+    assert.equal((await req(enabled,viewer,profile,undefined,'default')).status,403);
+    const verify=async (actor,projectId)=>enabled.fetch(new Request('https://example.test'+profile+'/verify',{method:'POST',
+        headers:{cookie:actor.cookie,origin:'https://example.test','X-Project-Id':projectId,'x-frontbase-routing-tag':initial.routingTag}}));
+    assert.equal((await verify(owner,project)).status,200);
+    assert.equal((await verify(other,'default')).status,409);
+    assert.equal((await verify(owner,'default')).status,409);
+    console.log('PASS automatic Cloud browser agent, manager scope and isolation');
+}
 const pilot={tenant:'atlas',project,editors:[],generation:'v1'};
 projects.push(pilot,{tenant:'atlas',project:'default',editors:[],generation:'v1'});
 const call=async(user,path,status=200,body,method=body?'POST':'GET',scope=project,tag)=>{

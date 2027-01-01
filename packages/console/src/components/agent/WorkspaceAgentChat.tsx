@@ -51,6 +51,7 @@ interface SSEHandlers {
 }
 
 const WorkspaceTransfers = React.lazy(() => import('./WorkspaceHandoff').then(module=>({default:module.WorkspaceTransfers})));
+const HeadingCoach = React.lazy(() => import('./HeadingCoach'));
 const WorkspaceView = React.lazy(() => import('./WorkspaceView'));
 
 function screenLabel() {
@@ -448,6 +449,7 @@ export const WorkspaceAgentChat: React.FC<{
     const active=sources.find(s=>s.id===(preferred?.source ?? deviceId));
     const {availableModels,discovered}=useSourceModels(active,scope,isOpen && !cloud);
     const selectedModelId=preferred?.source===active?.id && availableModels.includes(preferred?.model || '') ? preferred!.model : availableModels[0] || '';
+    const awaitingCatalog=cloud && catalog.isLoading && !suppliedView(localInput.trim());
     const providerStatus=cloud ? 'ok' : catalog.isLoading ? 'checking' : active ? 'ok' : 'missing';
     const offline=active?.kind==='GPU' && active.status!=='ready';
     const restartable=offline && active?.provider==='kaggle' && ['failed','expired','stopped','heartbeat lost'].includes(active!.status || '');
@@ -588,12 +590,12 @@ export const WorkspaceAgentChat: React.FC<{
     const onSubmit = (e: React.FormEvent, confirmed=false) => {
         e.preventDefault();
         const trimmed = localInput.trim();
-        if (isLoading || profileLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
+        if (isLoading || awaitingCatalog || profileLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
             return;
         }
 
         if (mode==='support') return;
-        if(cloud&&!suppliedView(trimmed)&&(catalog.isLoading||catalog.error||!active||!selectedModelId)){
+        if(cloud&&!suppliedView(trimmed)&&(catalog.error||!active||!selectedModelId)){
             setNotice('The Workspace Agent is unavailable. Ask your project manager to enable it.');return;
         }
         if (browserCopilot && !suppliedView(trimmed) && !allowNano) {
@@ -663,6 +665,7 @@ export const WorkspaceAgentChat: React.FC<{
 
             <ScrollArea className="min-h-0 flex-1 p-4">
                 <div className="space-y-4" ref={scrollRef} aria-label="Copilot conversation" role="log" aria-busy={isLoading}>
+                    {awaitingCatalog && <p role="status" className="text-xs">Loading workspace models…</p>}
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
                     {cloud && !active && !catalog.isLoading && <p role="status">The assigned model is unavailable. Choose another in AI Agents.</p>}
                     {cloud && !preview && workspaceProfile.data?.profile===null && <p role="status">Ask a project manager to publish the Workspace Agent in AI Agents.</p>}
@@ -737,7 +740,7 @@ export const WorkspaceAgentChat: React.FC<{
                             <h3 className="text-lg font-semibold tracking-tight">What are you building?</h3>
                             {!inline && !preview && <>
                                 <p className="text-sm leading-relaxed text-muted-foreground">{browserCopilot?'Describe your idea or ask about an authorized page.':'Start with an idea or ask about your workspace.'}</p>
-                                {!localInput.trim() && ['Help me outline a homepage','Suggest three headlines for my project'].map(text=>
+                                {!localInput.trim() && (browserCopilot?['Help me plan a project showcase. Ask one question at a time.','Help me introduce a service. Ask who it is for first.']:['Help me outline a homepage','Suggest three headlines for my project']).map(text=>
                                     <button key={text} type="button" className="block w-full rounded-lg border p-3 text-left text-sm hover:bg-muted"
                                         onClick={()=>{setLocalInput(text);composer.current?.focus();}}>{text}</button>)}
                             </>}
@@ -787,6 +790,11 @@ export const WorkspaceAgentChat: React.FC<{
                             tag={effectiveProfile?.routingTag} loop={policy} maxOutputTokens={effectiveProfile?.profile?.generation?.maxOutputTokens} temporary={temporary} message={review}
                             sources={sources.filter(s=>s.hosted || s.id!==active.id)}/>
                     </React.Suspense>}
+                    {browserCopilot && !inline && !preview && placement && !placement.offline && sectionName()==='builder' &&
+                        effectiveProfile?.draftAccount && effectiveProfile.routingTag &&
+                        <React.Suspense fallback={null}><HeadingCoach key={scope+effectiveProfile.routingTag}
+                            account={effectiveProfile.draftAccount} tag={effectiveProfile.routingTag} turns={messages}
+                            busy={isLoading||!!localInput.trim()} compose={value=>{setLocalInput(value);composer.current?.focus()}}/></React.Suspense>}
                     {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
                         <div className="flex justify-start">
                             <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm text-muted-foreground">
@@ -856,7 +864,7 @@ export const WorkspaceAgentChat: React.FC<{
                         className="max-h-36 min-h-11 min-w-0 flex-1 resize-y rounded-lg border bg-background p-2.5 text-sm"
                         disabled={isLoading || profileLoading || providerStatus === 'missing'}
                     />
-                    <Button type="submit" aria-label="Send message" disabled={isLoading || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
+                    <Button type="submit" aria-label="Send message" disabled={isLoading || awaitingCatalog || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>

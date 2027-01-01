@@ -1,5 +1,6 @@
 // Run after pnpm --dir packages/console build:cloud and the existing
 // examples/cf-full Playwright Chromium install. No network or real accounts.
+import {connectScreenInspector} from '../packages/agent/dist/control-plane/index.js';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync, statSync } from 'node:fs';
@@ -28,7 +29,7 @@ const fixtures={
     '/api/project/menus/canvas/':[],
 };
 
-const browser=await chromium.launch({args:['--enable-blink-features=WebMCP,WebMCPTesting']});
+const browser=await chromium.launch({channel:'chrome',args:['--enable-blink-features=WebMCP']});
 try {
     const context=await browser.newContext({viewport:{width:1366,height:828},serviceWorkers:'block',colorScheme:'dark'});
     const page=await context.newPage();
@@ -52,7 +53,7 @@ try {
     const button=name=>page.getByRole('button',{name,exact:true});
     const click=name=>button(name).click();
     const panel=page.locator('.copilot-panel');
-    const tools=()=>page.evaluate(()=>navigator.modelContextTesting.listTools().map(t=>t.name));
+    const tools=()=>page.evaluate(async()=> (await document.modelContext.getTools()).map(t=>t.name));
     const shot=async name=>{
         if(process.env.COPILOT_SHOTS)await page.screenshot({path:resolve(process.env.COPILOT_SHOTS,name+'.png')});
     };
@@ -78,11 +79,17 @@ try {
         assert.deepEqual(await tools(),['frontbase_screen_check']);
     };
     await share();
-    const output=await page.evaluate(()=>navigator.modelContextTesting.executeTool('frontbase_screen_check','{}'));
-    assert.deepEqual(JSON.parse(output),{screen:'pages',width:1366,height:828,horizontalOverflow:false});
+    const handle=await page.evaluateHandle(connectScreenInspector,page.url());
+    assert.deepEqual(await handle.evaluate(h=>h.listCapabilities()),['frontbase_screen_check']);
+    assert.deepEqual(await handle.evaluate(h=>h.check()),{screen:'pages',width:1366,height:828,horizontalOverflow:false});
     await click('Stop sharing');
     assert.deepEqual(await tools(),[]);
     await share();
+    await assert.rejects(handle.evaluate(h=>h.check()),/Browser check unavailable/);
+    await handle.dispose();
+    const fresh=await page.evaluateHandle(connectScreenInspector,page.url());
+    await assert.rejects(fresh.evaluate(h=>h.requestTools()),/Browser check unavailable/);
+    await fresh.dispose();
     await click('Close workspace chat');
     assert.deepEqual(await tools(),[]);
     await click('Toggle Agent Chat');

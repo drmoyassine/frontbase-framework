@@ -71,6 +71,7 @@ type WorkspaceAI = NonNullable<Parameters<typeof createApiApp>[0]['workspaceAI']
 export interface CmsEnv extends TransactionalEmailEnv {
     AI?: WorkspaceAI;
     FRONTBASE_WORKSPACE_PILOT?:string;
+    FRONTBASE_WORKSPACE_BROWSER?:string;
     FRONTBASE_WORKSPACE_DOCKER?:{fetch:(request:Request)=>Promise<Response>};
     DB: D1Database;
     FRONTBASE_KV?: KVNamespaceBinding;
@@ -1223,7 +1224,7 @@ const worker = {
                     // Host-side env parse (Workers have no process.env). Memoized
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
-                    cloudWorkspace:isCloud?cloudWorkspacePilot(env.FRONTBASE_WORKSPACE_PILOT,env.AI,env.FRONTBASE_WORKSPACE_DOCKER):undefined,
+                    cloudWorkspace:isCloud?cloudWorkspacePilot(env.FRONTBASE_WORKSPACE_PILOT,env.AI,env.FRONTBASE_WORKSPACE_DOCKER,env.FRONTBASE_WORKSPACE_BROWSER==='1'):undefined,
                     workspaceAI:typeof env.AI?.run==='function' ? env.AI : undefined,
                     agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
                     systemBindingNames:Object.keys(env).sort(),

@@ -23,6 +23,7 @@ export type WorkspaceAgentProfile = {
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
     verifiedPageReads?:boolean;
+    draftAccount?:{tenant:string;user:string};
     discovery?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */
     onPageUpdated?: (id:string)=>void;

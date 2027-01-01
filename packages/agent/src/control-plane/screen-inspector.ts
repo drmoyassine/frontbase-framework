@@ -20,12 +20,15 @@ export async function connectScreenInspector(expectedUrl:string){
     const deadline=performance.now()+120_000;
     function close(){controller.abort();}
     function deny():never{close();throw Error('Browser check unavailable.');}
-    const path=location.pathname.replace(/^\/(?:frontbase-admin\/)?/,'').split('/');
+    const path=location.pathname.replace(/^\/(?:(?:frontbase-admin|admin)\/)?/,'').split('/');
     const section=path[0];
+    const editor=path.length===1&&['ai-agents','settings'].includes(section);
+    const panel=(path.length===1&&section==='pages')||
+        (section==='builder'&&path.length===2&&/^[a-zA-Z0-9_-]{1,128}$/.test(path[1]));
     function verify(){
         if(!window.isSecureContext || window!==window.top || document.visibilityState!=='visible' ||
             signal.aborted || performance.now()>=deadline || expectedUrl!==location.href ||
-            path.length!==1 || !['ai-agents','settings'].includes(section))deny();
+            (!editor&&!panel))deny();
     }
     verify();
     if(!api?.getTools)deny();
@@ -37,13 +40,14 @@ export async function connectScreenInspector(expectedUrl:string){
     }
     const read=find('frontbase_screen_check');
     const actions=new Map<string,Tool>();
-    for(const tool of tools){
+    // Copilot shares a read only. Disclosure tools are scoped to the editor.
+    if(editor)for(const tool of tools){
         if(!tool || typeof tool.name!=='string' || !/^frontbase_show_[a-z][a-z0-9_]{0,31}$/.test(tool.name))continue;
         if(tool.window!==window || tool.origin!==location.origin)continue;
         if(actions.has(tool.name))deny();
         actions.set(tool.name,tool);
     }
-    const reveal=actions.get('frontbase_show_tools')??deny();
+    const reveal=actions.get('frontbase_show_tools');
     // Pin the original Tool objects. A new registration with the same name
     // cannot extend a stale handle, even after the user opts in again.
     window.addEventListener('pagehide',close,{once:true,signal});
@@ -74,6 +78,7 @@ export async function connectScreenInspector(expectedUrl:string){
             return {screen,width,height,horizontalOverflow};
         },
         async requestTools(...args:never[]){
+            if(!reveal)return deny();
             const data=await run(reveal,args);
             if(Object.keys(data).length!==1 || data.toolsOpen!==true)deny();
             return {toolsOpen:true};

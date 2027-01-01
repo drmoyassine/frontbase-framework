@@ -59,6 +59,14 @@ const server=createServer((req,res)=>{
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const origin='http://127.0.0.1:'+server.address().port;
+const headline='A simple guide to exploring the world of technology';
+const headingId='guide-heading';
+const originalPage=(await call(owner,'/api/pages/'+record.id+'/',200,{layoutData:{content:[{
+    id:headingId,type:'Heading',props:{text:headline,level:'h2'},
+}],root:{}}},'PUT')).data;
+entries[0].id=entries[0].pageId=record.id;
+entries[0].name=originalPage.name;
+entries[0].path='/page';
 let browser;
 try{
     browser=await chromium.launch();
@@ -66,11 +74,13 @@ try{
     await context.addInitScript(p=>{
         if(location.protocol==='http:')sessionStorage.setItem('frontbase.project',location.hash==='#other'?'default':p);
     },project);
+    let delayCatalogue;
     await context.route('**/*',async route=>{
         const r=route.request(),url=new URL(r.url()),p=url.pathname;
         if(url.origin!==origin){errors.push(url.host);return route.abort();}
         if(p.startsWith('/admin/')||p.startsWith('/pinned/'))return route.continue();
-        if(p.startsWith(base)){
+        if(p.startsWith(base)||p==='/api/pages/'||p==='/api/pages/'+record.id+'/'){
+            if(p===base && delayCatalogue)await delayCatalogue;
             const headers=new Headers(r.headers());
             assert.equal(headers.get('x-project-id'),r.frame().url().endsWith('#other')?'default':project);
             headers.set('cookie',owner.cookie);headers.set('origin','https://example.test');
@@ -123,10 +133,28 @@ try{
             assert.equal(await name.inputValue(),'Private version');
             await other.close();
             console.log('Seven Studio tabs, draft reopen and two active projects passed.');
+            await button('Test').click();
+            await page.getByLabel('Test message').fill('Bar chart: Mon|12; Tue|24; Wed|18');
+            await button('Send message').click();
+            await page.getByRole('list',{name:'Bar chart'}).waitFor();
+            console.log('Shared OpenUI chart passed in Studio Test.');
+            let unblock;
+            delayCatalogue=new Promise(resolve=>{unblock=resolve});
             await page.goto(origin+'/admin/pages');
             await page.getByText('Edit',{exact:true}).first().click();
             await button('Toggle Agent Chat').click();
-            await page.waitForResponse(r=>r.url()===origin+base,{timeout:1500}).catch(()=>{});
+            const firstInput=page.getByLabel('Message Copilot');
+            try{
+                await firstInput.fill('What is the code word?');
+                await panel.getByText('Loading workspace models…',{exact:true}).waitFor();
+                assert(await button('Send message').isDisabled());
+                await firstInput.press('Enter');
+                assert.equal(await firstInput.inputValue(),'What is the code word?');
+                assert(!await panel.getByText(/Agent is unavailable/).count());
+            }finally{unblock();delayCatalogue=null}
+            await page.waitForFunction(()=>document.querySelector('.copilot-panel button[aria-label="Send message"]')?.disabled===false);
+            assert.equal(await firstInput.inputValue(),'What is the code word?');
+            console.log('Delayed catalogue retained the first message without a premature error.');
             const isolated=await page.evaluate(()=>crossOriginIsolated&&navigator.hardwareConcurrency);
             assert(isolated>=6);
             await send('What is the code word?',true);
@@ -139,6 +167,43 @@ try{
             assert(calls.some(x=>x.includes('/tool 200')));
             assert(calls.some(x=>x.includes('/verify 200')));
             assert(!calls.some(x=>x.includes('/chat')));
+            const heading=page.getByText(headline,{exact:true}).first();
+            await heading.click();
+            await button('Suggest shorter headings').click();
+            await page.waitForFunction(()=>document.querySelector('textarea[aria-label="Message Copilot"]').value.length>0);
+            const prompt=await page.getByLabel('Message Copilot').inputValue();
+            assert(prompt.includes(headline));
+            await send(prompt);
+            const coach=panel.getByRole('region',{name:'Heading coach'});
+            const preview=coach.getByLabel('Draft preview');
+            await preview.fill('Explore technology');
+            const writes=()=>calls.filter(c=>c.startsWith('PUT /api/pages/'));
+            await button('Discard').click();
+            assert.equal(writes().length,0);
+            const ask=async()=>{
+                await button('Suggest shorter headings').click();
+                await page.waitForFunction(()=>document.querySelector('textarea[aria-label="Message Copilot"]').value.length>0);
+                await send(prompt);
+                await preview.fill('Explore technology');
+            };
+            await ask();
+            await button('Apply to draft').click();
+            await button('Undo heading edit').waitFor();
+            const stored=async()=>(await call(owner,'/api/pages/'+record.id+'/')).data.layoutData.content[0].props.text;
+            assert.equal(await stored(),'Explore technology');
+            await button('Undo heading edit').click();
+            await coach.getByText('Original heading restored in draft.').waitFor();
+            assert.equal(await stored(),headline);
+            await ask();
+            await call(owner,'/api/pages/'+record.id+'/',200,{layoutData:{content:[{
+                id:headingId,type:'Heading',props:{text:'A second editor saved this'},
+            }],root:{}}},'PUT');
+            await button('Apply to draft').click();
+            await coach.getByText(/access changed/).waitFor();
+            assert.equal(await stored(),'A second editor saved this');
+            assert.equal(writes().length,2);
+            assert(!calls.some(c=>c.includes('publish')));
+            console.log('Heading review, discard, verified save, undo and competing save passed.');
             const before=calls.filter(c=>c.includes('/tool 200')).length;
             const past=await log.innerText();
             pilot.generation='';
