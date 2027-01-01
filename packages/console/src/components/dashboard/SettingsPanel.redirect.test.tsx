@@ -20,6 +20,10 @@ vi.mock('./settings/shared/TenantTeamPanel',()=>({TenantTeamPanel:()=>null}));
 afterEach(cleanup);
 function Destination(){const location=useLocation();return <p>{location.pathname+location.search}</p>;}
 describe('retired template settings route',()=>{
+ it.each(['team','privacy'])('redirects %s into Visitors & Users and preserves link parameters',async tab=>{
+  render(<MemoryRouter basename="/frontbase-admin" initialEntries={['/frontbase-admin/settings?tab='+tab+'&from=legacy']}><Routes><Route path="/settings" element={<SettingsPanel/>}/><Route path="/users" element={<Destination/>}/></Routes></MemoryRouter>);
+  expect(await screen.findByText('/users?tab='+tab+'&from=legacy')).toBeInTheDocument();
+ });
  it('redirects once within the admin router basename',async()=>{
   render(<MemoryRouter basename="/frontbase-admin" initialEntries={['/frontbase-admin/settings?tab=template']}><Routes><Route path="/settings" element={<SettingsPanel/>}/><Route path="/data-studio/saved-views" element={<Destination/>}/></Routes></MemoryRouter>);
   expect(await screen.findByText('/data-studio/saved-views')).toBeInTheDocument();
@@ -44,6 +48,7 @@ describe('FrontAgent settings links', () => {
  it('opens the regular key manager in a separate tab', () => {
   render(<MemoryRouter initialEntries={['/settings?tab=edge-keys']}><SettingsPanel/></MemoryRouter>);
   expect(screen.getByText('Edge key manager')).toBeInTheDocument();
+  expect(screen.queryByRole('tab',{name:'Team'})).toBeNull();
   expect(screen.queryByText('FrontAgent key manager')).toBeNull();
  });
 });

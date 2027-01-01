@@ -70,7 +70,7 @@ export function UserStatsCards() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Growth Rate</CardTitle>
+          <CardTitle className="text-sm font-medium">New user share</CardTitle>
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
@@ -82,12 +82,12 @@ export function UserStatsCards() {
                 {totalUsers > 0 ? Math.round((recentUsers / totalUsers) * 100) : 0}%
               </div>
               <Badge variant={recentUsers > 0 ? "default" : "secondary"}>
-                {recentUsers > 0 ? "Growing" : "Stable"}
+                {recentUsers > 0 ? "New signups" : "No signups"}
               </Badge>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Weekly growth percentage
+            Registered in the past seven days as a share of all users
           </p>
         </CardContent>
       </Card>

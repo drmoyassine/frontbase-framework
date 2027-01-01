@@ -45,6 +45,7 @@ interface ConnectProviderDialogProps {
     onOpenChange: (open: boolean) => void;
     onConnected?: (accountId: string) => void;
     hideDisplayName?: boolean;
+    reporting?: boolean;
     editProvider?: Pick<EdgeProviderAccount, 'id' | 'name' | 'provider' | 'provider_metadata'> | null;
 }
 
@@ -59,6 +60,7 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
     onOpenChange,
     onConnected,
     hideDisplayName,
+    reporting,
     editProvider,
 }) => {
     const effectiveLockedProvider = editProvider?.provider || lockedProvider;
@@ -91,6 +93,9 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
     const oauthAvailable = supportsOAuth && !!authorization.data?.providers.some(
         provider => provider.provider === effectiveProvider && provider.available,
     );
+    const reportingReturn = reporting && effectiveProvider==='cloudflare'
+        ? CONNECTED_ACCOUNTS_PATH+'&report=cloudflare'+(editProvider?'&connection='+encodeURIComponent(editProvider.id):'')
+        : CONNECTED_ACCOUNTS_PATH;
     const authorizationPending = supportsOAuth && authorization.isPending;
     const manualAvailable = effectiveProvider === 'kaggle' || !oauthAvailable && !authorizationPending && !(supportsOAuth && authorization.isError);
 
@@ -257,7 +262,12 @@ export const ConnectProviderDialog: React.FC<ConnectProviderDialogProps> = ({
                     {authorizationPending && <p role="status">Checking connection options…</p>}
                     {supportsOAuth && authorization.isError && <p role="alert">Connection options could not be loaded. <Button variant="link" onClick={() => void authorization.refetch()}>Retry</Button></p>}
                     {oauthAvailable && effectiveProvider === 'supabase' && !editProvider && <p className="text-sm text-muted-foreground">After authorization, choose the Supabase project for your datasource.</p>}
-                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',CONNECTED_ACCOUNTS_PATH,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
+                    {oauthAvailable&&effectiveProvider==='cloudflare'&&<p className="text-sm text-muted-foreground">
+                        This connection includes deployment access. For reporting, allow both Account Analytics Read and Analytics Read on Cloudflare.
+                        {editProvider?' Select the same account to update this connection in place.':' Already connected? Cancel and reconnect the saved entry.'}
+                    </p>}
+                    {oauthAvailable&&<p className="text-xs text-muted-foreground">Finish authorization within 10 minutes in this tab. If it expires, return here and reconnect the same account.</p>}
+                    {oauthAvailable&&<Button type="button" onClick={()=>void connectProvider(effectiveProvider as 'cloudflare'|'vercel'|'supabase'|'upstash'|'kaggle',reportingReturn,editProvider?.id).catch(()=>setError('Could not start provider authorization. Please try again.'))}>Connect to {currentConfig.label}</Button>}
                     {effectiveProvider === 'kaggle' && <>
                         {!oauthAvailable && <Button type="button" disabled>Connect to Kaggle</Button>}
                         {!oauthAvailable && !authorizationPending && !authorization.isError && <p className="text-sm text-muted-foreground">This site needs a registered Kaggle organization client to enable authorization.</p>}

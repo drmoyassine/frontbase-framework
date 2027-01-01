@@ -16,7 +16,7 @@ export function useUserStats() {
   useEffect(() => {
     // Skip RPC call if no database connection — avoids 404 console noise
     if (!supabaseConnected) {
-      setStats(prev => ({ ...prev, loading: false, error: null }));
+      setStats(prev => ({ ...prev, loading: false, error: 'Connect a supported statistics provider.' }));
       return;
     }
 
@@ -44,7 +44,7 @@ export function useUserStats() {
         setStats(prev => ({
           ...prev,
           loading: false,
-          error: null // Not a real error — just not available
+          error: 'Statistics provider unavailable'
         }));
       }
     }

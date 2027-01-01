@@ -23,12 +23,14 @@ export const editorialBodySchema = z.array(block).min(1).max(maxBlocks)
     .refine(v => JSON.stringify(v).length <= maxBodyLength && v.reduce((n,b) => n + b.runs.length, 0) <= maxBodyRuns);
 const plain = (max: number) => z.string().max(max).refine(v => !v.includes('\0'));
 /** Permanent public raster URL; signed/private URLs are not durable content. */
-export const editorialCoverUrlSchema = z.string().max(2048).refine(value => {
+const publicMediaUrl = (extension: RegExp) => z.string().max(2048).refine(value => {
     try { const decoded = decodeURIComponent(value), url = new URL(value);
         return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash
-            && !/[{}"'<>\\\x00-\x20]/.test(decoded) && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(url.pathname);
+            && !/[{}"'<>\\\x00-\x20]/.test(decoded) && extension.test(url.pathname);
     } catch { return false; }
 });
+export const editorialCoverUrlSchema = publicMediaUrl(/\.(?:png|jpe?g|webp|gif|avif)$/i);
+export const heroVideoUrlSchema = publicMediaUrl(/\.(?:mp4|webm)$/i);
 export const editorialEditSchema = z.object({
     title: z.string().trim().min(1).max(500).refine(v => !v.includes('\0')), excerpt: plain(10000), body: editorialBodySchema,
     language: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/).nullable(),

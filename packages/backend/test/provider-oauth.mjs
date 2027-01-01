@@ -70,6 +70,26 @@ const supaStatus=await request('status');const supaJson=await supaStatus.json();
 clients.supabase={...clients.supabase,scopes:[]};const supaNoScope=await begin('supabase');assert.equal(supaNoScope.url.searchParams.has('scope'),false);clients.supabase.scopes=['projects.read','database.write'];
 const supaConn=supaJson.connections.find(c=>c.provider==='supabase');assert.ok(supaConn,'supabase connection listed');assert.equal(supaConn.accountId,'testprojectref');assert.equal(supaConn.reconnectRequired,false);
 assert.ok(!JSON.stringify(supaJson).includes('synthetic-access-token'));assert.ok(!JSON.stringify(supaJson).includes('synthetic-refresh-token'));assert.match(supaConn.label,/Test Supabase project/);
+const genericVault=providerOAuthStore(db,cipher,()=>time);
+const savedVercel=(await accounts.listEdgeResources('provider')).find(r=>r.provider==='vercel');
+await genericVault.save(actor,{provider:'vercel',accessToken:'private-test-token',scopes:[],accounts:[{id:'team_fixture',name:'Example'}]},savedVercel.id);
+assert.ok(cipher.isEncrypted(String((await accounts.getEdgeResource(savedVercel.id)).config)));
+// Matching names on different accounts must never redirect a saved grant.
+const cfStore=providerOAuthStore(db,cipher,()=>time);
+const grant={provider:'cloudflare',scopes:[],accessToken:'replacement',accounts:[{id:'a'.repeat(32),name:'Renamed'}]};
+await assert.rejects(cfStore.save(actor,grant),/oauth_already_connected/);
+assert.equal((await accounts.getEdgeResourceConfig(saved.id)).api_token,'synthetic-access-token');
+const different={...grant,accounts:[{id:'b'.repeat(32),name:'Renamed'}]};
+await assert.rejects(cfStore.save(actor,different,saved.id),/oauth_account_mismatch/);
+await assert.rejects(cfStore.save({...actor,tenant:'other'},grant,saved.id),/oauth_account_mismatch/);
+const simultaneous=await Promise.allSettled([cfStore.save(actor,different),cfStore.save(actor,different)]);
+assert.equal(simultaneous.filter(r=>r.status==='fulfilled').length,1);
+assert.equal((await accounts.listEdgeResources('oauth_cf_add')).length,0);
+assert.equal((await accounts.listEdgeResources('provider')).filter(r=>r.provider==='cloudflare').length,2);
+await cfStore.save({...actor,tenant:'other'},grant);
+await cfStore.save(actor,{...grant,accounts:[...different.accounts,...grant.accounts]},saved.id);
+assert.ok(cipher.isEncrypted(String((await accounts.getEdgeResource(saved.id)).config)));
+assert.equal((await accounts.getEdgeResourceConfig(saved.id)).account_id,'a'.repeat(32));
 // Reconnect cannot mutate another provider/tenant or revive a deleted account.
 pending=await begin('cloudflare',{accountId:saved.id});assert.equal((await finish()).status,200);
 const rotatedRaw=String((await db.query('SELECT config FROM edge_resources WHERE id = ? AND tenant_slug = ?',[saved.id,'a']))[0].config);assert.ok(cipher.isEncrypted(rotatedRaw));assert.ok(!rotatedRaw.includes('synthetic-access-token'));

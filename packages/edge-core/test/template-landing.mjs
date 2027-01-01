@@ -89,3 +89,32 @@ const autoDom=new JSDOM(autoHtml,{url:'https://site.test/',pretendToBeVisual:tru
 let tick;const motion={matches:true};window.setInterval=fn=>{tick=fn;return 1;};window.clearInterval=()=>{};window.matchMedia=()=>motion;startHeroSlides();tick();assert.equal(document.querySelectorAll('[data-hero-slide]')[1].hidden,true);motion.matches=false;tick();assert.equal(document.querySelectorAll('[data-hero-slide]')[1].hidden,false);document.querySelector('[data-hero-pause]').click();tick();assert.equal(document.querySelectorAll('[data-hero-slide]')[1].hidden,false);assert.equal(document.querySelector('[data-hero-pause]').getAttribute('aria-pressed'),'true');
 autoDom.window.close();
 console.log('template landing: safe configurable SSR, immutable projection, relative search, optional media/sections, preset, manual/keyboard/idempotent slider and reduced-motion PASS');
+
+// Optional deployment artwork never mutates the saved hero or replaces explicit choices.
+const {renderTemplateHero}=await import('../dist/ssr/components/templateLanding.js');
+const first=settings.hero.slides[0], second=settings.hero.slides[1];
+const heroHtml=(props={},banner=first)=>renderTemplateHero([{settings:{...defaultTemplateSettings().hero,...props},palette:{primary:'#123456'},destination:''}],banner);
+assert.match(heroHtml(),/data-split/);
+assert.match(heroHtml(),/data-contain/);
+assert.doesNotMatch(heroHtml({mode:'none'}),/first\.png/);
+assert.doesNotMatch(heroHtml({layout:'background'}),/first\.png/);
+assert.doesNotMatch(heroHtml({slides:[second]}),/first\.png/);
+for(const url of ['javascript:evil','http://example.org/x.mp4','https://example.org/x.mp4?sig=bad','https://user@example.org/x.mp4','https://example.org/test.html']){
+    assert.throws(()=>heroHtml({slides:[{...first,videoUrl:url}]}));
+}
+const mixed=heroHtml({mode:'slider',slides:[{...first,videoUrl:'https://media.test/movie.mp4'},second],autoplay:true});
+const videoDom=new JSDOM(mixed,{pretendToBeVisual:true});
+globalThis.window=videoDom.window;globalThis.document=window.document;
+window.setInterval=fn=>{tick=fn;return 1;};startHeroSlides();
+const player=document.querySelector('video');
+assert.ok(player.controls&&!player.autoplay&&player.preload==='none'&&player.poster===first.src);
+let stopped=false;player.pause=()=>{stopped=true};Object.defineProperty(player,'paused',{value:false});
+tick();assert.ok(!player.hidden);
+document.querySelector('[data-hero-next]').click();assert.ok(stopped&&player.hidden);
+videoDom.window.close();
+const branded={...context,app:{logoUrl:'https://media.test/logo.png',faviconUrl:'https://media.test/icon.png'}};
+const header=logo=>renderPage({root:{},content:[{type:'Navbar',id:'managed-menu-header',props:{logo:{type:'text',text:'Brand',...logo}}}]},branded);
+assert.match(await header({}),/media.test\/logo\.png/);
+assert.doesNotMatch(await header({showIcon:false}),/media.test\/logo\.png/);
+assert.match(await header({type:'image',imageUrl:first.src}),/media.test\/first\.png/);
+console.log('Site logo, overrides, banner, video and mixed playback PASS');

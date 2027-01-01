@@ -32,7 +32,7 @@ import { scannerAccountInUse, scannerCredentials, scannerProvider } from '../buc
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
 
-function asProvider(row: Record<string, unknown>): Record<string, unknown> {
+function asProvider(row: Record<string, unknown>, groups?: Map<string,string>): Record<string, unknown> {
     const base = serializeEdgeResource(row, '_unused');
     const oauth = (row.config as { oauth?: { accounts?: Array<{ name?: string }> } } | undefined)?.oauth;
     const accounts = oauth?.accounts;
@@ -41,6 +41,25 @@ function asProvider(row: Record<string, unknown>): Record<string, unknown> {
     delete base._unused;
     const config = row.config as Record<string, unknown> | undefined;
     let metadata = null;
+    // Group only matching Cloudflare OAuth identities in this tenant's response.
+    // Use a local row ID, never expose the credential or its remote account ID.
+    if (base.provider === 'cloudflare' && oauth && groups && typeof config?.account_id === 'string'
+        && config.account_id && Array.isArray(accounts)
+        && accounts.some(a => (a as {id?:string})?.id === config.account_id)) {
+        const group = groups.get(config.account_id) ?? String(base.id);
+        groups.set(config.account_id,group);
+        const scopes = (oauth as {scopes?:unknown}).scopes;
+        const has = (scope:string) => Array.isArray(scopes) && scopes.includes(scope);
+        metadata = {
+            identity_group: group,
+            grants: [
+                ...(has('workers-scripts.edit') ? ['Workers'] : []),
+                ...(has('d1.read') || has('d1.write') ? ['D1'] : []),
+                ...(has('workers-kv-storage.read') || has('workers-kv-storage.write') ? ['Workers KV'] : []),
+                ...(has('account-analytics.read') && has('analytics.read') ? ['Analytics'] : []),
+            ],
+        };
+    }
     if (base.provider === 's3') {
         try {
             metadata = { s3_buckets: s3BucketSelection(config?.bucket_selection) };
@@ -126,9 +145,12 @@ export function registerEdgeProvidersRoutes(
     // GET /api/edge-providers/
     app.get('/api/edge-providers/', async (c) => {
         const store = p2(c.get('tenant'));
-        return c.json(await Promise.all(
-            (await store.listEdgeResources('provider')).map((row) => providerView(store, row)),
-        ));
+        const rows = await store.listEdgeResources('provider');
+        const decoded = await Promise.all(rows.map(async row => ({
+            ...row, config: await store.getEdgeResourceConfig(String(row.id)) ?? {},
+        })));
+        const groups = new Map<string,string>();
+        return c.json(decoded.map(row => asProvider(row,groups)));
     });
 
     // POST /api/edge-providers/

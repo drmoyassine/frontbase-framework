@@ -128,6 +128,7 @@ export function usePrivacySettings(): UsePrivacySettingsReturn {
 
     // Save mutation
     const saveMutation = useMutation({
+        mutationKey: ['privacySettings'],
         mutationFn: (data: PrivacySettings) => settingsApi.updatePrivacy(data).then(r => r.data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['privacySettings'] });

@@ -1,3 +1,41 @@
+Framework integration · Claimed for reconciliation of Visitors & Users with main, CI, isolated consumer rollout and production verification.
+
+2026-12-31 · [CA-1–6](../evidence/serving-traffic-google.md) implemented and tested locally. Google registration, operator configuration, real consent and deployment remain open.
+
+2026-12-31 · [PERF-1–3 and INT-1–3](../evidence/serving-traffic-google.md) implemented and tested in isolation. Matched production measurements remain open.
+
+2026-12-31 · [Account capabilities and OAuth recovery](../evidence/unified-connected-accounts.md) verified on the review branch and pinned Worker 248. Both permission checks and a live seven-day Cloudflare report passed.
+
+2026-12-31 · [Cloudflare reporting repair](../evidence/unified-connected-accounts.md) verified on the review branch and pin 247. Owner reauthorization and live reporting checks pending.
+
+2026-12-31 · [Initial deployment and permission review](../evidence/unified-connected-accounts.md) · Verified initial setup and existing reporting controls on the review branch. Pinned rollout 246 passed. Live owner authorization remains pending.
+
+2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
+
+2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md) implemented on the review branch and verified on isolated pin 244 within the recorded limits. No live CRM, public grants or Google activation. See evidence for Cloudflare coverage.
+
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md) · [Phases 2–6 and production evidence](../evidence/agent-traffic-phases2-6.md). Pin 242 verified. Google and discovery off. ShapBot at 0%.
+
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). [Phase 1 checkpoint](../evidence/agent-traffic-phase1.md) · monitoring and bilingual serving checks complete. Performance attribution remains limited.
+
+2026-12-30 · [TM-4 follow-up](../plans/serving-and-mail.md) qualified on the isolated consumer pin. One disposable invitation and seven controlled confirmations reached the test inbox. Seven CRM receipts matched. This supersedes earlier pending delivery notes. Framework changes remain in review. Inbound routing unchanged.
+
+2026-12-30 · [Serving and transactional delivery](../plans/serving-and-mail.md) implemented and tested on the isolated pin for review. Production monitoring and controlled inbox qualification remain open. No automatic mail or traffic policy changes.
+
+[Self-hosted team onboarding](../plans/team-onboarding.md) supersedes the unavailable state below. Review branch only. TM-4 through TM-6 remain open.
+
+Team dashboard consolidated 2026-12-29. Visitors & Users owns Team and redirects the Settings link. Cloud retains its existing invitation process. On self-hosted installations the legacy form reported delivery without sending mail or supporting acceptance. The UI now reports this gap. Self-hosted onboarding remains open pending a separately tested sign-in flow. No privileges were changed.
+
+[Serving read reuse](../evidence/live-serving-request-reuse.md) tested on the isolated pin 2026-12-29. Serial workspace checks and builds passed. Live layout, traffic, Cloud team, authorization, tenant and four conformance mutation checks passed. The conformance report measured 252/334 with one blocked fixture. Fourteen UI checks passed with an extended timeout after one five-second timeout. Isolated Chromium passed seven tabs, the old link, app/team separation and 390/1440 widths. No external delivery or hosted Vercel check.
+
+Contextual help implemented for visitor analytics 2026-12-29. The contributor checklist covers new and changed surfaces. Serial workspace check and build, six dashboard tests and isolated Chromium checks passed on the pin, including hover, keyboard focus, Escape, tap and narrow viewport bounds. Other screens remain incremental.
+
+Visitors & Users traffic segmentation implemented and tested 2026-12-29. Serial workspace check and build, five dashboard tests, traffic and isolation fixtures and the renderer passed. Compare all requests, detected bots and remaining requests across the dashboard. Preserve monitor-only policy.
+
+Visitors & Users VU-0 through VU-7 implemented on isolated review branches, 2026-12-29. Local results and limits recorded. See [implementation plan](../plans/visitors-users.md). Keep traffic enforcement off by default.
+
+Site branding and hero media. Managed headers can use the project logo independently of browser icons. Page social image and record cover take precedence over the site share image for Open Graph, X cards and supported structured data. A self-hosted entry may set globalThis.FRONTBASE_SITE_MEDIA once with public logoUrl, faviconUrl, socialImage and banner (src, alt, focalX and focalY). These defaults only apply to _root. They do not mutate saved projects or publications. Explicit Builder layout, disabled media or saved slides override the initial banner. Hero media supports side-by-side or background stills, optional MP4/WebM with poster and native controls, ordered sequences and reduced motion. The pinned build passed serial workspace check/build, six targeted UI type checks, 16 UI tests, edge-core tests and backend layout, menu and SEO suites. Browser layout checks used desktop and phone widths. No content republish, new runtime, or package release.
+
 2026-12-31 · [Launch review](../evidence/cloud-launch-review.md) · [#103](https://github.com/drmoyassine/frontbase-framework/pull/103) merged at `6a61d223` after [14 successful jobs](https://github.com/drmoyassine/frontbase-framework/actions/runs/53032653017). [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/53034443380) passed. Rechecked public entry points, the embedded sample, 15 sitemap pages and all 11 npm tags. The [launch plan](../plans/cloud-public-launch.md) separates first-time usability, independent pilot evidence, promotion and paid conversion. No new signup, live checkout or rollout.
 
 2026-12-31 · [Frontbase Cloud concurrency](../evidence/cloud-concurrency.md) · The 15-minute authenticated API run passed 1,350/1,350 across two disposable workspaces. All 106 peer reads were denied and 22 saves verified. Latency varied in shorter pilot and recovery runs. Keep the independent builder pilot and 72-hour observation open.

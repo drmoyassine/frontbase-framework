@@ -19,6 +19,7 @@ import { registerBucketUploadSecurityRoutes } from './routes/bucket-upload-secur
 import {writePublishedForm} from './form-record-write.js';
 import { resolveDatasourceConfig } from './credential-resolver.js';
 import { supabasePostgrestHeaders } from '@frontbase/edge-infra/supabase-http';
+import { teamActivationUrl, type TeamMail } from './email/transactional.js';
 import type { TransactionalSender } from './email/messages.js';
 import { configuredMenuAudienceResolver } from './menu-audience-host.js';
 import { renderLiveLayoutPublication } from './live-layout-serving.js';
@@ -40,6 +41,8 @@ import { registerVariablesRoutes } from './routes/variables.js';
 import {detailViewBindingColumns} from './directory-configuration.js';
 import {SiteConfigurationStore} from './site-configuration-store.js';
 import { registerMetaRoutes } from './routes/meta.js';
+import { registerReports } from './traffic-reports.js';
+import { registerTraffic } from './visitor-traffic.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
 import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
@@ -81,6 +84,8 @@ import type { CloudIdentityProvider } from './supabase-cloud-auth.js';
 import { registerBillingRoutes, registerBillingWebhookRoute, type StripeBillingConfig } from './routes/billing.js';
 import { authRateLimitMiddleware } from './rate-limit-store.js';
 import { registerEdgeEnginesRoutes } from './routes/edge-engines.js';
+import { publicActivation, registerLocalTeam } from './routes/local-team.js';
+import { limitedTeam, teamAllows } from './team-policy.js';
 import { registerTeamInvites } from './routes/team-invites.js';
 import { registerTenantsRoutes } from './routes/tenants.js';
 import { registerAdminPlansRoutes } from './routes/admin-plans.js';
@@ -91,6 +96,7 @@ import { registerEdgeProvidersRoutes } from './routes/edge-providers.js';
 import { registerKaggleDeployments, registerKaggleHeartbeat } from './routes/kaggle-deployments.js';
 import {localLogBuffer,registerLocalLogs} from './routes/workspace-logs.js';
 import {registerWorkspaceModels, type WorkspaceAI} from './routes/workspace-models.js';
+import {registerDiscovery} from './traffic-operations.js';
 import {registerFrontAgentVisitors} from './routes/frontagent-visitors.js';
 import {createOfflineRoutes} from './routes/offline.js';
 import { createRemoteAgentPersonas, type AgentControlPlaneConfig } from './remote-agent-personas.js';
@@ -117,6 +123,7 @@ import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
 export interface CreateApiAppDeps {
+    googleReporting?: import('./google-setup.js').GoogleReportingHost;
     offlineLists?: string;
     mcpEdgeCatalog?: unknown;
     marketplace?: Omit<MarketplaceHost,'cloud'>;
@@ -149,6 +156,8 @@ export interface CreateApiAppDeps {
     passwordResetDelivery?: (email: string, token: string) => Promise<void>;
     accountMail?: AccountMail;
     inquiryMail?: TransactionalSender;
+    teamOrigin?: string;
+    teamMail?: TeamMail;
     /** Fixed HTTPS origin for self-hosted administrator passkeys. */
     adminPasskeyOrigin?: string;
     adminMfa?: AdminMfa;
@@ -379,6 +388,23 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             const subject=user.id??user.sub;return subject?{tenant:principal.tenant,subject}:null;
         },
     };
+    // Direct OAuth formerly guarded the whole API via its catch-all.
+    // Preserve that host boundary and admit only an explicitly trusted team
+    // origin for workspace use. Provider callbacks retain their own origin.
+    if (!deps.providerOAuth.relay) {
+        const trusted=deps.cloudMode?undefined:teamActivationUrl(deps.teamOrigin);
+        const site=trusted?new URL(trusted).origin:undefined;
+        app.use('*',async(c,next)=>{
+            const origin=new URL(c.req.url).origin;
+            c.header('Cache-Control','no-store');
+            c.header('Referrer-Policy','no-referrer');
+            c.header('X-Content-Type-Options','nosniff');
+            c.header('X-Frame-Options','DENY');
+            c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+            if(origin!==configuration.origin && origin!==site)return c.json({error:'oauth_refused'},403);
+            return next();
+        });
+    }
     if (deps.providerOAuth.relay) {
         const local = createProviderOAuth({...configuration,clients:{...(configuration.clients.kaggle && {kaggle:configuration.clients.kaggle})}});
         for (const path of ['callback.js','kaggle/callback','kaggle/start','kaggle/finish']) {
@@ -550,6 +576,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         app.use('/api/auth/*', authRateLimitMiddleware(runner, { now: () => Date.parse(now()) }));
     }
 
+    const localTeam = !deps.cloudMode && deps.sessionSecret && deps.userStoreFor;
+    if(localTeam) publicActivation(app,runner,now,deps.teamOrigin,deps.adminPasskeyOrigin);
     // 3. UNAUTHENTICATED auth ops only (login/logout/signup/forgot/reset/invite/
     //    accept/check-slug) — a user can't present a session to log in. The
     //    AUTHENTICATED auth ops (me + security console) are registered AFTER the
@@ -587,6 +615,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         try{const principal=await resolvePrincipal(c.req.raw);return c.json({enabled:!!principal.tenant&&frontendEditorAllowed(principal.user)});}catch{return c.json({enabled:false});}
     });
     const personas = deps.cloudMode ? undefined : createRemoteAgentPersonas(deps.agentControlPlane, externalFetch, secretCipher, now);
+    const resolvePublicFields=(owner:string,request:Request)=>
+        renderLiveLayoutPublication(runner,owner,request,{discoveryOnly:true,offlineLists:deps.cloudMode||!request.headers.has('X-Frontbase-Offline')?undefined:deps.offlineLists,
+            host:{syncFor:syncStoreFor,accountConfigFor,externalFetch},liveQuery:publishedLiveQuery(input=>app.fetch(input)),
+            resolveAudience:configuredMenuAudienceResolver(runner,secretCipher,externalFetch,()=>Date.parse(now()),true)});
+    registerDiscovery(app,runner,deps.requestTenant??(async()=>deps.cloudMode?undefined:'_root'),resolvePublicFields);
     registerFrontAgentVisitors(app, deps.cloudMode ? undefined : deps.workspaceAI, kvFor, runner, deps.adminPasskeyOrigin, personas,
         deps.cloudMode ? (deps.requestTenant ?? (async()=>undefined)) : undefined, deps.cloudMode ? undefined : deps.visitorModelFetch);
     const offline = deps.sessionSecret ? createOfflineRoutes(runner,secretCipher,deps.sessionSecret,now,
@@ -612,6 +645,13 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         // into a 401 for exactly the callers it exists for.
         if (path === '/api/plans/public') return next();
         return defaultDenyAuth(resolvePrincipal as (req: Request) => Promise<any>)(c, next);
+    });
+    app.use('/api/*',async(c,next)=>{
+        const user=c.get('principal')?.user as {role?:string;id?:string;sub?:string}|undefined;
+        if(limitedTeam(user?.role) && (deps.cloudMode || !(user?.id??user?.sub)?.startsWith('tm-') ||
+            !teamAllows(user?.role,c.req.method,new URL(c.req.url).pathname)))
+            return c.json({detail:'This action is outside your team access.'},403);
+        return next();
     });
     // Provider credentials, infrastructure lifecycle, security administration,
     // and RLS policy management are privileged tenant-admin surfaces. Default
@@ -654,6 +694,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     app.use('*', contractRequestValidation());
     if (deps.sessionSecret && (!deps.cloudMode || deps.cloudAuth))
         registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
+    if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits(),deps.teamOrigin,deps.teamMail);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits(),publishing);
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
@@ -686,6 +727,8 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             return user !== null;
         }
         : undefined;
+    registerTraffic(app, runner, now,resolvePublicFields);
+    registerReports(app, runner, secretCipher, externalFetch,phase2For,deps.googleReporting);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

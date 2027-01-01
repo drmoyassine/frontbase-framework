@@ -15,7 +15,8 @@ export function startHeroSlides():void {
         let current=0,paused=false,hover=false,focused=false;
         const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
         const pause=hero.querySelector<HTMLButtonElement>('[data-hero-pause]');
-        const show=(next:number)=>{current=(next+slides.length)%slides.length;slides.forEach((slide,i)=>{slide.hidden=i!==current;});const status=hero.querySelector<HTMLElement>('[data-hero-status]');if(status)status.textContent=heroStatusText(status.dataset.heroStatusPattern??'{index} / {count}',current+1,slides.length);};
+        const show=(next:number)=>{current=(next+slides.length)%slides.length;slides.forEach((slide,i)=>{if(i!==current && slide.tagName==='VIDEO') (slide as HTMLVideoElement).pause();
+            slide.hidden=i!==current;});const status=hero.querySelector<HTMLElement>('[data-hero-status]');if(status)status.textContent=heroStatusText(status.dataset.heroStatusPattern??'{index} / {count}',current+1,slides.length);};
         hero.querySelector('[data-hero-prev]')?.addEventListener('click',()=>show(current-1));
         hero.querySelector('[data-hero-next]')?.addEventListener('click',()=>show(current+1));
         hero.addEventListener('keydown',event=>{if(!(event.target as Element)?.closest('button'))return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();show(current+(event.key==='ArrowLeft'?-1:1));}});
@@ -23,7 +24,9 @@ export function startHeroSlides():void {
         hero.addEventListener('mouseenter',()=>{hover=true;});hero.addEventListener('mouseleave',()=>{hover=false;});
         hero.addEventListener('focusin',()=>{focused=true;});hero.addEventListener('focusout',event=>{focused=!!event.relatedTarget&&hero.contains(event.relatedTarget as Node);});
         const interval=Number(hero.dataset.heroInterval);if(interval>=5&&interval<=30){
-            const timer=window.setInterval(()=>{if(!hero.isConnected){window.clearInterval(timer);return;}if(!paused&&!hover&&!focused&&!reduced?.matches&&!document.hidden)show(current+1);},interval*1000);
+            const timer=window.setInterval(()=>{if(!hero.isConnected){window.clearInterval(timer);return;}const active=slides[current];
+            if(active?.tagName==='VIDEO'&&!(active as HTMLVideoElement).paused)return;
+            if(!paused&&!hover&&!focused&&!reduced?.matches&&!document.hidden)show(current+1);},interval*1000);
         }
     });
 }

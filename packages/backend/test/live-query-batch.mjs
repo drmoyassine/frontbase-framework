@@ -20,6 +20,10 @@ for(const value of [[{__fb_batch:0,__fb_rows:[]}],[{__fb_batch:0,__fb_rows:[]},{
  const result=await Promise.allSettled([bad('SELECT 1'),bad('SELECT 2')]);
  assert.ok(result.every(item=>item.status==='rejected'),'malformed batch rejects all reads');
 }
+let attempts=0;
+const retry=liveQueryBatch({...db,query:async()=>{if(++attempts===1)throw Error('transient');return [{id:1}];}});
+await assert.rejects(retry('SELECT 1'),/transient/);
+assert.deepEqual(await retry('SELECT 1'),[{id:1}],'a failed read cannot poison the next attempt');
 calls=[];const fallback=liveQueryBatch({...db,dialect:'sqlite'});
 await Promise.all([fallback('SELECT 1'),fallback('SELECT 2')]);
 assert.equal(calls.length,2,'other adapters keep ordinary reads');

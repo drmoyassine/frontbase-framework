@@ -45,6 +45,50 @@ export function providerOAuthStore(runner:DbRunner,cipher:SecretCipher,now=Date.
         async save(actor,authorization,accountId){
             const store=new Phase2Store(runner,actor.tenant,cipher);
             const id=accountId??crypto.randomUUID();
+            if(authorization.provider==='cloudflare'){
+                const primary=authorization.accounts[0]?.id;
+                if(!primary)throw Error('oauth_account_mismatch');
+                if(accountId){
+                    const row=await store.getEdgeResource(id);
+                    if(row?.kind!=='provider'||row.provider!=='cloudflare')throw Error('oauth_account_mismatch');
+                    const previous=await store.decodeEdgeResourceConfig(row.config);
+                    const match=authorization.accounts.find(a=>a.id===previous.account_id);
+                    if(!match)throw Error('oauth_account_mismatch');
+                    // Keep the original primary account even if Cloudflare reordered the list.
+                    const accounts=[match,...authorization.accounts.filter(a=>a.id!==match.id)];
+                    const config=providerAuthorizationConfig({...authorization,accounts});
+                    const value=await encrypted(config);
+                    const rows=await runner.query("UPDATE edge_resources SET config = ?, status = 'active', updated_at = ? WHERE id = ? AND tenant_slug = ? AND kind = 'provider' AND provider = 'cloudflare' AND config = ? RETURNING id",
+                        [value,new Date(now()).toISOString(),id,actor.tenant,row.config]);
+                    if(rows.length!==1)throw Error('oauth_account_changed');
+                    return id;
+                }
+
+                // Serialize first-time Cloudflare adds per tenant, including across isolates.
+                // A new connection always gets a random ID so a stale reference cannot revive.
+                const lock='oauth:cf-add:'+await hash(actor.tenant);
+                const stamp=new Date(now()).toISOString();
+                await runner.exec("DELETE FROM edge_resources WHERE tenant_slug = ? AND kind = 'oauth_cf_add' AND id = ? AND created_at < ?",
+                    [actor.tenant,lock,new Date(now()-600000).toISOString()]);
+                await store.upsertEdgeResource({id:lock,kind:'oauth_cf_add',name:id,provider:'cloudflare'},stamp,true);
+                try{
+                    const owner=await store.getEdgeResource(lock);
+                    if(owner?.kind!=='oauth_cf_add'||owner.name!==id)throw Error('oauth_add_pending');
+                    const ids=new Set(authorization.accounts.map(a=>a.id));
+                    for(const row of await store.listEdgeResources('provider')){
+                        if(row.provider!=='cloudflare')continue;
+                        const saved=await store.decodeEdgeResourceConfig(row.config);
+                        if(saved.oauth&&ids.has(String(saved.account_id)))throw Error('oauth_already_connected');
+                    }
+                    const value=await encrypted(providerAuthorizationConfig(authorization));
+                    const inserted=await runner.query("INSERT INTO edge_resources (id, tenant_slug, kind, name, provider, config, status, created_at, updated_at) SELECT ?, ?, 'provider', ?, 'cloudflare', ?, 'active', ?, ? FROM edge_resources WHERE tenant_slug = ? AND kind = 'oauth_cf_add' AND id = ? AND name = ? RETURNING id",
+                        [id,actor.tenant,providerAuthorizationLabel(authorization),value,stamp,stamp,actor.tenant,lock,id]);
+                    if(inserted.length!==1)throw Error('oauth_add_pending');
+                    return id;
+                }finally{
+                    await runner.exec("DELETE FROM edge_resources WHERE tenant_slug = ? AND kind = 'oauth_cf_add' AND id = ? AND name = ?",[actor.tenant,lock,id]);
+                }
+            }
             if(accountId){const current=await store.getEdgeResource(id);if(current?.kind!=='provider'||current.provider!==authorization.provider)throw Error('oauth_account_mismatch');}
             const config=providerAuthorizationConfig(authorization);
             // Reconnect cannot resurrect a deleted record; the SQL predicate includes existing ID.

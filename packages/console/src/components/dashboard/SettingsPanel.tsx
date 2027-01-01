@@ -1,7 +1,7 @@
 /**
  * SettingsPanel
  * 
- * Dashboard settings page with tabs for General, Team & Emails, and Privacy.
+ * Team and privacy links now open Visitors & Users.
  * Edge Infrastructure tabs have been moved to /edge (EdgeInfrastructurePanel).
  * 
  * Supports deep linking via URL search params:
@@ -15,29 +15,27 @@ import { FrontbaseId } from './settings/shared/FrontbaseId';
 import { WorkspaceProjects } from './settings/shared/WorkspaceProjects';
 import { useAuthStore } from '@/stores/auth';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users } from 'lucide-react';
 import { LanguagesSettings } from './settings/shared/LanguagesSettings';
-import { PrivacySettingsForm } from './settings/shared/PrivacySettingsForm';
+
 import { SiteSettingsForm } from './settings/shared/SiteSettingsForm';
 import { BookingSiteAppearance } from './settings/shared/BookingSiteAppearance';
-import { AdminInviteForm } from './settings/shared/AdminInviteForm';
 import { EdgeAPIKeysForm } from './settings/shared/EdgeAPIKeysForm';
 import { EdgeProvidersSection } from './settings/shared/EdgeProvidersSection';
 import { SecuritySettingsForm } from './settings/shared/SecuritySettingsForm';
 import { PlanUsageSection } from './settings/shared/PlanUsageSection';
-import { TenantTeamPanel } from './settings/shared/TenantTeamPanel';
 import { isCloud } from '@/lib/edition';
 
 const CLOUD = isCloud();
 const VALID_TABS: string[] = CLOUD
-  ? ['general', 'workspace', 'plan', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security']
-  : ['general', 'team', 'privacy', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
+  ? ['general', 'workspace', 'plan', 'edge-keys', 'frontbase-id', 'accounts', 'security']
+  : ['general', 'edge-keys', 'frontbase-id', 'accounts', 'security'];
 type SettingsTab = string;
 
 export const SettingsPanel: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  // This return hint selects a saved row only. It cannot link reports or consume setup consent.
+  const target = searchParams.get('report') === 'cloudflare' ? searchParams.get('connection') || '' : undefined;
   const master=useAuthStore(s=>s.user?.is_master);
   const rawTab = searchParams.get('tab');
   const activeTab: SettingsTab = rawTab && VALID_TABS.includes(rawTab)
@@ -49,6 +47,7 @@ export const SettingsPanel: React.FC = () => {
   };
 
   if (rawTab === 'translations') { const next = new URLSearchParams(searchParams); next.set('tab','general'); next.set('section','translations'); return <Navigate replace to={'/settings?'+next.toString()} />; }
+  if (rawTab === 'privacy' || rawTab === 'team') return <Navigate replace to={'/users?'+searchParams.toString()} />;
   if (rawTab === 'template') return <Navigate replace to="/data-studio/saved-views" />;
   if (rawTab === 'keys' || rawTab === 'frontagent') {
     const next = new URLSearchParams(searchParams);
@@ -72,8 +71,6 @@ export const SettingsPanel: React.FC = () => {
           <TabsTrigger value="general">General</TabsTrigger>
           {CLOUD && !master && <TabsTrigger value="workspace">Workspace & Projects</TabsTrigger>}
           {CLOUD && <TabsTrigger value="plan">Plan & Usage</TabsTrigger>}
-          <TabsTrigger value="team">Team</TabsTrigger>
-          <TabsTrigger value="privacy">Privacy & Tracking</TabsTrigger>
           <TabsTrigger value="edge-keys">Edge API Keys</TabsTrigger>
           <TabsTrigger value="frontbase-id">Frontbase ID</TabsTrigger>
           <TabsTrigger value="accounts">Connected Accounts</TabsTrigger>
@@ -96,33 +93,6 @@ export const SettingsPanel: React.FC = () => {
           </TabsContent>
         )}
 
-        {/* Team Tab */}
-        <TabsContent value="team" className="space-y-6 mt-6">
-          {CLOUD ? (
-            <TenantTeamPanel />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Team Management
-                </CardTitle>
-                <CardDescription>
-                  Invite colleagues to collaborate on this project.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <AdminInviteForm />
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        {/* Privacy & Tracking Tab */}
-        <TabsContent value="privacy" className="space-y-6 mt-6">
-          <PrivacySettingsForm withCard />
-        </TabsContent>
-
         <TabsContent value="edge-keys" className="space-y-6 mt-6">
           <EdgeAPIKeysForm withCard />
         </TabsContent>
@@ -132,7 +102,8 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <EdgeProvidersSection />
+          <EdgeProvidersSection key={searchParams.toString()} target={target} setup={searchParams.get('review')==='cloudflare'}
+            google={searchParams.get('report')==='google'?{source:searchParams.get('source'),result:searchParams.get('googleResult')}:undefined} />
         </TabsContent>
 
         {/* Security Tab */}

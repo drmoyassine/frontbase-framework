@@ -51,15 +51,62 @@ function validClient(client:ProviderOAuthClient,origin:string){
     if(client.provider==='vercel'&&(!client.clientSecret||!client.integrationSlug||!/^[a-z0-9-]{1,100}$/.test(client.integrationSlug)))throw Error('invalid_oauth_configuration');
     if(client.integrationTeamSlug!==undefined&&(client.provider!=='vercel'||!/^[a-z0-9-]{1,100}$/.test(client.integrationTeamSlug)))throw Error('invalid_oauth_configuration');
 }
+/** Static callback code. No provider text, ticket, state or return URL is shown on failure. */
+export function oauthCallbackScript(ticketMode:boolean, messages:Record<string,string>={}, fallback='The provider connection could not be confirmed. Check the account before trying again.', installed=false){
+    const errors={
+        oauth_already_connected:'Cloudflare is already connected. Select the saved connection and choose Reconnect account.',
+        oauth_account_mismatch:'The account did not match the saved connection. Choose the original account.',
+        oauth_account_changed:'The saved credentials changed during authorization. Refresh the account before reconnecting.',
+        oauth_account_removed:'This connection was removed. Refresh Connected Accounts.',
+        oauth_add_pending:'Another connection is being saved. Refresh Connected Accounts.',
+        oauth_operator_required:'Sign in to Frontbase again in this browser.',
+        oauth_unconfigured:'This provider is not configured. Ask the operator to check the OAuth client.',
+        ...messages,
+    };
+    return `const u=new URL(location.href),p=u.pathname.split('/').at(-2),args=u.searchParams;
+history.replaceState(null,'',u.pathname);
+const messages=${JSON.stringify(errors)},fallback=${JSON.stringify(fallback)};
+const expired='This authorization expired or the browser session changed. Start again in the same tab and finish within 10 minutes.';
+function fail(message){
+ const el=document.getElementById('status');
+ el.textContent=message;
+ const help=document.createElement('p');
+ help.textContent='Return to the original setup or Connected Accounts and start a fresh connection. Refreshing this page cannot retry the request.';
+ el.after(help);
+ if(${installed}){
+  const link=document.createElement('a');
+  link.href='/frontbase-admin/settings?tab=accounts';
+  link.textContent='Return to Connected Accounts';
+  help.after(link);
+ }
+}
+async function finish(){
+ if(args.has('error'))return fail(args.get('error')==='access_denied'?'Authorization was declined.':fallback);
+ const body=${ticketMode?"{ticket:args.get('ticket')}":"{code:args.get('code'),state:args.get('state')}"};
+ if(!Object.values(body).every(Boolean))return fail('The authorization details are missing or already used.');
+ const res=await fetch('/api/provider-oauth/'+p+'/${ticketMode?'relay-finish':'finish'}',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const v=await res.json().catch(()=>null);
+ if(!res.ok){
+  if(typeof v?.error==='string'&&Object.hasOwn(messages,v.error))return fail(messages[v.error]);
+  if(res.status===403||v?.error==='relay_refused'||v?.error==='oauth_session_expired')return fail(expired);
+  return fail(fallback);
+ }
+ if(typeof v?.returnPath!=='string'||!v.returnPath.startsWith('/')||new URL(v.returnPath,location.origin).origin!==location.origin)return fail(fallback);
+ location.replace(v.returnPath);
+}
+finish().catch(()=>fail('The connection was interrupted. Check your network and the saved account before retrying.'));`;
+}
 export function createProviderOAuth(deps:ProviderOAuthDeps){
     const origin=new URL(deps.origin),now=deps.now??Date.now;
     if(origin.origin!==deps.origin||(origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['127.0.0.1','localhost'].includes(origin.hostname))))throw Error('invalid_oauth_origin');
     for(const [provider,client] of Object.entries(deps.clients)){if(client?.provider!==provider)throw Error('invalid_oauth_configuration');validClient(client,deps.origin);}
     const app=new Hono();
-    app.use('*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");if(new URL(c.req.url).origin!==deps.origin)return c.json({error:'oauth_refused'},403);return next();});
+    // Like the relay client, this app is mounted at root. Scope provider
+    // origin and CSP checks to its own endpoints, including the callbacks.
+    app.use(base+'/*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");if(new URL(c.req.url).origin!==deps.origin)return c.json({error:'oauth_refused'},403);return next();});
     // Returning through a same-origin POST restores Strict session cookies. Only an authorization
     // code visits the browser; access/refresh tokens are exchanged and persisted server-side.
-    app.get(base+'/callback.js',c=>c.body("const u=new URL(location.href),p=u.pathname.split('/').at(-2),body={code:u.searchParams.get('code'),state:u.searchParams.get('state')};history.replaceState(null,'',u.pathname);fetch('/api/provider-oauth/'+p+'/finish',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(async r=>{if(!r.ok)throw Error();const v=await r.json();location.replace(v.returnPath);}).catch(()=>{document.getElementById('status').textContent='Connection could not be completed. Return to setup or Connected Accounts and reconnect.';});",200,{'content-type':'text/javascript; charset=utf-8'}));
+    app.get(base+'/callback.js',c=>c.body(oauthCallbackScript(false),200,{'content-type':'text/javascript; charset=utf-8'}));
     app.get(base+'/:provider/callback',c=>{
         if(!providers.includes(c.req.param('provider') as OAuthProvider)||c.req.url.length>8192)return c.text('Connection unavailable',404);
         return c.html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect provider</title></head><body><p id="status" role="status">Completing your connection…</p><script src="/api/provider-oauth/callback.js"></script></body></html>');
@@ -145,6 +192,6 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         const accountId=await deps.store.save(actor,authorization,pending.accountId);
         return c.json({accountId,returnPath:pending.returnPath});
     });
-    app.onError((_error,c)=>c.json({error:'oauth_connection_failed'},409));
+    app.onError((error,c)=>c.json({error:['oauth_already_connected','oauth_add_pending','oauth_account_removed','oauth_account_changed','oauth_account_mismatch'].includes(error.message)?error.message:'oauth_connection_failed'},409));
     return app;
 }

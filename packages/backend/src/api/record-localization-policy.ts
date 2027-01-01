@@ -32,7 +32,7 @@ export function recordLocalizationLegacy(config:DirectoryConfiguration,binding:{
     return {collection:{institution:'institutions',program:'programs',article:'articles'}[role],keyColumn:fieldMapping.id,fields:Object.fromEntries(fields)};
 }
 export const recordLocalizationCollection=(schema:string,table:string)=>schema==='public'?table:schema+'.'+table;
-const settingsKey=(target:RecordLocalizationTarget)=>'record_localization:v1:'+JSON.stringify([target.datasourceId,target.schema,target.table]);
+export const recordPolicyKey=(target:RecordLocalizationTarget)=>'record_localization:v1:'+JSON.stringify([target.datasourceId,target.schema,target.table]);
 
 export function recordFieldKind(type:string):RecordLocalizationColumn['kind']|undefined {
     const t=type.toLowerCase();
@@ -46,7 +46,7 @@ export class RecordLocalizationPolicies {
     constructor(private readonly db:DbRunner,private readonly owner:string) {}
 
     private async raw(target:RecordLocalizationTarget) {
-        const rows=await this.db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[this.owner,settingsKey(target)]);
+        const rows=await this.db.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',[this.owner,recordPolicyKey(target)]);
         return rows.length ? String(rows[0]!.value) : null;
     }
 
@@ -59,7 +59,7 @@ export class RecordLocalizationPolicies {
         const raw=await this.raw(target);
         if ((raw===null?0:stored.parse(JSON.parse(raw)).revision)!==expectedRevision) return null;
         const next=stored.parse({revision:expectedRevision+1,...values});
-        const value=JSON.stringify(next), key=settingsKey(target);
+        const value=JSON.stringify(next), key=recordPolicyKey(target);
         const written=raw===null
             ? await this.db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(tenant_slug,key) DO NOTHING',[this.owner,key,value,now])
             : await this.db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=?',[value,now,this.owner,key,raw]);

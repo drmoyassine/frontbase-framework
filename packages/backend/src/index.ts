@@ -312,6 +312,7 @@ export {withFrontendEditor} from './api/frontend-editor.js';
 export {frontendSourceLocale,projectSourceFrontendCopy} from './api/routes/frontend-edit.js';
 export {publishedLiveQuery} from './api/published-live-query.js';
 export {configuredMenuAudienceResolver} from './api/menu-audience-host.js';
+export {teamPreview} from './api/team-preview.js';
 export {resolveAppMenuLayout,readPublicSiteName} from './api/menus-runtime.js';
 // A-25 Phase 4 cloud: the global plan catalog (cloud-boot seed + reads).
 export {
@@ -327,8 +328,8 @@ export {
     teamCapExceeded, privatePagesBlocked, apiAccessBlocked, startOfMonth, deploysThisMonth,
 } from './api/plans/gates.js';
 export type { PlanLimits } from './api/plans/gates.js';
-export { createTransactionalMail } from './api/email/transactional.js';
-export type { TransactionalEmailEnv } from './api/email/transactional.js';
+export { createTransactionalMail, createTeamMail } from './api/email/transactional.js';
+export type { TransactionalEmailEnv, TeamMail } from './api/email/transactional.js';
 
 // Resend delivery and legacy host constructors.
 export {
@@ -355,6 +356,7 @@ export {providerOAuthVault,type OAuthVault} from './provider-oauth-vault.js';
 export {refreshOAuthAuthorization,revokeOAuthAuthorization,expiringAuthorization} from './provider-oauth-refresh.js';
 export {importProviderOAuth} from './provider-oauth-import.js';
 export {resolveProviderBindingCredentials,resolveProviderOAuthCredentials} from './provider-oauth-bindings.js';
+export {createGoogleReportRelayClient,createGoogleReportRelay,type GoogleReportRelayClient} from './google-report-relay.js';
 export {createProviderOAuthRelay,type OAuthRelayDeps,type OAuthRelayTarget} from './provider-oauth-relay.js';
 export {sqlOAuthRelayVault,sqlOAuthNativeClaims} from './provider-oauth-relay-store.js';
 export {relayTargetPolicy} from './provider-oauth-relay-target.js';
@@ -368,6 +370,7 @@ export {renderLiveLayoutPublication} from './api/live-layout-serving.js';
 export { inquiryTickets, purgeExpiredInquiries } from './api/inquiries.js';
 export {datasourceAccountConfigFor} from './api/providers/merge-account.js';
 
+export {teamAllows} from './api/team-policy.js';
 export {createAdminMfa,isLocalAdmin} from './api/routes/admin-mfa.js';
 export type { WorkspaceAI, WorkspaceAIInput } from './api/routes/workspace-models.js';
 

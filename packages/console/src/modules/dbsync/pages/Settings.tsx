@@ -9,7 +9,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Database, Shield, Settings as SettingsIcon } from 'lucide-react';
 import { RedisSettingsForm } from '@/components/dashboard/settings/shared/RedisSettingsForm';
-import { PrivacySettingsForm } from '@/components/dashboard/settings/shared/PrivacySettingsForm';
+import { Navigate } from 'react-router-dom';
 
 export default function Settings() {
     const [activeTab, setActiveTab] = React.useState<'general' | 'privacy'>('general');
@@ -67,7 +67,7 @@ export default function Settings() {
             )}
 
             {activeTab === 'privacy' && (
-                <PrivacySettingsForm withCard />
+                <Navigate replace to="/users?tab=privacy" />
             )}
         </div>
     );

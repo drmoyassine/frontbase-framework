@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {sqliteRunner} from '@frontbase/edge-infra';
-import {livePageSettings} from '../dist/api/live-page-settings.js';
+import {RecordLocalizationPolicies,recordPolicyKey} from '../dist/api/record-localization-policy.js';
+import {livePageSettings,localizationSettings} from '../dist/api/live-page-settings.js';
 const db=sqliteRunner(':memory:');
 await db.exec('CREATE TABLE settings(tenant_slug TEXT,key TEXT,value TEXT)');
 await db.exec('INSERT INTO settings VALUES(?,?,?)',['one','translation_storage:v1','first']);
@@ -20,5 +21,23 @@ try{
  assert.deepEqual(await next.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','translation_storage:v1']),[{value:'changed'}]);
  await assert.rejects(request.exec('DELETE FROM settings'),/read_only/);
  await assert.rejects(livePageSettings(counted,'one',['unrelated-secret']),/key_invalid/);
+ const targets=['places','offers','notes'].map(table=>({datasourceId:'db',schema:'public',table}));
+ const policy={revision:1,joinedProjectId:null,columns:[],keys:['id'],fields:[]};
+ await db.exec('INSERT INTO settings VALUES(?,?,?)',['one',recordPolicyKey(targets[0]),JSON.stringify(policy)]);
+ reads=0;
+ const snapshot=await localizationSettings(counted,'one',targets,['project','frontend_copy:active:v1']);
+ assert.deepEqual(await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','project']),[{value:'changed'}]);
+ assert.deepEqual(await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','frontend_copy:active:v1']),[]);
+ assert.throws(()=>localizationSettings(counted,'one',targets,['secret']),/key_invalid/);
+ const store=new RecordLocalizationPolicies(snapshot,'one');
+ assert.deepEqual(await Promise.all(targets.map(t=>store.get(t))),[policy,null,null]);
+ assert.equal((await snapshot.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one','translation_storage:v1']))[0].value,'changed');
+ assert.equal(reads,1,'three policies, storage and common presentation settings share one query');
+ assert.equal(await new RecordLocalizationPolicies(snapshot,'two').get(targets[0]),null);
+ assert.equal(reads,2,'foreign tenant bypasses snapshot');
+ await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=?',['one',recordPolicyKey(targets[0])]);
+ const current=await localizationSettings(counted,'one',targets);
+ assert.equal(await new RecordLocalizationPolicies(current,'one').get(targets[0]),null,'no reuse after deletion');
+ assert.throws(()=>localizationSettings(counted,'one',[...targets,targets[0]]),/scope_invalid/);
  console.log('live page settings: one current batch, missing keys, request freshness, owner separation and read-only boundary PASS');
 }finally{await db.close();}

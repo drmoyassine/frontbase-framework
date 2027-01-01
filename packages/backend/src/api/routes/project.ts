@@ -5,6 +5,7 @@
  * provider; see api/assets.ts). Responses conform to the vendored
  * ProjectResponse shape.
  */
+import {siteMedia} from '../site-media.js';
 import type { Hono } from 'hono';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
@@ -72,6 +73,7 @@ export function registerProjectRoutes(app: App, kvFor: (t: string) => KeyValueSt
         const response = {
             ...DEFAULT_PROJECT,
             ...storedRecord,
+            mediaDefaults: siteMedia(c.get('tenant')),
             created_at: storedRecord.created_at || ts,
             updated_at: storedRecord.updated_at || ts,
         };

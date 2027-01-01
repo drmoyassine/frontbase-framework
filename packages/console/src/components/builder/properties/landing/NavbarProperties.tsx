@@ -117,15 +117,18 @@ interface NavbarPropertiesProps {
     componentId: string;
     props: Record<string, any>;
     updateComponentProp: (key: string, value: any) => void;
-    project?: { faviconUrl?: string } | null;
+    managed?: boolean;
+    project?: { faviconUrl?: string; logoUrl?: string } | null;
 }
 
 export const NavbarProperties: React.FC<NavbarPropertiesProps> = ({
     componentId,
     props,
     updateComponentProp,
-    project
+    project, managed
 }) => {
+    const siteLogo=project?.logoUrl||project?.faviconUrl;
+    const showIcon=props.logo?.showIcon??Boolean(managed && project?.logoUrl);
     const sensors = useSensors(
         useSensor(PointerSensor, {
             activationConstraint: { distance: 5 },
@@ -226,26 +229,26 @@ export const NavbarProperties: React.FC<NavbarPropertiesProps> = ({
                             <div className="space-y-0.5">
                                 <Label className="text-xs font-medium">Show Icon with Text</Label>
                                 <p className="text-xs text-muted-foreground">
-                                    {project?.faviconUrl ? 'Display logo icon next to brand name' : 'Upload a logo in Settings first'}
+                                    {siteLogo ? 'Display logo icon next to brand name' : 'Upload a logo in Settings first'}
                                 </p>
                             </div>
                             <Switch
-                                checked={props.logo?.showIcon === true}
+                                checked={showIcon}
                                 onCheckedChange={(checked) => updateComponentProp('logo', {
                                     ...props.logo,
                                     showIcon: checked
                                 })}
-                                disabled={!project?.faviconUrl}
+                                disabled={!siteLogo}
                             />
                         </div>
 
                         {/* Icon preview when enabled */}
-                        {props.logo?.showIcon && project?.faviconUrl && (
+                        {showIcon && siteLogo && (
                             <div className="space-y-2">
                                 <Label className="text-xs text-muted-foreground">Preview</Label>
                                 <div className="flex items-center gap-2 p-3 rounded-md border bg-muted/20">
                                     <img
-                                        src={project.faviconUrl}
+                                        src={siteLogo}
                                         alt="Logo icon"
                                         className="h-6 w-6 object-contain"
                                     />
@@ -261,7 +264,7 @@ export const NavbarProperties: React.FC<NavbarPropertiesProps> = ({
                             <div className="space-y-0.5">
                                 <Label className="text-xs font-medium">Use Project Logo</Label>
                                 <p className="text-xs text-muted-foreground">
-                                    {project?.faviconUrl ? 'Use favicon from Settings' : 'No logo uploaded yet'}
+                                    {siteLogo ? 'Use site logo from Settings' : 'No logo uploaded yet'}
                                 </p>
                             </div>
                             <Switch
@@ -271,22 +274,22 @@ export const NavbarProperties: React.FC<NavbarPropertiesProps> = ({
                                     useProjectLogo: checked,
                                     imageUrl: checked ? '' : props.logo?.imageUrl
                                 })}
-                                disabled={!project?.faviconUrl}
+                                disabled={!siteLogo}
                             />
                         </div>
 
                         {/* Show project logo preview when enabled */}
-                        {props.logo?.useProjectLogo && project?.faviconUrl ? (
+                        {props.logo?.useProjectLogo && siteLogo ? (
                             <div className="space-y-2">
                                 <Label className="text-xs text-muted-foreground">Project Logo Preview</Label>
                                 <div className="flex items-center gap-3 p-3 rounded-md border bg-muted/20">
                                     <img
-                                        src={project.faviconUrl}
+                                        src={siteLogo}
                                         alt="Project logo"
                                         className="h-8 w-8 object-contain rounded"
                                     />
                                     <span className="text-xs text-muted-foreground truncate">
-                                        {project.faviconUrl}
+                                        {siteLogo}
                                     </span>
                                 </div>
                             </div>

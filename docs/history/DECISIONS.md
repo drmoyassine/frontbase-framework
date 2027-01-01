@@ -1,3 +1,33 @@
+2026-12-31 · [Google reporting](../plans/unified-connected-accounts.md). Distinguish reporting, resource creation and visitor tracking. Default to read-only discovery and require explicit optional write grants.
+
+2026-12-31 · [Public serving and traffic intelligence](../plans/serving-and-traffic-qualification.md). Separate reusable public data from per-request authorization and form issuance. Keep traffic classifications distinct from verified identity, access policy and consent.
+
+2026-12-31 · [Account capabilities](../plans/unified-connected-accounts.md). Show supported actions and independent reporting status on provider cards. Keep authorization, report linking and tracking separate. Preserve saved references and enforce the ten-minute OAuth limit.
+
+2026-12-31 · [Cloudflare reporting consent](../guides/provider-oauth.md). Offer optional reads on the public OAuth client. Bind an explicit reconnect to the existing Cloudflare identity, refuse duplicate adds and keep legacy entries addressable. Revalidate the provider inventory on OAuth return.
+
+2026-12-31 · [Cloudflare onboarding](../plans/unified-connected-accounts.md). Offer explicit reporting opt-in during hosted setup. Only create a missing grant for a verified deployment match. Review existing accounts in place and let the provider control permission changes. No automatic privilege expansion.
+
+2026-12-31 · [Connected Accounts](../plans/unified-connected-accounts.md). Allow a project to reuse a Cloudflare connection by reference with explicit, separately checked reporting access. Keep deployment rights independent of report grants and retain reporting-only tokens. No silent scope changes.
+
+2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md). Separate analytics access from collection consent and public execution authority. Retain the visitor’s explicit choice for CRM linkage. Require separate bounded grants for reversible redirects and record reads. Recheck the public view on each lookup.
+
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Extend optional Google and Cloudflare reporting with native application evidence, then agent interoperability and policy-bound automation. Keep access decisions independent from crawler identification.
+
+[TM-4 invitation recovery](../plans/team-onboarding.md). Honor the host's explicit email opt-in as the initial invitation method. Require owner confirmation on replacement and preserve the original role, tenant and recipient. Use independently verified outbound sending infrastructure. Inbound routing is a separate decision.
+
+2026-12-30 · [Transactional mail and public serving](../plans/serving-and-mail.md). Configure the self-hosted invitation origin independently from passkey and recovery origins. Only a trusted host can select delivery and credentials. Require explicit owner action and provider opt-in for email invitations. Limit public timing to anonymous aggregate phases. Reuse settings only within one request.
+
+2026-12-29 · [Team access](../plans/team-onboarding.md) uses private activation links or separately shared codes for local installations. Owners manage membership. Enforce grants at request time, retain the existing Cloud contract and keep published app accounts separate.
+
+2026-12-29 · [Optional Google integration](../plans/google-analytics.md) adds provider reporting to native Visitors & Users analytics. Keep a shared event contract, consent before optional delivery, explicit source labels and separate operational measurements. Self-hosting stays independent of Google.
+
+2026-12-29 · [Module 12](../plans/frontagent-module-12.md) separates crawler documents from opt-in, permissioned external tools and delegation. No model invocation on ordinary crawls.
+
+2026-12-29 · Contextual help is a review requirement for new and changed console surfaces. Use the shared help components, beginning with Analytics. Keep essential instructions visible. [Checklist](../guides/contextual-help.md)
+
+2026-12-29 · Visitors & Users consolidates traffic reporting, site accounts and visitor privacy at /users. Retain separate administrative security. Start with aggregate measurement and monitor-only crawler rules. Require separate opt-in for individual visit histories. Only expose bounded aggregate reports to authorized workspace agents. [Scope and evidence](../plans/visitors-users.md)
+
 2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The owner approved project-owned applications with environment-specific Edge Engine destinations. Use the same editor, registry and publishing flow for the platform website and customer sites.
 
 2026-12-31 · The owner approved managing frontbase.dev content in Builder and the website Worker in Infrastructure from the platform root workspace. Retain separate version pins for the console, website and OAuth recovery relay. Keep payments simulated during this qualification. See [site operations](../../examples/marketing/README.md).

@@ -1,11 +1,12 @@
 import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows,offlineDelta} from './offline-list-policy.js';
-import {savedFormChoices} from './form-view-choices.js';
+import {servingObserver,type LiveServingSample} from './live-serving-work.js';
+import {savedFormChoices,requestFormChoices,recordFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {HYDRATE_VERSION,renderOfflineInquiry,renderResolvedPageDocument,audienceConditionUser,type PageLayoutData} from '@frontbase/edge-core';
 import type {VerifiedMenuAudience} from '@frontbase/edge-core/menus';
-import {LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
+import {LIVE_LAYOUT_ACTIVE,LiveLayoutPublicationStore,liveDisplayPlan} from './live-layout-publication.js';
 import type {LiveLayoutIndex,LoadLiveLayout,LiveLayoutPointer} from './live-layout-publication.js';
 import {liveLayoutReader,requestLiveLayoutHost,type LiveLayoutHost} from './live-layout-reader.js';
 import {resolveLiveLayoutPage,LivePageRequestError} from './live-layout-runtime.js';
@@ -15,7 +16,7 @@ import {contextReader,evaluateCondition} from '@frontbase/edge-core/conditions';
 import {templatePolicyPresentation,localizedPolicyRecord} from './template-policy-runtime.js';
 import {resolveAppMenuLayout} from './menus-runtime.js';
 import {configuredTranslationStorage} from './translation-storage.js';
-import {localizeLiveLayout,type LiveDisplayField} from './live-translation.js';
+import {localizeLiveLayout,requestTranslationReader,type LiveDisplayField} from './live-translation.js';
 import {captureMenuFields} from './translation-homepage.js';
 import {addHomepageLanguageLinks} from './translation-homepage-serving.js';
 import {projectFrontendCopy} from './frontend-copy.js';
@@ -23,12 +24,22 @@ import {reportReadFailure} from './read-failure.js';
 import {liveLayoutSitemap} from './live-layout-sitemap.js';
 import {liveAlternates,resolveLiveDocumentSeo} from './live-document-seo.js';
 import {livePageSettings} from './live-page-settings.js';
+import {siteMedia,projectBrand} from './site-media.js';
 import {readProjectSettings} from './assets.js';
 import {BOOKING_PALETTE_KEY} from './booking-site-palette.js';
 import {directorySources,type BookingPalette} from '@frontbase/edge-core/directory/configuration';
 
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+import {publicationHash} from './publication-hash.js';
+import {trackLayout,type TrafficOptions,type PageInfo} from './visitor-traffic.js';
+// Hints belong to an immutable, verified publication (runner + owner + revision).
+// Store only bounded digests and the names of settings to read. No route,
+// credential, page text, ticket or settings value crosses requests.
+const settingsHints=new WeakMap<LiveLayoutIndex,Map<string,string[]>>();
 export interface LiveLayoutServingOptions{
+    traffic?: TrafficOptions;
+    /** Optional server-side observer. Receives successful public documents only. */
+    observeServing?:(sample:LiveServingSample)=>void;
     hideBranding?: () => Promise<boolean>;
     offlineLists?:string;
     host:LiveLayoutHost;liveQuery:PublishedLiveQuery;swBundle?:string;frontendEditing?:boolean;
@@ -42,6 +53,8 @@ export interface LiveLayoutServingOptions{
     previewSeoIdentity?:string;
     /** Internal discovery lookup. Uses the same localized rules without rendering the document. */
     indexingOnly?:boolean;
+    /** Server-internal projection of indexable, anonymous metadata only. */
+    discoveryOnly?:boolean;
     /** Only the authenticated inline layout draft needs unbound sample values. */
     bindingEditor?:boolean;
     resolveAudience?(owner:string,request:Request):Promise<VerifiedMenuAudience>;
@@ -112,14 +125,24 @@ function offlineInquiryPage(authored:PageLayoutData, layout:PageLayoutData, url:
 }
 
 export async function renderLiveLayoutPublication(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions):Promise<Response|null>{
+    if(options.traffic && !options.prepared && !options.previewDraft && !options.bindingEditor && !options.indexingOnly){
+        const pointer:{key:string;value?:string|null}={key:LIVE_LAYOUT_ACTIVE};
+        return trackLayout(db,owner,request,{...options.traffic,
+            checkTarget:r=>serveLiveLayout(db,owner,r,{...options,traffic:undefined,discoveryOnly:true})},
+            info=>serveLiveLayout(db,owner,request,options,undefined,info,pointer.value),pointer);
+    }
     return serveLiveLayout(db,owner,request,options);
 }
-async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response):Promise<Response|null>{
+async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:LiveLayoutServingOptions,surface?:(value:LiveLayoutSurface)=>Response, visit?:PageInfo,pointer?:string|null):Promise<Response|null>{
+    const start=Date.now();
+    const observer=options.observeServing&&servingObserver(options.host.externalFetch,options.observeServing);
+    const work=observer?.work;
     const host=requestLiveLayoutHost(options.host);
+    if(observer)host.externalFetch=observer.externalFetch;
     const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     let close:(()=>void|Promise<void>)|undefined;
     try{
-        const active=options.prepared??await new LiveLayoutPublicationStore(db,owner).activeForServing();if(!active)return null;
+        const active=options.prepared??await new LiveLayoutPublicationStore(db,owner).activeForServing(pointer);if(!active)return null;
         if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers});
         headers.set('X-Frontbase-Data','live');headers.set('X-Site-Version',active.pointer.hash);
         const publication=active.layout,url=new URL(request.url),sourceLocale=publication.configuration.site.locale;
@@ -144,14 +167,21 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         let list:LiveListRequest|undefined;
         const listHeader=request.headers.get('X-Frontbase-List');
         if(listHeader){try{if(listHeader.length>8192)throw Error();list=liveListRequestSchema.parse(JSON.parse(decodeURIComponent(listHeader)));}catch{throw new LivePageRequestError('invalid_list_request');}}
+        const documentRequest=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
+            !options.bindingEditor && !options.indexingOnly && !options.discoveryOnly && !options.previewPalette &&
+            !options.previewSeoIdentity && !surface &&
+            !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token','X-Frontbase-Offline'].some(h=>request.headers.has(h));
+        const baseKeys=['project','frontend_copy:active:v1'];
+        const setup=Date.now();
         const [reader,audience]=await Promise.all([
-            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale}),
+            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale,pageKeys:documentRequest?baseKeys:undefined},work),
             options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
+        const lookup=Date.now();
         let storageRead:ReturnType<typeof configuredTranslationStorage>|undefined;
         if(locale!==sourceLocale)reader.titleMatches=async (collection,q,match)=>
-            (await (storageRead??=configuredTranslationStorage(host,db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
+            (await (storageRead??=configuredTranslationStorage(host,reader.translationSettings??db,owner))).titleMatches(collection,locale,sourceLocale,q,match);
         if(!options.indexingOnly){
             const sitemap=await liveLayoutSitemap(publication,reader,owner,request,active.loadLayout,async path=>{
                 const probe=await serveLiveLayout(db,owner,new Request(new URL(path,url.origin)),{
@@ -171,29 +201,78 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect+url.search);
             return new Response(null,{status:301,headers});
         }
-        const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,active.loadLayout,options.previewDraft);
+        // A prior successful anonymous render can predict the key set while
+        // the live route resolves. Always recheck after selecting the template
+        // and again after projection. A hint never determines routing or access.
+        const keysFor=(layout:PageLayoutData)=>{
+            const menuHash=(layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
+            return [...baseKeys,...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
+                ...(layout.root?.bookingForX?[BOOKING_PALETTE_KEY]:[]),
+                ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])];
+        };
+        const brandingCheck=options.hideBranding;
+        const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        let brandingRead:Promise<boolean>|undefined;
+        const loadSettings=(keys:string[])=>{
+            // Localized Supabase renders already needed a fresh read of policy
+            // and storage. Reuse that request snapshot for the common keys.
+            const shared=documentRequest && reader.translationSettings;
+            const extra=shared?keys.filter(key=>!baseKeys.includes(key)):keys;
+            if(work&&extra.length)work.settingsBatches++;
+            return Promise.all([
+                extra.length?livePageSettings(shared||db,owner,extra):shared||db,
+                eagerBranding ? (brandingRead??=brandingCheck()) : undefined,
+            ]);
+        };
+        let pending:{keys:string[];result:ReturnType<typeof loadSettings>}|undefined;
+        const load=active.loadLayout;
+        const eager=load && !options.prepared && !options.previewDraft && !surface &&
+            !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
+        const anonymous=documentRequest && !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel;
+        const publicTiming=(visit||observer) && anonymous;
+        const hint=eager && publicTiming && url.pathname.length<=512 && Object.isFrozen(publication)
+            ? await publicationHash([owner,locale,url.pathname]) : undefined;
+        const matches=(a:string[],b:string[])=>a.length===b.length && a.every((key,i)=>key===b[i]);
+        function startRead(keys:string[]){
+            if(pending && matches(keys,pending.keys))return;
+            pending={keys,result:loadSettings(keys)};
+            // An unavailable or reclassified route can discard this read.
+            void pending.result.catch(()=>{});
+        }
+        const predicted=hint && settingsHints.get(publication)?.get(hint);
+        if(predicted)startRead(predicted);
+        const readLayout:LoadLiveLayout|undefined=eager ? async page=>{
+            const artifact=await load(page);
+            startRead(keysFor(artifact.layout));
+            return artifact;
+        } : load;
+        const resolved=await resolveLiveLayoutPage(publication,active.pointer.hash,owner,db,sourceRequest,reader,locale,audienceConditionUser(audience),list,readLayout,options.previewDraft);
+        const presentation=Date.now();
         if(!resolved)return new Response(request.method==='HEAD'?null:'Not found',{status:404,headers});
         const template = { layout: resolved.authored };
         const displayPlan = options.previewDraft ? compileDisplaySurfacePlan(resolved.authored)
             : resolved.displayPlan ?? liveDisplayPlan(publication as Parameters<typeof liveDisplayPlan>[0], resolved.sourcePageId);
-        const menuHash=(resolved.page.layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
-        const settings=await livePageSettings(db,owner,['project','frontend_copy:active:v1',...(locale!==sourceLocale?['translation_storage:v1']:[]),
-            ...(resolved.page.layout.root?.bookingForX? [BOOKING_PALETTE_KEY] : []),
-            ...(typeof menuHash==='string'&&/^[a-f0-9]{64}$/.test(menuHash)?['app_menus:publication:v1:'+menuHash]:[])]);
+        const keys=keysFor(resolved.page.layout);
+        const [settings,hidden]=await (pending && matches(keys,pending.keys)
+            ? pending.result : loadSettings(keys));
         let layout=await resolveAppMenuLayout(settings,owner,resolved.page.layout,sourceUrl.pathname,audience,publication.configuration.site.name,resolved.sourcePageId,options.previewPalette);
         layout=(await projectFrontendCopy(settings,owner,resolved.sourcePageId,layout,locale,false,displayPlan)).layout;
+        const translation=Date.now();
         let localizedFields:LiveDisplayField[]|undefined;
-        let translationStorage:Awaited<ReturnType<typeof configuredTranslationStorage>>|undefined;
+        let translationStorage:{scope:Awaited<ReturnType<typeof configuredTranslationStorage>>['scope'];
+            persistence:ReturnType<typeof requestTranslationReader>}|undefined;
         const institutionFields=locale!==sourceLocale?directorySources(publication.configuration).institution.fieldMapping:undefined;
         const preferInstitutionTagline=!!institutionFields?.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
-                storageRead??configuredTranslationStorage(host,settings,owner),
+                storageRead??configuredTranslationStorage(host,reader.translationSettings??settings,owner),
                 captureMenuFields(settings,owner,template,layout),
             ]);
-            translationStorage=storage;
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:storage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
+            translationStorage={scope:storage.scope,persistence:anonymous
+                ?requestTranslationReader(storage.persistence,storage.scope,locale,work):storage.persistence};
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:translationStorage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
         }
+        const translated=Date.now();
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);
         if(surface){
             const detailRole=resolved.context.collection==='institutions'?'institution':resolved.context.collection==='programs'?'program':undefined;
@@ -276,7 +355,15 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('X-Robots-Tag',robots);
             return new Response(null,{status:200,headers});
         }
-        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage,resolved.context.collection,publication.configuration.site.name);
+        const media=siteMedia(owner);
+        const seo=resolveLiveDocumentSeo(policy.values,policy.record,resolved.page,resolved.document.canonicalUrl!,locale,publication.configuration.discovery?.socialImage??media.socialImage,resolved.context.collection,publication.configuration.site.name);
+        if(options.discoveryOnly){
+            if(robots!=='index, follow'||options.previewDraft||options.prepared||options.bindingEditor||surface||
+                audience.authenticated||audience.userId||audience.contactType||audience.permissionLevel||
+                request.headers.has('Authorization')||request.headers.has('Cookie')||
+                !seo.canonical.startsWith('https://'))return new Response(null,{status:404,headers});
+            return Response.json({canonical:seo.canonical,locale,title:seo.title,description:seo.description},{headers});
+        }
         if(options.previewSeoIdentity!==undefined){
             if(!options.previewDraft||recordIdentity!==options.previewSeoIdentity||resolved.sourcePageId!==options.previewDraft.pageId)
                 return new Response(null,{status:404,headers});
@@ -291,7 +378,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             description:seo.socialDescription,image:seo.image||undefined,imageAlt:seo.imageAlt};
         const page = { ...resolved.page, layout };
         const manifest = { version: active.pointer.hash, pages: {}, queries: {} };
-        const branding=await readProjectSettings(settings,owner);
+        const branding=projectBrand(owner,await readProjectSettings(settings,owner),resolved.document.canonicalUrl!);
         const offlineHeader=request.headers.get('X-Frontbase-Offline');
         const anonymousPage=request.method==='GET' && !url.search && !options.prepared && !options.previewDraft &&
             !options.bindingEditor && !options.previewPalette && !options.indexingOnly && !options.previewSeoIdentity &&
@@ -317,7 +404,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             }
         }
         const snapshot=anonymousArticle && offlineHeader==='snapshot-v1';
-        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,faviconUrl:typeof branding.faviconUrl==='string'&&branding.faviconUrl?branding.faviconUrl:'/static/icon.png'};
+        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,logoUrl:branding.logoUrl,heroBanner:media.banner,faviconUrl:branding.faviconUrl??'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
         let formRecord:Record<string,unknown>|undefined;
         function readFormRecord(){
@@ -350,14 +437,25 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             }
             return labels;
         }
+        type ChoiceSource=Parameters<typeof savedFormChoices>[2];
+        const translateChoices=(source:ChoiceSource,rows:Awaited<ReturnType<typeof savedFormChoices>>)=>
+            localizeOptions(source.viewId,rows,source.datasourceId,source.table,source.valueColumn,source.labelColumn,row=>row.recordKey);
+        const readSavedChoices=anonymous?requestFormChoices(host,owner,translateChoices,work):
+            async(source:ChoiceSource)=>translateChoices(source,await savedFormChoices(host,owner,source));
+        // Form preparation is nested inside render. Measure the union of its
+        // intervals, so concurrent forms never count the same elapsed time twice.
+        let forms=0,formStart=0,inFlight=0;
+        const render=Date.now();
         const html = await renderResolvedPageDocument(page, request, {
-            manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: options.hideBranding,
+            manifest, environment: 'edge', document, swBundle: options.swBundle, hideBranding: hidden===undefined?brandingCheck:async()=>hidden,
             interpolations: displayPlanInterpolations(displayPlan),
             renderPlan: resolved.renderPlan,
             formRecord:readFormRecord,
             lists: resolved.lists,
             issueInquiry: options.inquiry || options.prepared || options.previewDraft
                 ? async (formId, form) => {
+                    if(!inFlight++)formStart=Date.now();
+                    try {
                     if (form.offlineDraft?.inboxOnly) {
                         if (options.prepared || options.previewDraft || !options.inquiry || form.submission?.workflow) return;
                         return {inboxOnly:true as const,choices:{}};
@@ -367,30 +465,23 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                     try{
                         await Promise.all(fields.map(async field=>{
                             if(field.recordChoices){
-                                const read=(record:Record<string,unknown>)=>field.recordChoices!.split('.').reduce<unknown>(
-                                    (value,key)=>value && typeof value==='object' && Object.hasOwn(value,key)?(value as Record<string,unknown>)[key]:undefined,record);
-                                const raw=read(resolved!.record);
-                                const values=[...new Set((Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[])
-                                    .filter((item):item is string=>typeof item==='string').map(item=>item.trim()).filter(item=>item && item.length<=80 && item!=='__other__'))].slice(0,64);
-                                const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-                                const format=new Intl.DateTimeFormat(locale,{timeZone:'UTC',month:'long',calendar:'gregory'});
-                                choices[field.name]=values.map(value=>{
-                                    const month=field.recordChoices==='intakes'?months.indexOf(value.toLowerCase().slice(0,3)):-1;
-                                    return {value,label:month>=0 && /^[a-z]{3,9}$/i.test(value)?format.format(Date.UTC(2024,month,1)):value};
-                                });
+                                choices[field.name]=recordFormChoices(resolved!.record,field.recordChoices,locale);
                                 return;
                             }
                             if (field.savedView) {
-                                const source=field.savedView;
-                                const rows=await savedFormChoices(host,owner,source);
-                                choices[field.name]=await localizeOptions(source.viewId,rows,source.datasourceId,source.table,
-                                    source.valueColumn,source.labelColumn,row=>row.recordKey);
+                                choices[field.name]=await readSavedChoices(field.savedView);
                                 return;
                             }
                             const id=field.listId!;
-                            const rows=optionLists.get(id)??loadChoices(id);
-                            optionLists.set(id,rows);
-                            choices[field.name]=await rows;
+                            let rows=optionLists.get(id);
+                            if(!rows){
+                                rows=loadChoices(id);
+                                if(optionLists.size<16){
+                                    optionLists.set(id,rows);
+                                    void rows.catch(()=>optionLists.delete(id));
+                                }
+                            }
+                            choices[field.name]=(await rows).map(option=>({...option}));
                         }));
                         const eligible = (field:typeof fields[number]):Set<string> => {
                             const dependency = field.savedView?.dependency;
@@ -405,13 +496,39 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
                     }catch{return undefined;}
                     // Private reviews resolve visible choices but never issue a submission ticket.
                     if(options.prepared || options.previewDraft || !options.inquiry)return fields.length?{choices}:undefined;
+                    if(work)work.ticketAttempts++;
                     const ticket=await options.inquiry({owner, path:url.pathname, search:url.search, pageId:resolved.sourcePageId,
                         revision:active.pointer.hash, locale, formId, collection:identity(resolved.context.collection),
                         recordId:identity(resolved.context.recordId), parentId:identity(resolved.context.parentId)}, form,choices);
                     return fields.length?{ticket,choices}:ticket;
+                    } finally {
+                        if(!--inFlight)forms+=Date.now()-formStart;
+                    }
                 }
                 : undefined,
         }, audienceConditionUser(audience));
+        if(hint && robots==='index, follow'){
+            const hints=settingsHints.get(publication)??new Map<string,string[]>();
+            hints.delete(hint);
+            if(hints.size>=512)hints.delete(hints.keys().next().value!);
+            hints.set(hint,keys);
+            settingsHints.set(publication,hints);
+        }
+        // Only anonymous public responses expose coarse elapsed durations.
+        if(publicTiming){
+            const elapsed={publication:setup-start,source:lookup-setup,records:presentation-lookup,settings:translation-presentation,
+                locale:translated-translation,prepare:render-translated,forms,render:Date.now()-render-forms};
+            observer?.report(publication.templates.find(p=>p.pageId===resolved.sourcePageId)?.role??'static',locale,!!predicted,elapsed);
+            if(visit)headers.set('Server-Timing',Object.entries(elapsed).map(([name,ms])=>name+';dur='+Math.max(0,Math.round(ms/10)*10)).join(', '));
+        }
+        if(visit){
+            const fixed=publication.staticPages.find(p=>p.pageId===resolved.sourcePageId);
+            const template=publication.templates.find(p=>p.pageId===resolved.sourcePageId);
+            visit.page=fixed?.originalPath??('/'+(template?.role??'detail')+'/');
+            visit.authenticated=audience.authenticated;
+            if(audience.authenticated && audience.userId)visit.userId=String(audience.userId);
+            visit.form=/<form\b(?![^>]*method=["']?get\b)|data-fb-inquiry/i.test(html);
+        }
         headers.set('Content-Language', locale);
         headers.set('X-Robots-Tag',resolved.document.robots);
         headers.set('Content-Type', 'text/html; charset=UTF-8');

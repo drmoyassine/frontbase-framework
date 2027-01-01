@@ -141,7 +141,11 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
         const renderResolved = (resolvedProps: Record<string, unknown>): RenderResult => {
             if (type === 'Navbar' && resolvedProps.logo) {
                 const favicon = typeof context.app?.faviconUrl === 'string' ? context.app.faviconUrl : undefined;
-                return applyNavbarFavicon(type, resolvedProps, favicon).then(renderWithProps);
+                const siteLogo=typeof context.app?.logoUrl==='string'?context.app.logoUrl:undefined;
+                const logo=resolvedProps.logo as Record<string,unknown>;
+                const managed=id.startsWith('managed-menu-') && logo.type==='text' && logo.showIcon===undefined && siteLogo;
+                const navbar=managed ? {...resolvedProps,iconSizeBase:resolvedProps.iconSizeBase??'36px',logo:{...logo,showIcon:true}} : resolvedProps;
+                return applyNavbarFavicon(type, navbar, siteLogo||favicon).then(renderWithProps);
             }
             return renderWithProps(resolvedProps);
         };
@@ -176,7 +180,7 @@ function renderComponentImpl(component: PageComponent, context: TemplateContext,
             }
 
             if (type === 'Container' && resolvedProps.templateHero !== undefined) {
-                const html=resolvedProps.templateHeroState === undefined ? '<p>Hero imagery appears in the shared template preview.</p>' : renderTemplateHero(resolvedProps.templateHeroState);
+                const html=resolvedProps.templateHeroState === undefined ? '<p>Hero imagery appears in the shared template preview.</p>' : renderTemplateHero(resolvedProps.templateHeroState,context.app?.heroBanner);
                 return renderLayoutComponent(type,id,resolvedProps,styles||{},html,component.visibility);
             }
             if (type === 'Container' && resolvedProps.templateSearch !== undefined) {

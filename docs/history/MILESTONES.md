@@ -1,3 +1,31 @@
+Framework integration · Claimed for reconciliation of Visitors & Users with main, CI, isolated consumer rollout and production verification.
+
+2026-12-31 · [CA-1–6](../evidence/serving-traffic-google.md) implemented and tested locally. Google registration, operator configuration, real consent and deployment remain open.
+
+2026-12-31 · [PERF-1–3 and INT-1–3](../evidence/serving-traffic-google.md) implemented and tested in isolation. Matched production measurements remain open.
+
+2026-12-31 · [Account capabilities and OAuth recovery](../evidence/unified-connected-accounts.md) verified on the review branch and pinned Worker 248. Both permission checks and a live seven-day Cloudflare report passed.
+
+2026-12-31 · [Cloudflare reporting repair](../evidence/unified-connected-accounts.md) verified on the review branch and pin 247. Owner reauthorization and live reporting checks pending.
+
+2026-12-31 · [Initial deployment and permission review](../evidence/unified-connected-accounts.md) · Verified initial setup and existing reporting controls on the review branch. Pinned rollout 246 passed. Live owner authorization remains pending.
+
+2026-12-31 · [Unified Connected Accounts](../evidence/unified-connected-accounts.md) · Cloudflare account reuse and resource selection verified on isolated pin 245. No active project account was available for a live reporting grant.
+
+2026-12-31 · [Traffic intelligence 7–9](../evidence/agent-traffic-phases7-9.md) · Connection diagnostics, separately consented outcomes, capped temporary redirects and scoped comparison and record reads. Signed-in read checks on the consumer, write paths tested in isolation.
+
+2026-12-30 · [Agent and bot intelligence](../plans/agent-traffic-intelligence.md). Six phases approved. [Phase 1 measured and tested on the isolated pin](../evidence/agent-traffic-phase1.md). Tail latency and 5xx attribution remain open. [Phases 2–6](../evidence/agent-traffic-phases2-6.md) delivered opt-in provider adapters, native findings, discovery and private review approvals. Live integrations remain open.
+
+2026-12-30 · [TM-4](../plans/serving-and-mail.md) implemented on the review branch and verified on the isolated consumer deployment. Private activation recovery, sender-restricted outbound delivery and seven live forms qualified. The earlier TM-4 hold below is superseded. TM-5, TM-6 and inbound mail remain separate.
+
+2026-12-29 - [Team onboarding](../plans/team-onboarding.md) TM-0 through TM-3 reached isolated review. TM-4 through TM-6 remain follow-up work.
+
+2026-12-29 · [GA-0 through GA-7](../plans/google-analytics.md) planned and awaiting implementation. Start by tracing tag settings to live pages. Require consent tests before activation. No release or deployment change.
+
+2026-12-29 · [Module 12](../plans/frontagent-module-12.md) added to the roadmap after Modules 9–11. Public serving measurements come first.
+
+2026-12-29 · Visitors & Users VU-0 through VU-7 reached framework review. The pinned build and deployment are independent. No npm or main release is implied. [Scope and evidence](../plans/visitors-users.md)
+
 2026-12-31 · [Cloud launch review](../evidence/cloud-launch-review.md) · Added a [first-page guide](../guides/cloud-first-page.md) and [pilot scorecard](../plans/cloud-public-launch.md#pilot-log). Signup creates an already published starter. Verify a builder’s own change in a signed-out session before counting the first publish. Pilot outcomes remain open.
 
 2026-12-31 · [Cloud concurrency](../evidence/cloud-concurrency.md) · Sustained six-request waves on the deployed Cloud API passed with a 1,132 ms p95. Two owners used separate workspaces. This result does not establish peak capacity.

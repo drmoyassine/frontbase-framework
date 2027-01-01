@@ -198,7 +198,93 @@ await (await import('./published-inquiry.fixture.mjs')).verifyPublishedInquiry({
 await (await import('./native-forms.fixture.mjs')).verifyNativeForms({plan,options});
 let response=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),options);
 assert.equal(response.status,200);assert.equal(response.headers.get('X-Frontbase-Data'),'live');
+{
+ const project=async(url,headers={})=>renderLiveLayoutPublication(db,'one',new Request('https://live.example'+url,{headers}),{...options,discoveryOnly:true});
+ const doc=await (await project('/first/')).json();
+ assert.deepEqual(Object.keys(doc).sort(),['canonical','description','locale','title']);
+ assert.match(doc.title,/First title/);
+ assert.equal((await project('/first/',{cookie:'private=1'})).status,404);
+ assert.equal((await project('/no-such-article/')).status,404);
+}
 const preparedHtml=await response.text();assert.match(preparedHtml,/First title/);
+{
+ const measured=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/?private=avoid'),{...options,traffic:{secret:'test-only'}});
+ assert.equal(measured.status,400,'unsupported query rejected');
+ const clean=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),{...options,traffic:{secret:'test-only'}});
+ assert.equal(clean.status,200);
+ assert.doesNotMatch(await clean.text(),/fb-visit-choice/);
+ assert.doesNotMatch(await measured.text(),/fb-visit-choice/);
+ const counts=await db.query("SELECT key,value FROM settings WHERE tenant_slug=? AND key LIKE 'vu:h:%'",['one']);
+ assert.equal(counts.length,2);
+ assert.doesNotMatch(JSON.stringify(counts),/private|avoid/);
+}
+{
+ const pointerKey='live_layout:active:v1';
+ const publicRequest=()=>new Request('https://live.example/program/');
+ const monitored={...options,traffic:{secret:'fixture'},hideBranding:async()=>false};
+ let pointerReads=0, batches=0, settingsReads=0, rejectSettings=false;
+ const counted={...db,query:async(sql,params=[])=>{
+   if(params.includes('project')){settingsReads++;if(rejectSettings)throw Error('settings offline');}
+   if(params.includes(pointerKey)){pointerReads++;if(params.includes('traffic:config'))batches++;}
+   return db.query(sql,params);
+ }};
+ const program=await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored);
+ assert.equal(program.status,200);
+ assert.match(await program.text(),/Program one/);
+ assert.deepEqual([pointerReads,batches],[1,1]);
+ assert.equal(settingsReads,1);
+ const repeated=await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored);
+ assert.equal(repeated.status,200);
+ assert.equal(settingsReads,2,'warm render reads current settings once');
+ rejectSettings=true;
+ assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,503,'warm hints must not serve stale settings');
+ rejectSettings=false;
+ assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,200,'a failed read does not poison a request');
+ assert.equal(settingsReads,4);
+ // Warm paths must still respect removal. A rejected speculative read
+ // must neither replace the 404 nor escape as an unhandled rejection.
+ await db.exec("UPDATE programs SET path='/moved/' WHERE id=1");
+ try{
+   rejectSettings=true;
+   assert.equal((await renderLiveLayoutPublication(counted,'one',publicRequest(),monitored)).status,404);
+   assert.equal(settingsReads,5,'warm public path starts settings before route resolution');
+   for(const headers of [{Cookie:'test=1'},{Authorization:'test'},{'X-Preview-Token':'test'}]){
+     const res=await renderLiveLayoutPublication(counted,'one',new Request(publicRequest(),{headers}),monitored);
+     assert.equal(res.status,404);
+   }
+   assert.equal(settingsReads,5,'sensitive requests do not speculate');
+ }finally{
+   await db.exec("UPDATE programs SET path='/program/' WHERE id=1");
+   rejectSettings=false;
+ }
+ const observed=await renderLiveLayoutPublication(counted,'one',publicRequest(),
+    {...monitored,observeServing:sample=>{sample.elapsedMs.invalid=999;throw Error('diagnostic only');}});
+ assert.equal(observed.status,200);
+ assert.doesNotMatch(observed.headers.get('Server-Timing'),/invalid/);
+ const phases=program.headers.get('Server-Timing').split(', ');
+ assert.deepEqual(phases.map(p=>p.split(';')[0]),['publication','source','records','settings','locale','prepare','forms','render']);
+ for(const phase of phases)assert.match(phase,/^[a-z]+;dur=(0|[1-9][0-9]*0)$/);
+ for(const headers of [{Cookie:'test=1'},{Authorization:'test'},{'X-Preview-Token':'test'}]){
+   const privateDoc=await renderLiveLayoutPublication(counted,'one',new Request(publicRequest(),{headers}),monitored);
+   assert.equal(privateDoc.status,200);
+   assert.equal(privateDoc.headers.has('Server-Timing'),false);
+ }
+ const badSettings={...db,query:async(sql,params=[])=>{
+   if(params.includes('project'))throw Error('unavailable');
+   return db.query(sql,params);
+ }};
+ const failed=await renderLiveLayoutPublication(badSettings,'one',publicRequest(),monitored);
+ assert.equal(failed.status,503,'parallel settings failures still stop the response');
+ assert.equal(failed.headers.has('Server-Timing'),false);
+ assert.equal(await renderLiveLayoutPublication(counted,'missing',publicRequest(),monitored),null);
+ const failedBatch={...db,query:async(sql,params=[])=>{
+   if(params.includes('traffic:config'))throw Error('analytics unavailable');
+   return db.query(sql,params);
+ }};
+ assert.equal((await renderLiveLayoutPublication(failedBatch,'one',publicRequest(),monitored)).status,200);
+ const badBatch={...db,query:async(sql,params=[])=>params.includes(pointerKey)?[{key:pointerKey,value:'{}'}]:db.query(sql,params)};
+ assert.equal((await renderLiveLayoutPublication(badBatch,'one',publicRequest(),monitored)).status,503);
+}
 {
     const read=(headers={},path='/guide/',extra={})=>renderLiveLayoutPublication(db,'one',
         new Request('https://live.example'+path,{headers}),{...options,frontendEditing:true,...extra});
@@ -302,7 +388,16 @@ const seoDraft={pageId:templates[2].pageId,layout:seoLayout};
 async function inspectSeo(prefix,extra={}) {
  return renderLiveLayoutPublication(db,'one',new Request('https://live.example'+prefix+'/program/'),{...options,previewDraft:seoDraft,...extra});
 }
+const {siteMedia,projectBrand}=await import('../dist/api/site-media.js');
+globalThis.FRONTBASE_SITE_MEDIA={logoUrl:'https://assets.example/brand.png',faviconUrl:'https://assets.example/favicon.png',socialImage:'https://assets.example/share.jpg'};
+assert.deepEqual(siteMedia('one'),{});
+assert.equal(projectBrand('_root',{logoUrl:'/other.png'},'https://live.example/').logoUrl,'https://live.example/other.png');
+assert.equal(projectBrand('_root',{},'https://live.example/').logoUrl,'https://assets.example/brand.png');
 const seoHtml=await (await inspectSeo('')).text();
+delete globalThis.FRONTBASE_SITE_MEDIA;
+assert.doesNotMatch(seoHtml,/assets\.example\/(brand|favicon|share)/);
+assert.ok(seoHtml.includes('name="twitter:image" content="'+configuration.site.origin+'/media/program.jpg"'));
+assert.ok(seoHtml.includes('name="twitter:card" content="summary_large_image"'));
 assert.doesNotMatch(seoHtml,/<link rel="alternate" hreflang="ar"/,'noindex locale is omitted');
 assert.match(seoHtml,/<title>Study Program one<\/title>/);
 assert.match(seoHtml,/property="og:title" content="Share Program one"/);
@@ -357,6 +452,65 @@ const versionedHost={...host,syncFor:owner=>({
  assert.equal((await request.json()).p_operation,'read-current-many');
  return Response.json([]);
 }};
+{
+ // Independent runner identity starts with cold artifacts and hints.
+ const samples=[];
+ const measuredDb={...db};
+ const instrumented={...options,host:versionedHost,observeServing:sample=>samples.push(sample)};
+ for(const lang of ['en','ar']){
+    const path='https://live.example'+(lang==='ar'?'/ar':'')+'/program/';
+    for(const warm of [false,true]){
+        const doc=await renderLiveLayoutPublication(measuredDb,'one',new Request(path),instrumented);
+        assert.equal(doc.status,200);
+        assert.equal(doc.headers.get('Cache-Control'),'no-store');
+        assert.equal(doc.headers.has('Server-Timing'),false,'observer does not enable public headers');
+        assert.match(await doc.text(),/Program one/);
+        const sample=samples.at(-1);
+        assert.deepEqual([sample.template,sample.locale,sample.settingsHint],['program',lang,warm]);
+        assert.deepEqual(Object.keys(sample.elapsedMs),['publication','source','records','settings','locale','prepare','forms','render']);
+        assert.ok(Object.values(sample.elapsedMs).every(ms=>ms>=0));
+        assert.equal(sample.work.directoryQueries,2);
+        assert.equal(sample.work.settingsBatches,1);
+        assert.equal(sample.work.translationBatches,lang==='ar'?1:0);
+        assert.equal(sample.fetchAttempts,lang==='ar'?1:0);
+    }
+    for(const headers of [{Cookie:'session=private'},{Authorization:'secret'},{'X-Preview-Token':'private'}]){
+        const doc=await renderLiveLayoutPublication(measuredDb,'one',new Request(path,{headers}),instrumented);
+        assert.equal(doc.status,200);
+    }
+    const signedIn={...instrumented,resolveAudience:async()=>({authenticated:true,userId:'private'})};
+    assert.equal((await renderLiveLayoutPublication(measuredDb,'one',new Request(path),signedIn)).status,200);
+ }
+ assert.equal(samples.length,4);
+ assert.doesNotMatch(JSON.stringify(samples),/Program one|live\.example|private|secret|\/program\/|cpu|subrequests/i);
+ const throwing={...instrumented,observeServing:()=>{throw Error('observer unavailable');}};
+ assert.equal((await renderLiveLayoutPublication(measuredDb,'one',new Request('https://live.example/program/'),throwing)).status,200);
+ console.log('PASS cold and warm anonymous English and Arabic serving samples, private exclusions and observer isolation');
+}
+{
+ // Require overlap without relying on elapsed time or a fast CI scheduler.
+ let sourceRead=false,viewRead=false;
+ const overlapping={...versionedHost,syncFor:owner=>{
+    const original=versionedHost.syncFor(owner);
+    return {
+        getDatasource:async id=>{
+            sourceRead=true;
+            await Promise.resolve();
+            assert.equal(viewRead,true,'start independent metadata reads together');
+            return original.getDatasource(id);
+        },
+        getView:async id=>{
+            viewRead=true;
+            return original.getView(id);
+        },
+    };
+ }};
+ const rendered=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/program/'),
+    {...options,host:overlapping,prepared:{pointer:{hash:versionedHash,generation:2},...versionedRelease}});
+ assert.equal(sourceRead,true);
+ assert.equal(rendered.status,200);
+ assert.match(await rendered.text(),/Program one/);
+}
 const versionedOptions={...options,host:versionedHost,prepared:{pointer:{hash:versionedHash,generation:2},...versionedRelease},
  liveQuery:async(owner,binding,query)=>{
     exploreQueries.push(query);
@@ -725,6 +879,12 @@ for(const prefix of ['','/ar']){
           sortColumn:'id',filters:ids?[{column:'id',op:'in',value:ids}]:[]})),...headers}}),{...options,offlineLists:config(extra)});
      const doc=await renderLiveLayoutPublication(db,'one',new Request(route),{...publicOptions,offlineLists:config()});
      assert.match(await doc.text(),/name="frontbase-records"/);
+     const {approvedRecord}=await import('../dist/api/traffic-operations.js');
+     const readAgent=req=>renderLiveLayoutPublication(db,'one',req,{...publicOptions,discoveryOnly:true,offlineLists:config()});
+     const requestField=(fields,id='1')=>approvedRecord(readAgent,route,{path,component:repeater.id,fields},id,new AbortController().signal);
+     assert.deepEqual(Object.keys((await requestField(['title'])).fields),['title']);
+     assert.equal(await requestField(['title','private']),null);
+     assert.equal(await requestField(['title'],'unknown'),null);
      const saved=await query(['1','9']);assert.equal(saved.status,200);
      const body=await saved.json();
      assert.deepEqual(body.records.map(row=>row.id),['1']);

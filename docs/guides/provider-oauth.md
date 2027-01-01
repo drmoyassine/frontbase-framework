@@ -2,6 +2,38 @@
 
 # Provider OAuth connections
 
+## Account capabilities
+
+Open Settings → Connected Accounts. Expand Analytics on the relevant Cloudflare card. A saved credential may need renewal. Granted means the provider listed that scope during authorization. Linked identifies the project reporting source. Use Review & upgrade permissions to check current reads for the selected site and Worker. Infrastructure links open the corresponding service, where access still depends on the selected resource.
+
+Cloudflare connections for the same provider identity retain separate keys and dependencies. The linked card manages reports. Other cards can locate it with View reporting source. For a separate reporting credential, choose the read-only token option when no report is linked. Google Sheets and Google reporting have separate grants on the Google card. Linking reports does not start tracking.
+
+Complete OAuth in the same browser tab within ten minutes. If the request expires, return to setup or the saved account and start a fresh attempt. Do not reload the callback. For a mismatch, select the original provider identity. After interruption, refresh accounts to check the result before retrying.
+
+## Cloudflare reporting consent
+
+For a relay or direct OAuth deployment, register `account-analytics.read` (Account Analytics Read) and `analytics.read` (Zone Analytics → Read) as optional scopes on the Cloudflare client. Keep all existing redirect URIs and permissions. Include both IDs in `FRONTBASE_CLOUDFLARE_OAUTH_SCOPES` on the authorization host after registration. Compare the staged version with the current one and verify the consent screen. To roll back, restore the previous relay version before removing client scopes. See [Cloudflare's client registration guide](https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/).
+
+The deployment connection can include write access. For reporting alone, use the dedicated read-only token option. Adding scopes to the application does not update an existing grant. To renew one, match the ID ending on the saved card and select **Analytics**, expand **Review & upgrade permissions**, select **Reconnect account** and authorize the same Cloudflare account with both analytics reads. Confirm the production hostname, zone and Worker, then use **Check again** and require two verified reads before **Check and connect**. Selecting a connection in the return URL never grants permissions.
+
+If two old entries have the same name, match the ID ending on the provider card. Keep existing records until you know which references depend on each. A duplicate OAuth add is refused. Use the selected entry's reconnect action to replace credentials. **Refresh accounts** rereads the provider inventory without starting OAuth.
+
+## Cloudflare reporting at setup
+
+In Workers Builds, choose a persistent token for the intended account. For analytics, include Account Analytics Read on that account and Zone Analytics Read on the intended zone. Include Zone Read, Workers Routes Read and Workers Scripts Read for discovery. Account Settings Read and Workers Scripts Edit are deployment permissions. Use additional service permissions only for the resources being provisioned. Reporting needs neither DNS write access nor the ability to create tokens.
+
+In the hosted Cloudflare setup wizard, opt into **Connect read-only analytics after I sign in** and enter the published hostname without a path. Finish sign-in in the same tab within 30 minutes. The tab retains just this hostname and an expiry for the reporting step. The server checks the imported Cloudflare account, the exact route, Worker identity and a live report. If the app runs on workers.dev, the Worker and account subdomain must match. The automatic step only creates a missing reporting grant. A custom domain without a matching Worker route, missing permissions or ambiguous results require manual review. Skipping analytics leaves deployment available.
+
+## Review or upgrade an existing deployment
+
+In **Settings → Connected Accounts**, open **Analytics** on the Cloudflare card, then **Review & upgrade permissions**. Choose a specific account and zone if prompted. A check tests read access without changing the saved grant. Select **Check again** after changing permissions. A retry message can indicate an outage or quota limit. An access warning can also indicate a resource outside the provider grant.
+
+- For existing API tokens, adjust the token in Cloudflare. For OAuth, use **Reconnect account** and review Cloudflare's consent screen. The operator must include any new scopes in the registered OAuth client and host or relay configuration before consent can grant them.
+- With no imported account, choose **Add Cloudflare account** or provide a separate **Read-only token**. The deployment CLI session stays on the workstation.
+- Verify the hostname and Worker, then select **Check and connect**. Confirm the report in **Visitors & Users**. Disconnecting the report preserves the underlying provider. Replacing a provider credential can affect every service using it.
+
+See [Cloudflare Analytics tokens](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/) and [required and optional OAuth scopes](https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/).
+
 ## Cloudflare native build token handoff
 
 The native Cloudflare deployer retains the API token selected in Workers Builds as an application secret and passes it through the existing encrypted bootstrap grant and one-time Connected Accounts import. Open the private owner setup link from the deployment output: the wizard already lists Cloudflare as connected. The public Worker address alone cannot authorize setup. There is no manual token field. `--setup-link-file PATH` writes the owner link to a new private local file instead of stdout for CLI/automation use; no provider token is printed in either mode.
@@ -72,3 +104,24 @@ The isolated relay is restricted to its configured Cloudflare account, Vercel te
 In **Settings → Connected Accounts → Kaggle**, an administrator can authorize a Kaggle account or enter a personal API token. To enable browser consent, ask Kaggle to register an organization client with the exact callback `https://<your-frontbase-host>/api/provider-oauth/kaggle/callback`. This callback is on the installed host even when other providers use an OAuth relay. [Kaggle OAuth documentation](https://www.kaggle.com/docs/api)
 
 Set `FRONTBASE_KAGGLE_OAUTH_CLIENT_ID` to the registered `org:<slug>` and `FRONTBASE_KAGGLE_OAUTH_OWNER_USERNAME` to the organization's owner username. Store the owner's Kaggle API key in the server secret `FRONTBASE_KAGGLE_OAUTH_CLIENT_SECRET`. Frontbase requests model read and notebook read/write permissions. After consent, it stores the user's grant in the tenant's encrypted Connected Accounts store and refreshes it during notebook operations. The API key shown for a deployed model authenticates inference requests from your VPS.
+
+## Google reporting in Connected Accounts
+
+Open **Settings → Connected Accounts → Google → Analytics & Search Console**. The Analytics panel links to the same controls. Choose GA4, Search Console or both. Google Sheets and visitor sign-in have separate permissions.
+
+### Configure a sign-in button
+
+Choose one server setup per installation. Use the exact HTTPS dashboard origin, including the hostname used for sign-in. An alternate hostname on the same Worker is a different origin.
+
+- For a single installation, set `FRONTBASE_PUBLIC_ORIGIN` and `FRONTBASE_GOOGLE_REPORT_CLIENT_ID`. Store `FRONTBASE_GOOGLE_REPORT_CLIENT_SECRET` as a server secret. Register the Web application redirect URI `https://<dashboard-host>/api/visitors/providers/google/callback`. Enable Analytics Admin and Analytics Data for GA4, and Search Console for site reports. Configure the consent screen and any required verification using [Google's web application guide](https://developers.google.com/identity/protocols/oauth2/web-server).
+- For a shared OAuth client, follow the [relay registration procedure](../../examples/oauth-relay/README.md#optional-google-reporting-relay). Each receiver needs its own registration. Do not put the relay's client secret in the console bundle.
+
+Without server configuration, **Advanced** accepts a Google Cloud Web application client. A client ID ends in `.apps.googleusercontent.com`. Never enter a Gmail address and password in those fields.
+
+### Link or create
+
+1. Grant read-only access. Pick a property or site and use **Verify and link reports**. Verify the selected resources again when reconnecting. Unselected resources lose their reporting link when replacement succeeds.
+2. If a resource is missing, open **Create a missing resource**. Request edit access for one service. Frontbase limits the creation session to ten minutes and requires confirmation for each operation. Refresh the list if a request is interrupted. Check Google before repeating any uncertain operation.
+3. Within an existing Analytics account, [create a GA4 property](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties/create) and optionally [create a web stream](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties.dataStreams/create). Create the parent account in Google if required. The supported stream URL is an HTTPS site root.
+4. For Search Console, [add a site](https://developers.google.com/webmaster-tools/v1/sites/add) using an HTTPS site root or a domain property. Complete [ownership verification](https://developers.google.com/site-verification/v1/getting_started) with Google if needed. Frontbase cannot verify ownership on your behalf.
+5. Return to read-only access to link the reports. Disconnect removes the local reporting connection. Manage remote grants in Google. Neither creating resources nor linking reports installs a tag or changes **Privacy & Tracking**.

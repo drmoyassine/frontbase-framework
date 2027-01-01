@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {sqliteRunner} from '@frontbase/edge-infra';
+import {createApiApp} from '../dist/api/app.js';
+import {migrateUp} from '../dist/db/migrations.js';
+import {trackLayout,attributeReceipt} from '../dist/api/visitor-traffic.js';
+
+const db=sqliteRunner(':memory:');
+await migrateUp(db);
+let time=Date.now();
+const secret='visitors-qa-tenant-fixture-123456789';
+const app=await createApiApp({makeRunner:async()=>db,sessionSecret:secret,now:()=>new Date(time).toISOString(),
+    resolvePrincipal:async req=>({tenant:req.headers.get('tenant')??'_root',user:req.headers.get('actor')?{id:'fixture',role:req.headers.get('actor')}:null})});
+const host='https://project.example';
+const call=(path,method='GET',body,actor='owner',tenant='_root')=>app.fetch(new Request(host+'/api/'+path,{method,
+    headers:{actor,tenant,origin:host,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}));
+const get=async(tenant)=>{const res=await call('visitors/report','GET',undefined,'owner',tenant);assert.equal(res.status,200);return res.json()};
+const visit=(headers={},page='/',info={},tenant='_root',method='GET')=>trackLayout(db,tenant,new Request(host+page,{headers,method}),{secret},async data=>{
+    Object.assign(data,{page,...info});
+    return new Response('<body>OK</body>',{headers:{'content-type':'text/html','content-language':'en'}});
+});
+const at=new Date(Date.now()+500).toISOString(),expires=new Date(Date.now()+86400000).toISOString();
+await db.exec('INSERT INTO settings (tenant_slug,key,value,updated_at) VALUES (?,?,?,?)',['_root','privacy',JSON.stringify({enableVisitorTracking:true}),at]);
+const state=(await get()).state;
+const save=(patch,revision=0)=>call('visitors/policy','PUT',{revision,policy:{...state.policy,visits:true,attribution:true,...patch}});
+assert.equal((await save({})).status,200);
+const id=crypto.randomUUID(),cookie='__Host-fb-visits='+id,credit=cookie+'; __Host-fb-credit='+id;
+const t=crypto.randomUUID();
+await visit({cookie:credit,referer:'https://chatgpt.com/private?q=private'});
+await db.exec('INSERT INTO public_inquiries (tenant_slug,id,form_id,payload_hash,encrypted_payload,workflow_status,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?)',['_root',t,'form','hash','private','completed',at,expires]);
+const link=(headers,stamp=at)=>attributeReceipt(db,'_root',new Request(host+'/api/public/inquiries',{headers}),secret,t,'appointment',stamp);
+time=Date.parse(at)+1000;
+for(const h of [{cookie},{cookie:credit,'sec-gpc':'1'},{cookie:credit,dnt:'1'},{cookie:credit,'user-agent':'ShapBot'}])await link(h);
+const won={stage:'won',currency:'CAD',amountMinor:12123};
+const record=(outcome,actor,tenant)=>call('visitors/outcomes','POST',{submissionId:t,outcome},actor,tenant);
+assert.equal((await record(won)).status,404);
+await link({cookie:credit},new Date(time).toISOString());
+assert.deepEqual((await get()).outcomes.rows,[]);
+await Promise.all([link({cookie:credit}),link({cookie:credit})]);
+assert.deepEqual((await get()).outcomes.rows,[['AI · appointment',1],['AI · workflow completed',1]]);
+assert.equal((await record(won,'viewer')).status,403);
+assert.equal((await record(won,'owner','other')).status,403);
+assert.equal((await record({...won,amountMinor:-1})).status,422);
+assert.equal((await record({stage:'qualified'})).status,200);
+assert.equal((await record(won)).status,200);
+assert.equal((await record(won)).status,200);
+assert.equal((await record({...won,amountMinor:1})).status,409);
+const data=await get();
+assert.equal(data.outcomes.rows.find(([k])=>k.includes('CAD'))[1],12123);
+assert(!JSON.stringify(data.outcomes).includes(t));
+assert.equal((await call('visitors/visits/'+data.visits[0].id,'DELETE')).status,200);
+assert.deepEqual((await get()).outcomes.rows,[]);
+assert.equal((await save({attribution:false},1)).status,200);
+assert.equal((await record(won)).status,403);
+console.log('PASS separate opt-in, first channel, workflow vs CRM, currency, idempotency, denial and erasure');

@@ -65,3 +65,24 @@ assert.equal(calls.filter(url=>url.endsWith('/apply')).length,1);
 assert.equal(calls.filter(url=>url.endsWith('/reconcile')).length,1);
 assert(!readFileSync(new URL('./deployment-setup/hosted-index.html',import.meta.url),'utf8').match(/verify ownership|activation|activate frontbase/i));
 console.log('PASS administrator-first UI: no discovery before enrollment, confirmation, password clearing, safe status recovery, explicit retry, finished app sign-in');
+
+elements.clear();calls.length=0;redirects.length=0;reviewed=false;refuse=false;applying=false;
+const savedReports=[];
+const cfContext={...context,sessionStorage:{...context.sessionStorage,setItem(key,value){
+ assert.equal(key,'fb-cloudflare-setup');savedReports.push(JSON.parse(value));
+}},fetch:async(url,init)=>url.endsWith('/form')?Response.json({administrator:{required:true,saved:true},manifest:{},adapters:[],target:'cloudflare'}):context.fetch(url,init)};
+vm.runInNewContext(source,cfContext);await new Promise(setImmediate);
+assert.equal(element('cf-access').hidden,false);
+element('cf-reporting').checked=true;
+element('cf-reporting').handlers.change();
+assert.equal(element('cf-site').hidden,false);
+element('cf-host').value='https://example.test/admin';
+await element('apply').handlers.click();
+assert.equal(redirects.length,0);assert.equal(savedReports.length,0);
+element('cf-host').value='Example.test';
+await element('apply').handlers.click();
+assert.equal(savedReports.length,1);
+assert.equal(savedReports[0].host,'example.test');
+assert.deepEqual(Object.keys(savedReports[0]),['host','until']);
+assert.equal(new URL(redirects[0],'https://example.test').searchParams.get('returnTo'),'/settings?tab=accounts&review=cloudflare');
+console.log('PASS Cloudflare setup opt-in, hostname validation, bounded non-secret handoff and normal opt-out');

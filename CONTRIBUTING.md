@@ -1,5 +1,9 @@
 # Contributing to Frontbase
 
+## Contextual help for the console
+
+When adding or changing UI, explain unfamiliar terms, metrics, filters and consequential actions where people encounter them. Review touched screens for missing help. Follow the [contextual help checklist](docs/guides/contextual-help.md) and verify keyboard, pointer and narrow-screen behavior before handoff.
+
 Frontbase is an Apache-2.0 framework in Developer Preview preparation. Read
 [AGENTS.md](AGENTS.md), [the release strategy](docs/history/PUBLIC-RELEASE-STRATEGY.md)
 and the [current release plan](docs/plans/frontbase-public-release-finalization-20261022.md)

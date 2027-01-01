@@ -30,6 +30,8 @@ export interface ShellOptions {
      * icon fallback pass it here (faviconUrl || '/static/icon.png').
      */
     faviconUrl?: string;
+    logoUrl?: string;
+    heroBanner?: import('./directory/template-settings.js').SiteMedia['banner'];
     language?: string;
     direction?: 'ltr' | 'rtl';
     alternates?: { language: string; href: string }[];
@@ -49,6 +51,11 @@ export function renderDocument(page: PageEntry, bodyHtml: string, opts: ShellOpt
         ...(opts.robots ? [`<meta name="robots" content="${escapeHtml(opts.robots)}">`] : []),
         ...Object.entries(opts.openGraph ? { title: opts.openGraph.title, description: opts.openGraph.description, url: opts.openGraph.url, type: opts.openGraph.type, site_name: opts.openGraph.siteName, image: opts.openGraph.image, 'image:alt': opts.openGraph.image ? opts.openGraph.imageAlt : undefined, locale: opts.openGraph.locale } : {})
             .filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => `<meta property="og:${key}" content="${escapeHtml(String(value))}">`),
+        ...(opts.openGraph?.image ? [
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="twitter:image" content="'+escapeHtml(opts.openGraph.image)+'">',
+            ...(opts.openGraph.imageAlt?['<meta name="twitter:image:alt" content="'+escapeHtml(opts.openGraph.imageAlt)+'">']:[])
+        ] : []),
         ...(opts.localesAlternate ?? []).filter(code => code && code !== opts.openGraph?.locale).map(code => `<meta property="og:locale:alternate" content="${escapeHtml(code)}">`),
     ].join('\n');
     const swRegistration = opts.registerServiceWorker

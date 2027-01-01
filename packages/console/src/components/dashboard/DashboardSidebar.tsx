@@ -30,7 +30,7 @@ const menuItems = [
   { title: 'Pages', url: '/pages', icon: FileText },
   { title: 'Menus', url: '/menus', icon: Menu },
   { title: 'Data', url: '/data-studio', icon: Database },
-  { title: 'App Users', url: '/users', icon: Users },
+  { title: 'Visitors & Users', url: '/users', icon: Users },
   { title: 'File Storage', url: '/storage', icon: HardDrive },
   { title: 'Automations', url: '/automations', icon: Workflow },
   { title: 'AI Agents', url: '/ai-agents', icon: Bot },

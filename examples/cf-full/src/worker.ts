@@ -33,7 +33,7 @@ import {audienceConditionUser} from '@frontbase/edge-core';
 import { Hono } from 'hono';
 import { createEngine, directProvider, configureEngine } from '@frontbase/edge-core';
 import type { PageEntry } from '@frontbase/edge-core';
-import { createConsole, resolveCloudProject, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
+import { teamAllows, createConsole, resolveCloudProject, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createTeamMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
 import { createBuilderEngine } from '@frontbase/builder';
 import { registerComponents } from '@frontbase/builder/registry';
 import { s3StorageProvider, kvCache, createNativeR2Storage, NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH, type R2BucketBinding, type KVNamespaceBinding, type CacheProvider, type DbRunner, type StorageProvider, type StorageProviderFactory } from '@frontbase/edge-infra';
@@ -44,7 +44,7 @@ import { tenantMiddleware, hostTenantOf, hostKindOf } from './tenancy.js';
 import { manifest } from './manifest.js';
 import { hideFrontbaseBranding, publishedLiveQuery,renderLiveLayoutPublication,datasourceAccountConfigFor,type SecretCipher } from '@frontbase/backend';
 import {configuredMenuAudienceResolver} from '@frontbase/backend';
-import {resolveAppMenuLayout,readPublicSiteName} from '@frontbase/backend';
+import {resolveAppMenuLayout,readPublicSiteName,teamPreview} from '@frontbase/backend';
 import {projectSourceFrontendCopy,withFrontendEditor} from '@frontbase/backend';
 import SW_BUNDLE from 'virtual:sw-bundle';
 import CLIENT_BUNDLE from 'virtual:builder-client-bundle';
@@ -447,6 +447,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     // — a session belonging to another tenant's member is anonymous here.
     // Self-host: the raw resolver, byte-identical.
     const baseUrl = cloud ? 'https://app.' + cloud.baseDomain : opts.publicOrigin;
+    const teamOrigin = opts.mailEnv?.FRONTBASE_TEAM_ORIGIN ?? opts.publicOrigin;
     const accountMail = baseUrl ? createTransactionalMail(opts.mailEnv ?? {
         RESEND_API_KEY: opts.resend?.apiKey,
         RESEND_FROM: opts.resend?.from,
@@ -472,6 +473,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         const id = identity?.id ?? identity?.sub;
         if (!id || !principal.tenant) return principal;
         if (await new UserStore(opts.runner,principal.tenant).currentSessionVersion(id, identity?.role) !== Number(identity?.session_version ?? 0)) return {user:null,tenant:undefined};
+        if (!cloud && !teamAllows(identity?.role,req.method,new URL(req.url).pathname)) return {user:null,tenant:undefined};
         if (!requireMfa || !identity?.role || !isLocalAdmin(identity.role)) return principal;
         const path = new URL(req.url).pathname;
         if (!((req.method === 'GET' && recoveryPaths.has(path)) || (req.method === 'POST' && enrollPaths.has(path)))
@@ -490,10 +492,17 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         },
         mcpEdgeCatalog: opts.providerOAuthEnv?.FRONTBASE_MCP_EDGE_CATALOG,
         adminPasskeyOrigin: opts.publicOrigin,
+        teamOrigin,
+        teamMail: cloud ? undefined : createTeamMail(opts.mailEnv ?? {}, teamOrigin, opts.externalFetch),
         adminMfa:mfa,
         requireAdminMfa:requireMfa,
         resolvePrincipalChecksSessionVersion:true,
-        ...(opts.publicOrigin?{providerOAuth:{
+        ...(opts.publicOrigin?{googleReporting:{
+            origin:opts.publicOrigin,relayOrigin:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_RELAY_URL,
+            receiverSecret:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_RECEIVER_SECRET,
+            client:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_CLIENT_ID,
+            secret:opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_CLIENT_SECRET,
+        },providerOAuth:{
             origin:opts.publicOrigin, clients:providerOAuthClients(opts.providerOAuthEnv??{},opts.publicOrigin),
             relay:providerOAuthRelay(opts.providerOAuthEnv??{},opts.publicOrigin),
         }}:{}),
@@ -923,7 +932,16 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     const consoleShell = async (c: any) => {
         if (await needsSetup()) return c.redirect('/setup', 302);
         const url = new URL(c.req.url);
+        const activation=!cloud && url.pathname==='/frontbase-admin/activate-team';
         url.pathname = '/frontbase-admin/index.html';
+        if(activation){
+            // Discard request validators and the query before looking up the static shell.
+            url.search='';
+            const asset=await assetResponse(new Request(url), 'no-store');
+            const html=teamPreview(asset?await asset.text():CONSOLE_INDEX,teamOrigin,opts.mailEnv?.FRONTBASE_TEAM_NAME);
+            return c.html(html,200,{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer',
+                'X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff'});
+        }
         const asset = await assetResponse(new Request(url, c.req.raw), 'no-cache');
         return asset ?? c.html(CONSOLE_INDEX, 200, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     };
@@ -1021,6 +1039,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     app.route('/', apiApp);
 
     const publicLiveOptions = {
+        traffic: {secret:sessionSecret},
         offlineLists:cloud ? undefined : opts.offlineLists,
         ...liveServingOptions(opts.runner,enrichCipher,opts.externalFetch??globalThis.fetch,enrichPhase2For),
         hideBranding: cloud ? undefined : () => hideFrontbaseBranding(opts.runner,enrichCipher),
@@ -1240,6 +1259,7 @@ const worker = {
                     directLive??=live;
                     const response=await renderLiveLayoutPublication(runner,'_root',req,{
                         ...live,
+                        traffic:{secret:env.SESSION_SECRET!.trim(),defer:task=>ctx.waitUntil(task)},
                         offlineLists:env.FRONTBASE_OFFLINE_LISTS,
                         // Saved Views retain all of the existing API route gates.
                         // A simple live directory query never invokes this fallback.

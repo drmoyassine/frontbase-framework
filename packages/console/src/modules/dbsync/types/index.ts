@@ -75,7 +75,7 @@ export interface AdvancedVariableConfig {
     expose: boolean
 }
 
-// Advanced visitor variables (configurable via Settings > Privacy & Tracking)
+// Advanced visitor variables (configurable via Visitors & Users > Privacy & Tracking)
 // Basic variables (country, city, timezone, device) are ALWAYS available - not listed here
 export interface AdvancedVariables {
     ip: AdvancedVariableConfig

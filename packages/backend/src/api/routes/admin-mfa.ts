@@ -4,8 +4,9 @@ import type { SecretCipher } from '../../db/secret-cipher.js';
 import type { UserRecord } from '../../db/users.js';
 import { accountReauthLimited } from './account.js';
 
+import {teamGrants} from '../team-policy.js';
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-export const isLocalAdmin = (role: string) => ['owner','master_admin','tenant_admin','admin'].includes(role);
+export const isLocalAdmin = (role: string) => !!teamGrants(role) || ['owner','master_admin','tenant_admin','admin'].includes(role);
 const encoder = new TextEncoder();
 const codeSchema = z.string().regex(/^\d{6}$/);
 const hex = (bytes: Uint8Array) => Array.from(bytes, value => value.toString(16).padStart(2,'0')).join('');

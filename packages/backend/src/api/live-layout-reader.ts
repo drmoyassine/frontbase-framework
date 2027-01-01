@@ -1,3 +1,5 @@
+import type {ServingWork} from './live-serving-work.js';
+import {localizationSettings} from './live-page-settings.js';
 import {routeBindings} from './published-route-bindings.js';
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
 import {detailBindingColumnsSchema,detailBindingRoles,validateDetailBindings,type DetailBindingColumns,type PageLayoutData} from '@frontbase/edge-core';
@@ -37,7 +39,10 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
         let pending=sources.get(key);
         if(!pending){
             pending=store.getDatasource(id);
-            if(sources.size<32)sources.set(key,pending);
+            if(sources.size<32){
+                sources.set(key,pending);
+                void pending.catch(()=>sources.delete(key));
+            }
         }
         return structuredClone(await pending);
     }};}};
@@ -45,12 +50,18 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
 
 /** Called with an owned published layout, never a browser-provided table/configuration.
  * Resolves the same current encrypted account and guarded datasource adapter as the builder. */
-export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string}):Promise<LivePageReader>{
+export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string;pageKeys?:string[]},work?:ServingWork):Promise<LivePageReader>{
     if(!owner)throw Error('layout_owner_required');
-    const source=await host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
-    if(!source)throw Error('live_datasource_unavailable');
-    const config=await mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config);
-    const viewScope=await resolveDirectoryViewScope(host,owner,layout.configuration,source);
+    // Only metadata reads overlap. The adapter cannot run until the current
+    // account and every referenced view have been checked for this owner.
+    const current=host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
+    const [[source,config],viewScope]=await Promise.all([
+        current.then(async source=>{
+            if(!source)throw Error('live_datasource_unavailable');
+            return [source,await mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config)] as const;
+        }),
+        resolveDirectoryViewScope(host,owner,layout.configuration,current),
+    ]);
     const detailColumns=viewScope?.selectedBindingColumns;
     const requested=previewDraft&&JSON.stringify(previewDraft).includes('record.columns.')?validateDetailBindings(previewDraft,detailColumns):undefined;
     const projections:DetailBindingColumns=requested?{institution:[...requested.institution],program:[...requested.program]}:{
@@ -61,14 +72,16 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
     const roles=['institution','program','article'] as const;
     const localizedPlans=new Map<string,RecordLocalizationSql>();
     const dispositions=new Map<string,Map<string,'source'|'retain'>>();
+    let translationSettings:DbRunner|undefined;
     if(localization&&source.kind==='supabase'){
         const mappings=directorySources(layout.configuration);
         const schema=datasourceSchema(source.kind,config,undefined)??'public';
-        const policies=new RecordLocalizationPolicies(localization.db,owner);
-        const configuredRoles=await Promise.all(roles.map(async role=>[role,await policies.get({
-            datasourceId:source.id,schema,table:mappings[role].tableName
-        })] as const));
-        const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(localization.db,owner).get():undefined;
+        const targets=roles.map(role=>({datasourceId:source.id,schema,table:mappings[role].tableName}));
+        if(work)work.settingsBatches++;
+        translationSettings=await localizationSettings(localization.db,owner,targets,localization.pageKeys);
+        const policies=new RecordLocalizationPolicies(translationSettings,owner);
+        const configuredRoles=await Promise.all(roles.map(async (role,i)=>[role,await policies.get(targets[i]!)] as const));
+        const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(translationSettings,owner).get():undefined;
         for(const [role,policy] of configuredRoles){
             if(!policy)continue;
             const sourceMapping=mappings[role].fieldMapping;
@@ -109,7 +122,14 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
             if(context.tenant!==owner)throw Error('principal_context_required');
             const key=JSON.stringify([id,params]);
             let result=pending.get(key);
-            if(!result){result=execute(params,context);pending.set(key,result);}
+            if(!result){
+                if(work)work.directoryQueries++;
+                result=execute(params,context);
+                if(pending.size<128){
+                    pending.set(key,result);
+                    void result.catch(()=>pending.delete(key));
+                }
+            }else if(work)work.directoryReuses++;
             return result.then(rows => rows.map(row => {
                 // Validated editorial data is deeply frozen and can be shared safely.
                 if (!isValidatedEditorialBody(row.body)) return structuredClone(row);
@@ -119,7 +139,7 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         };
     }
     const preparedQueries=routeBindings(layout)?.detailQueries;
-    return {queries,liveQuery,detailColumns,offlineViewScope:viewScope?.offlineViewScope,close:()=>runner.close?.(),
+    return {queries,liveQuery,detailColumns,translationSettings,offlineViewScope:viewScope?.offlineViewScope,close:()=>runner.close?.(),
         directoryPage:async (role,params)=>{
             // A translated search must first resolve matching source IDs. Ordinary
             // pages can always return the visible source rows and total together.
@@ -147,18 +167,21 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
 /** The directory adapter must resolve the same table and schema as the Builder's
  * Saved View. Reject mismatched or deleted views before executing content SQL. */
 export async function resolveDirectoryViewScope(host:LiveLayoutHost, owner:string,
-    config:LiveLayoutIndex['configuration'], source?:NonNullable<Awaited<ReturnType<SyncStore['getDatasource']>>>){
+    config:LiveLayoutIndex['configuration'], source?:NonNullable<Awaited<ReturnType<SyncStore['getDatasource']>>>|ReturnType<SyncStore['getDatasource']>){
     const references=config.detailViews;
     if(!references)return undefined;
     const roles=['institution','program','article'] as const;
     const selected=roles.filter(role=>references[role]);
     if(!selected.length)return undefined;
     const store=host.syncFor(owner);
-    source??=await store.getDatasource(config.datasourceId)??undefined;
-    if(!source || !(store.getViewScopes||store.getView))throw Error('detail_view_unavailable');
+    if(!(store.getViewScopes||store.getView))throw Error('detail_view_unavailable');
     const mappings=directorySources(config);
-    const ds=source,ids=selected.map(role=>references[role]!);
-    const views=store.getViewScopes?await store.getViewScopes(ids):await Promise.all(ids.map(id=>store.getView!(id)));
+    const ids=selected.map(role=>references[role]!);
+    const [ds,views]=await Promise.all([
+        source??store.getDatasource(config.datasourceId),
+        store.getViewScopes?store.getViewScopes(ids):Promise.all(ids.map(id=>store.getView!(id))),
+    ]);
+    if(!ds)throw Error('detail_view_unavailable');
     const plans=selected.map((role,index)=>{
         const view=store.getViewScopes?views.find(view=>view?.id===ids[index]):views[index];
         if(!view||view.datasource_id!==ds.id||view.target_table!==mappings[role].tableName

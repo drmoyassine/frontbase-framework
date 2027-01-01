@@ -29,7 +29,7 @@ const navItems = [
     { path: '/pages', label: 'Pages', icon: FileText },
     { path: '/menus', label: 'Menus', icon: Menu },
     { path: '/data-studio', label: 'Data', icon: Database },
-    { path: '/users', label: 'App Users', icon: Users },
+    { path: '/users', label: 'Visitors & Users', icon: Users },
     { path: '/storage', label: 'File Storage', icon: HardDrive },
     { path: '/automations', label: 'Automations', icon: Workflow },
     { path: '/ai-agents', label: 'AI Agents', icon: Bot },

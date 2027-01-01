@@ -36,6 +36,7 @@ export interface TrackingConfig {
     ga4MeasurementId?: string;
     /** Google Tag Manager container ID (GTM-XXXXXXX). Sprint 4A. */
     gtmContainerId?: string;
+    approvedGoogleTag?: string;
     /** Arbitrary <head> HTML (other pixels / verification meta). Sprint 4A. */
     customHeadHtml?: string;
 }
