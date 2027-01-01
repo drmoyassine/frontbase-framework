@@ -2,17 +2,18 @@ import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { browserModel } from '@frontbase/agent/browser-models';
-import { discoveryModes, type DiscoveryMode, inspectionHeader, readInspection, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
+import { discoveryModes, type DiscoveryMode, inspectionHeader, readInspection, suppliedView, type WorkspaceContext, WORKSPACE_SCREENS, workspaceContextSuffix, workspaceHistoryWindow, workingTransport, workingMessage } from '@frontbase/agent/control-plane';
 import { useAuthStore } from '@/stores/auth';
 import type { StartTest } from './workspaceTestTrace';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, X, Maximize2, Minimize2, Send, Pencil, RotateCcw, AlertTriangle, Loader2, Zap, MessageCircle, Settings, Paperclip } from 'lucide-react';
+import { Bot, X, PanelRight, PanelsTopLeft, Send, Pencil, RotateCcw, AlertTriangle, Loader2, MessageCircle, Settings, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Input } from '@/components/ui/input';
+import { sectionName } from './screenCheck';
+import { CopilotTools } from './CopilotTools';
+import { draftCard } from './cloudCopilot';
 import { isCloud } from '@/lib/edition';
-import { agentApi, type MyAgentCredits } from '@/services/agentApi';
 import { browserOptions, usesMiniLM, deviceId, deviceModel, defaults, maxWorkspaceAttachments, workspaceAttachmentAccept, modelApi, modelRequest, sourceLabel, useModelCatalog, useSourceModels, type LocalOptions, type ModelChoice } from './workspaceModels';
 import type { WorkspaceAttachment } from './workspaceAttachments';
 import { createDeviceSessionRetention } from './deviceSessionRetention';
@@ -53,7 +54,7 @@ const WorkspaceTransfers = React.lazy(() => import('./WorkspaceHandoff').then(mo
 const WorkspaceView = React.lazy(() => import('./WorkspaceView'));
 
 function screenLabel() {
-    const section = window.location.pathname.replace(/^\/(?:frontbase-admin\/)?/, '').split('/')[0];
+    const section = sectionName();
     return WORKSPACE_SCREENS.find(label => label === section);
 }
 
@@ -153,11 +154,18 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 return { role: turn.role, content, ...(images?.length && { images }) };
             });
 
-            // Use the build-time edition here so Rollup can drop the lazy browser runtime in the cloud console.
-            if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && device) {
+            const cloud=isCloud();
+            const view=cloud&&suppliedView(userMsg.content);
+            if(view){render(view.raw??view.error);return;}
+            const card=cloud && /^card:\s*(.+)$/is.exec(userMsg.content);
+            if(card)allMessages[allMessages.length-1].content='Write only the short card text. '+card[1];
+            const result=(text:string)=>render(card?draftCard(text):text);
+            if(cloud&&/^\/notes(?:\s+|$)/i.test(userMsg.content))throw Error('Personal notes are unavailable for this project.');
+            if (device) {
                 const [{ createWorkspaceDeviceSession, generateOnDevice }, turn] = await Promise.all([
                     import('./deviceInference'), loadProfile?.(controller.signal),
                 ]);
+                if(cloud&&!turn?.settings.profile)throw Error('Publish a Workspace Agent in AI Agents before starting a chat.');
                 if (turn?.localOnly) setProgress('Using the last published profile on this device.');
                 controller.signal.throwIfAborted();
                 retentionMinutes.current = turn?.settings.profile?.loop?.browserRetentionMinutes;
@@ -175,21 +183,40 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     throw Error('Enter a question after /notes without attachments.');
                 const input = noteQuery ? [{role:'user' as const, content:question}]
                     : workspaceHistoryWindow(allMessages, turn?.settings.profile?.context);
+                let pending='';
                 await generateOnDevice(observer?.device(session) ?? session, input, device.context, device.inventory && !turn?.localOnly && !noteQuery,
-                    controller.signal, progress, render, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, report=>{
+                    controller.signal, progress, cloud?(text=>{pending=text;}):result, device.runtime, device.thinking, settings && {...settings,onPageUpdated:updated,allowLinkedMemory:!cloud&&!turn?.localOnly&&!bodyPayload.preview}, device.model, semantic, noteQuery ? 'notes-only' : undefined, bodyPayload.preview ? undefined : active, report=>{
                         pageMetric=report.route==='page-count' && report.passes===0;
                         if(!controller.signal.aborted)setSearchMode(report.discovery);
                         observer?.inspection(report);
                     });
                 controller.signal.throwIfAborted();
+                if(cloud){
+                    const tag=turn?.settings.routingTag;
+                    if(!bodyPayload.preview&&!tag)throw Error('Agent unavailable.');
+                    if(bodyPayload.preview){
+                        const check=await modelRequest<{manage?:boolean}>(modelApi,{signal:controller.signal,cache:'no-store'});
+                        if(!check.manage)throw Error('Draft access changed.');
+                    }
+                    if(tag)await modelRequest(modelApi+'/profile/verify',{method:'POST',headers:{'x-frontbase-routing-tag':tag},signal:controller.signal});
+                    controller.signal.throwIfAborted();
+                    if(!pending.trim())throw Error('The model returned no text.');
+                    result(pending);
+                }
                 dialogue.current=active;
                 return;
             }
+            if(cloud && (bodyPayload.preview || !window.confirm('Send this conversation and permitted page metadata to '+String(bodyPayload.model)+' via '+String(bodyPayload.source)+' for this turn?'))){
+                render(bodyPayload.preview?'Select a browser model for private draft testing.':'Nothing was sent.');
+                return;
+            }
+            const hostedTag=cloud?(await loadProfile?.(controller.signal))?.settings.routingTag:undefined;
+            if(cloud&&!hostedTag)throw Error('Publish an agent revision first.');
             const historyForProvider=workspaceHistoryWindow(allMessages,context);
             const response = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json',...(observer && bodyPayload.harness===true && {[inspectionHeader]:'1'}),...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
-                body: JSON.stringify({ ...bodyPayload, messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
+                headers: { 'Content-Type': 'application/json',...(hostedTag&&{'x-frontbase-routing-tag':hostedTag}),...(observer && bodyPayload.harness===true && {[inspectionHeader]:'1'}),...(token&&bodyPayload.harness===true?{'x-frontbase-continuation':token}:{}) },
+                body: JSON.stringify({ ...bodyPayload, ...(cloud&&{consent:true}), messages: bodyPayload.harness ? workingTransport(historyForProvider) : historyForProvider,
                     ...(bodyPayload.harness===true && context?.screen && { screen: screenLabel() }) }),
                 signal: controller.signal,
             });
@@ -207,8 +234,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                 pageMetric=response.ok && !bodyPayload.preview && response.headers.get('x-frontbase-workspace-view')==='pages.total';
                 const tag=response.headers.get('x-frontbase-routing-tag')??undefined;
                 let keepDraft=true;
-                await streamWorkspaceHarnessReply(response, controller.signal, render, progress, observer?.record,
+                await streamWorkspaceHarnessReply(response, controller.signal, result, progress, observer?.record,
                     async (name,args,signal)=>{
+                        if(cloud)throw Error('Cloud workspace chat is read-only.');
                         const result=await reviewWorkspaceWrite(name,args,signal,name,updated,tag);
                         keepDraft=result.startsWith('The user declined');
                         return result;
@@ -349,9 +377,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
 
     const deviceRuntime = device?.runtime;
     useEffect(() => {
-        // Keep the import inside the build-time guard. A runtime early return
-        // still causes Vite to emit a worker that the cloud shell cannot use.
-        if (import.meta.env.VITE_DEPLOYMENT_MODE !== 'cloud' && semantic && device?.visible) {
+        if (semantic && device?.visible) {
             return () => {
                 if (!usedSemantic.current) return;
                 usedSemantic.current = false;
@@ -364,12 +390,12 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             abortRef.current?.abort();
             deviceSession.close();
         }
-        if (deviceRuntime) window.addEventListener('pagehide', close);
+        if (deviceRuntime || isCloud()) window.addEventListener('pagehide', close);
         return () => {
             window.removeEventListener('pagehide', close);
             close();
         };
-    }, [deviceRuntime, device?.context, device?.scope, deviceSession]);
+    }, [deviceRuntime, device?.context, device?.scope, deviceSession, bodyPayload.use_type]);
     useEffect(() => {
         if (device?.visible) deviceSession.resume();
         else if (deviceRuntime) {
@@ -377,7 +403,11 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             deviceSession.pause(retentionMinutes.current);
         }
     }, [device?.visible, deviceRuntime, deviceSession]);
-    return { messages, append, isLoading, reset, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, searchMode, cancel: () => abortRef.current?.abort() };
+    const release = useCallback(() => {
+        abortRef.current?.abort();
+        deviceSession.close();
+    }, [deviceSession]);
+    return { messages, append, isLoading, reset, release, restore:(lines:ChatMessage[])=>{reset();setMessages(lines.map(m=>({...m,pageMetric:false})))}, progress, usage, searchMode, cancel: () => abortRef.current?.abort() };
 }
 
 // =============================================================================
@@ -397,10 +427,11 @@ export const WorkspaceAgentChat: React.FC<{
     deviceScope?: string,
     preview?: WorkspaceAgentProfile,
     startTest?: StartTest,
-}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope, preview, startTest }) => {
+    placement?: {floating:boolean;compact:boolean;toggle:()=>void;offline?:boolean},
+}> = ({ isOpen, onClose, profileSlug = 'workspace-agent', deviceScope, preview, startTest, placement }) => {
     const inline = !!startTest;
     const cloud = isCloud();
-    const [isExpanded, setIsExpanded] = useState(false);
+    const composer=useRef<HTMLTextAreaElement>(null);
     const [localInput, setLocalInput] = useState('');
     const [pendingFiles, setPendingFiles] = useState<File[]>([]);
     const attachmentInput = useRef<HTMLInputElement>(null);
@@ -410,7 +441,7 @@ export const WorkspaceAgentChat: React.FC<{
     const [notice,setNotice]=useState('');
     const [starting,setStarting]=useState(false);
     const [queued,setQueued]=useState<{source:string;text:string}>();
-    const {catalog, sources, scope, preferred:saved}=useModelCatalog(isOpen && !cloud, queued ? 4000 : 30000);
+    const {catalog, sources, scope, preferred:saved}=useModelCatalog(isOpen, queued ? 4000 : 30000);
     const [chatChoice,setChatChoice]=useState<ModelChoice>();
     const preferred=chatChoice ?? saved;
     useEffect(()=>{ if (!isOpen) setChatChoice(undefined); },[isOpen]);
@@ -432,38 +463,19 @@ export const WorkspaceAgentChat: React.FC<{
     }
     // Cloud-mode credit quota state.
     const [mode, setMode] = useState<'workspace' | 'support'>('workspace');
-    const [credits, setCredits] = useState<MyAgentCredits | null>(null);
+    const [allowNano, setAllowNano] = useState(false);
+    const [confirmNano, setConfirmNano] = useState(false);
     const [quotaInfo, setQuotaInfo] = useState<{ resetsAt: string; pool: string; blocked: boolean } | null>(null);
 
-    useEffect(()=>{
-        if(isOpen && cloud)agentApi.getMyCredits().then(setCredits).catch(()=>setCredits(null));
-    },[cloud,isOpen]);
-    const agentUrl = cloud ? '/api/agent/chat' : modelApi+'/chat';
-    const chatBody = useMemo(()=> cloud ? {profile_slug:profileSlug,use_type:mode} :
-        {source:active?.id,model:selectedModelId,harness:true, ...(preview?.profile && {preview:preview.profile})},[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
+    const agentUrl = modelApi+'/chat';
+    const chatBody = useMemo(()=> ({source:active?.id,model:selectedModelId,harness:true, ...(preview?.profile && {preview:preview.profile})}),[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
         if (event.type === 'quota_exceeded') {
             const resetsAt = (event.pool === 'daily' ? event.daily_resets_at : event.monthly_resets_at) as string;
             setQuotaInfo({ resetsAt: resetsAt || '', pool: String(event.pool || 'daily'), blocked: !!event.blocked });
-            if (typeof event.daily_remaining === 'number' || typeof event.monthly_remaining === 'number') {
-                setCredits(prev => prev ? {
-                    ...prev,
-                    daily_remaining: event.daily_remaining as number,
-                    monthly_remaining: event.monthly_remaining as number,
-                } : prev);
-            }
         } else if (event.type === 'credit_balance_updated') {
-            setCredits(prev => ({
-                ...(prev || {}),
-                daily_remaining: event.daily_remaining as number,
-                monthly_remaining: event.monthly_remaining as number,
-                daily_limit: event.daily_limit as number,
-                monthly_limit: event.monthly_limit as number,
-                daily_resets_at: event.daily_resets_at as string,
-                monthly_resets_at: event.monthly_resets_at as string,
-            }));
             // Clear the exhausted banner once credits are replenished.
             const dr = event.daily_remaining as number;
             const mr = event.monthly_remaining as number;
@@ -473,38 +485,52 @@ export const WorkspaceAgentChat: React.FC<{
         }
     }, []);
 
-    const device = !cloud && active?.id===deviceId;
+    const device = active?.id===deviceId;
     // Visiting a remote provider only pauses the last browser session. A different
     // browser model must never receive the previous model's conversation or cache.
     const lastBrowser = useRef({scope, model:deviceModel, options:defaults});
     const local = device ? browserOptions(selectedModelId, preferred?.local) : lastBrowser.current.options;
     const localModel = device ? selectedModelId : lastBrowser.current.model;
     const hosted = !cloud && active?.hosted === true;
-    const workspaceProfile = useWorkspaceAgentProfile(isOpen && !preview && !cloud && !!active);
+    const workspaceProfile = useWorkspaceAgentProfile(isOpen && !preview && !!active && (!cloud||!!catalog.data));
     const effectiveProfile = preview ?? workspaceProfile.data;
     const queryClient = useQueryClient();
     const [, tenant, user] = workspaceProfile.queryKey;
     const loadProfile = useCallback(async (signal: AbortSignal) => {
-        if (preview) return { settings: preview, localOnly: false };
-        const key = ['workspace-frontagent-profile', tenant, user, false];
+        if (preview) {
+            if(!cloud)return { settings: preview, localOnly: false };
+            const live=await readWorkspaceTurnProfile(()=>undefined,()=>{},false,signal);
+            return {settings:{...preview,routingTag:live.settings.routingTag,tools:live.settings.tools},localOnly:false};
+        }
+        const key = [...workspaceProfile.queryKey, false];
         return readWorkspaceTurnProfile(
             () => queryClient.getQueryData<WorkspaceAgentProfile>(key),
             value => value ? queryClient.setQueryData(key, value) : queryClient.removeQueries({ queryKey: key, exact: true }),
             device, signal,
         );
-    }, [preview, queryClient, tenant, user, device]);
+    }, [preview, queryClient, tenant, user, device, scope, cloud]);
     const preset=effectiveProfile?.profile?.context?.memory;
     const linked=!!preset&&preset.preset!=='personal';
-    const acceptsAttachments = !preview && !linked && ((device && local.runtime === 'wllama') || hosted);
+    const acceptsAttachments = !cloud && !preview && !linked && ((device && local.runtime === 'wllama') || hosted);
     const acceptsImages = acceptsAttachments && (device ? !!browserModel(localModel)?.projectorPath : active?.vision === true);
     const temporary=linked||effectiveProfile?.profile?.context?.saveChats===false;
     const binding=linked?JSON.stringify(preset):temporary?'session':'';
     const priorBinding=useRef(binding);
     const profileLoading = !cloud && !preview && workspaceProfile.isFetching;
-    const localChat = useSSEChat(agentUrl, chatBody, { startTest }, cloud ? undefined :
+    const localChat = useSSEChat(agentUrl, chatBody, { startTest },
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, searchMode, reset, cancel } = device ? localChat : remoteChat;
+    const browserCopilot=cloud && device && mode==='workspace';
+    const views=cloud || (!cloud && !!effectiveProfile?.profile?.loop?.views);
+    useEffect(()=>{
+        if (cloud && !isOpen) {
+            remoteChat.release();
+            localChat.release();
+            setAllowNano(false);
+            setConfirmNano(false);
+        }
+    },[cloud,isOpen,remoteChat.release,localChat.release]);
     const last=messages.at(-1), question=messages.at(-2), policy=effectiveProfile?.profile?.loop;
     const review=!isLoading && last?.role==='assistant' && last.outcome!=='cancelled' &&
         question?.role==='user' && !question.attachments?.length
@@ -522,6 +548,9 @@ export const WorkspaceAgentChat: React.FC<{
         priorBinding.current=binding;
     },[binding,temporary,isOpen,localChat.reset,remoteChat.reset]);
     const sourceId = active?.id;
+    useEffect(()=>{
+        if(cloud){setAllowNano(false);setConfirmNano(false);localChat.reset();remoteChat.reset();}
+    },[cloud,sourceId,selectedModelId,localChat.reset,remoteChat.reset]);
     const historyModel = device ? localModel : JSON.stringify([sourceId,selectedModelId]);
     const discovering = !cloud && catalog.isLoading;
     // A cold open starts with a placeholder model. Do not accept a file
@@ -556,16 +585,22 @@ export const WorkspaceAgentChat: React.FC<{
         if (viewport) viewport.scrollTop = viewport.scrollHeight;
     }, [messages]);
 
-    // Switching modes clears the exhausted banner (support is free / workspace may have credits).
-    useEffect(() => { if (mode === 'support') setQuotaInfo(null); }, [mode]);
-
-    const onSubmit = (e: React.FormEvent) => {
+    const onSubmit = (e: React.FormEvent, confirmed=false) => {
         e.preventDefault();
         const trimmed = localInput.trim();
         if (isLoading || profileLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
             return;
         }
 
+        if (mode==='support') return;
+        if(cloud&&!suppliedView(trimmed)&&(catalog.isLoading||catalog.error||!active||!selectedModelId)){
+            setNotice('The Workspace Agent is unavailable. Ask your project manager to enable it.');return;
+        }
+        if (browserCopilot && !suppliedView(trimmed) && !allowNano) {
+            if (!confirmed) { setConfirmNano(true); return; }
+            setAllowNano(true);
+        }
+        setConfirmNano(false);
         if (!device && /^\/notes(?:\s+|$)/i.test(trimmed)) {
             setNotice('Choose a browser model to search personal notes with /notes.');
             return;
@@ -583,80 +618,64 @@ export const WorkspaceAgentChat: React.FC<{
 
     if (!isOpen) return null;
 
-    const creditsActive = cloud && mode === 'workspace' && credits && !credits.unlimited;
-    const dailyLeft = credits?.daily_remaining ?? 0;
-    const monthlyLeft = credits?.monthly_remaining ?? 0;
-    const dailyUnlimited = dailyLeft === UNLIMITED;
-    const monthlyUnlimited = monthlyLeft === UNLIMITED;
-
     return (
-        <div className={inline ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-background' : `fixed bottom-4 right-4 z-50 flex flex-col bg-background shadow-2xl border border-border rounded-lg transition-all overflow-hidden ${isExpanded ? 'w-[600px] h-[800px]' : 'w-[400px] h-[600px]'}`}>
-            {!inline && <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30">
-                <div className="flex items-center gap-2 min-w-0">
-                    <div className="bg-primary/20 text-primary p-1.5 rounded-md shrink-0">
-                        <Bot className="h-4 w-4" />
+        <div className={inline ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-background' : 'flex min-h-0 min-w-0 flex-1 flex-col rounded-[inherit] bg-background'}>
+            {!inline && <header className="copilot-header flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/20 p-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <div className="rounded-lg bg-primary p-2 text-primary-foreground"><Bot className="size-4"/></div>
+                    <div className="min-w-0">
+                        <h2 className="text-sm font-semibold">Copilot</h2>
+                        <p className="break-words text-xs text-muted-foreground">{preview ? 'Workspace Agent · Draft preview' : effectiveProfile?.profile?.name || 'Workspace Agent'}</p>
                     </div>
-                    <span className="font-semibold text-sm truncate">{preview ? 'Workspace Agent · Draft preview' : effectiveProfile?.profile?.name || 'Workspace Agent'}</span>
-
-                    {/* Mode toggle (cloud only) */}
-                    {cloud && (
-                        <div className="flex items-center gap-0.5 text-[11px] bg-muted rounded-md p-0.5 ml-1">
-                            <button
-                                onClick={() => setMode('workspace')}
-                                className={`px-2 py-0.5 rounded flex items-center gap-1 ${mode === 'workspace' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                                title="Workspace — consumes credits">
-                                <Bot className="h-3 w-3" />Workspace
-                            </button>
-                            <button
-                                onClick={() => setMode('support')}
-                                className={`px-2 py-0.5 rounded flex items-center gap-1 ${mode === 'support' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                                title="Support — free, no credits used">
-                                <MessageCircle className="h-3 w-3" />Support
-                            </button>
-                        </div>
-                    )}
                 </div>
-
-                {/* Credit balance (cloud + workspace mode only) */}
-                {creditsActive && (
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground" title="Workspace Agent credits remaining">
-                        <span className={`flex items-center gap-1 ${(!dailyUnlimited && dailyLeft <= 0) ? 'text-amber-600 dark:text-amber-400' : ''}`}>
-                            <Zap className="h-3 w-3" />{dailyUnlimited ? '∞' : dailyLeft}<span className="opacity-60">/day</span>
-                        </span>
-                        {credits?.monthly_limit !== undefined && credits.monthly_limit !== 0 && (
-                            <span className={`flex items-center gap-1 ${(!monthlyUnlimited && monthlyLeft <= 0) ? 'text-amber-600 dark:text-amber-400' : ''}`}>
-                                {monthlyUnlimited ? '∞' : monthlyLeft}<span className="opacity-60">/mo</span>
-                            </span>
-                        )}
-                    </div>
-                )}
-
-                <div className="flex items-center gap-1">
-                    <Link to="/ai-agents?panel=settings" onClick={onClose} title="FrontAgent" aria-label="Agent settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted">
-                        <Settings className="h-3.5 w-3.5" />
-                    </Link>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsExpanded(!isExpanded)}>
-                        {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" aria-label="Close workspace chat" onClick={onClose}>
-                        <X className="h-4 w-4" />
+                <div className="flex items-center">
+                    {!placement?.offline && <Link to="/ai-agents?panel=settings" onClick={onClose} title="Agent settings" aria-label="Agent settings"
+                        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
+                        <Settings className="size-4"/>
+                    </Link>}
+                    {placement && !placement.compact && <Button type="button" variant="ghost" size="icon" className="size-8"
+                        title={placement.floating?'Dock Copilot':'Float Copilot'} aria-label={placement.floating?'Dock Copilot':'Float Copilot'} onClick={placement.toggle}>
+                        {placement.floating?<PanelRight className="size-4"/>:<PanelsTopLeft className="size-4"/>}
+                    </Button>}
+                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Close workspace chat" onClick={onClose}>
+                        <X className="size-4"/>
                     </Button>
                 </div>
+                {cloud && <div className="flex w-full flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-xs">
+                    {(['workspace','support'] as const).map(value=>
+                        <button type="button" key={value} disabled={isLoading} aria-pressed={mode===value} onClick={()=>setMode(value)}
+                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium ${mode===value?'bg-background shadow-sm':'text-muted-foreground'}`}>
+                            {value==='workspace'?<><Bot className="size-3.5"/>Workspace</>:<><MessageCircle className="size-3.5"/>Support</>}
+                        </button>)}
+                </div>}
+            </header>}
+            {mode==='support' ? <div className="p-4 text-sm leading-relaxed">
+                <h3 className="mb-2 font-semibold">Support chat is unavailable</h3>
+                <p>Your workspace messages stay in Copilot. Return to Workspace to continue.</p>
+                <button type="button" className="mt-3 underline" onClick={()=>setMode('workspace')}>Back to Workspace</button>
+            </div> : <>
+            {placement && !preview && <div className="copilot-tools">
+                <CopilotTools views={views} cards={browserCopilot} offline={placement.offline} busy={isLoading || !!localInput.trim() || !!pendingFiles.length} insert={value=>{
+                    setLocalInput(value);
+                    composer.current?.focus();
+                }}/>
             </div>}
 
             <ScrollArea className="min-h-0 flex-1 p-4">
-                <div className="space-y-4" ref={scrollRef}>
+                <div className="space-y-4" ref={scrollRef} aria-label="Copilot conversation" role="log" aria-busy={isLoading}>
                     {(notice || catalog.error || discovered.error) && <p role="alert" className="text-xs">{notice || String(catalog.error || discovered.error)}</p>}
-                    {!cloud && active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
-                    {searchMode && !cloud && <p className="text-xs text-muted-foreground" role="status">{discoveryModes[searchMode]}</p>}
+                    {cloud && !active && !catalog.isLoading && <p role="status">The assigned model is unavailable. Choose another in AI Agents.</p>}
+                    {cloud && !preview && workspaceProfile.data?.profile===null && <p role="status">Ask a project manager to publish the Workspace Agent in AI Agents.</p>}
+                    {active && <p className="text-xs text-muted-foreground">{sourceLabel(active, selectedModelId)}</p>}
+                    {searchMode && <p className="text-xs text-muted-foreground" role="status">{discoveryModes[searchMode]}</p>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&linked&&isOpen&&<LinkedMemorySummary key={scope+'|'+binding+'|'+active.id} browser={device} hosted={hosted} preset={preset}/>}
                     {active&&selectedModelId&&!inline&&!cloud&&!preview&&!discovering&&!linked&&!profileLoading&&priorBinding.current===binding&&<WorkspaceHistory loadProfile={loadProfile} key={scope+'|'+historyModel} model={historyModel}
                         busy={isLoading||discovering} messages={messages} settings={effectiveProfile} semantic={device&&usesMiniLM(localModel,local)}
                         restore={lines=>{setEditing(undefined);setPendingFiles([]);setLocalInput('');(device?localChat:remoteChat).restore(lines)}}
                         insert={text=>setLocalInput(old=>old?old+' '+text:text)}/>}
-                    {(device || inline || (!cloud && !preview && !!active)) && <div className="space-y-1 text-xs">
+                    {(browserCopilot || device || inline || (!cloud && !preview && !!active)) && <div className="space-y-1 text-xs">
                         {!inline && messages.length > 0 && !isLoading && <button type="button" className="float-right underline" onClick={() => {
-                            setEditing(undefined); setLocalInput(''); reset();
+                            setEditing(undefined); setLocalInput(''); setConfirmNano(false); reset();
                         }}>New chat</button>}
                         {usage && <output className="block text-muted-foreground">{usage} tokens on last turn</output>}
                         {isLoading && <button type="button" onClick={cancel}>Stop generation</button>}
@@ -702,14 +721,9 @@ export const WorkspaceAgentChat: React.FC<{
                                                 : `Monthly credits reset on ${new Date(quotaInfo.resetsAt).toLocaleDateString()}`}
                                         </p>
                                     )}
-                                    {mode === 'workspace' && !quotaInfo.resetsAt && (
+                                    {!quotaInfo.resetsAt && (
                                         <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
                                             Credits will reset shortly.
-                                        </p>
-                                    )}
-                                    {mode === 'workspace' && (
-                                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                                            Switch to <button onClick={() => setMode('support')} className="font-semibold underline">Support</button> for free help.
                                         </p>
                                     )}
                                 </div>
@@ -717,29 +731,31 @@ export const WorkspaceAgentChat: React.FC<{
                         </div>
                     )}
 
+                    {browserCopilot && <p className="text-xs leading-relaxed text-muted-foreground">On this device · Tables and charts work without a model download.</p>}
                     {providerStatus === 'ok' && messages.length === 0 && !quotaInfo && (
-                        <div className="text-center text-muted-foreground py-10">
-                            <Bot className="h-10 w-10 mx-auto mb-3 opacity-20" />
-                            <p className="text-sm">
-                                {cloud && mode === 'support'
-                                    ? 'How can I help? (Support mode — free)'
-                                    : 'How can I help you build today?'}
-                            </p>
+                        <div className="space-y-3 py-7">
+                            <h3 className="text-lg font-semibold tracking-tight">What are you building?</h3>
+                            {!inline && !preview && <>
+                                <p className="text-sm leading-relaxed text-muted-foreground">{browserCopilot?'Describe your idea or ask about an authorized page.':'Start with an idea or ask about your workspace.'}</p>
+                                {!localInput.trim() && ['Help me outline a homepage','Suggest three headlines for my project'].map(text=>
+                                    <button key={text} type="button" className="block w-full rounded-lg border p-3 text-left text-sm hover:bg-muted"
+                                        onClick={()=>{setLocalInput(text);composer.current?.focus();}}>{text}</button>)}
+                            </>}
                         </div>
                     )}
 
                     {messages.map((m, index) => (
                         <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                            <div className={`max-w-[85%] rounded-lg p-3 text-sm ${
+                            <div className={`${m.role==='assistant' && views && /^\s*root\s*=/.test(m.content)?'w-full min-w-0':'max-w-[90%] rounded-lg p-3'} text-sm ${
                                 m.role === 'user'
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted/50 border border-border'
                             }`}>
                                 <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                    {m.role === 'assistant' && (!m.outcome || m.outcome==='ok') && effectiveProfile?.profile?.loop?.views && /^\s*root\s*=/.test(m.content)
+                                    {m.role === 'assistant' && (!m.outcome || m.outcome==='ok') && views && /^\s*root\s*=/.test(m.content)
                                         ? <React.Suspense fallback={<span role="status">Loading view…</span>}><WorkspaceView raw={m.content}
-                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric} owner={effectiveProfile.viewScope}
-                                            canSave={!preview && !temporary && m.outcome==='ok'} /></React.Suspense>
+                                            finished={!isLoading || index < messages.length-1} pageMetric={m.pageMetric} owner={effectiveProfile?.viewScope}
+                                            canSave={!cloud && !preview && !temporary && m.outcome==='ok'} /></React.Suspense>
                                         : m.content}
                                 </div>
                                 {m.attachments?.map(attachment => (
@@ -782,7 +798,8 @@ export const WorkspaceAgentChat: React.FC<{
                 </div>
             </ScrollArea>
 
-            <div className="p-3 border-t border-border bg-muted/10">
+            <div className="shrink-0 p-3 border-t border-border bg-muted/10">
+                {browserCopilot && suppliedView(localInput) && <p className="mb-2 text-xs text-muted-foreground">Edit the sample values, then send to render a private view.</p>}
                 {acceptsAttachments && pendingFiles.length > 0 && (
                     <ul aria-label="Selected attachments" className="mb-2 flex flex-wrap gap-2 text-xs">
                         {pendingFiles.map((file, index) => (
@@ -796,6 +813,13 @@ export const WorkspaceAgentChat: React.FC<{
                         ))}
                     </ul>
                 )}
+                {browserCopilot && confirmNano && <div className="mb-3 space-y-2 rounded-md border p-3 text-xs" role="group" aria-label="Enable browser model">
+                    <p>Use {browserModel(localModel)?.label} on this device? Download {Math.ceil((browserModel(localModel)?.bytes??0)/1048576)} MiB{local.semantic!==false?' plus MiniLM (23 MiB)':''} from Hugging Face if needed.</p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" type="button" onClick={e=>onSubmit(e,true)}>Enable and send</Button>
+                        <Button size="sm" variant="outline" type="button" onClick={()=>{setConfirmNano(false);composer.current?.focus();}}>Cancel</Button>
+                    </div>
+                </div>}
                 <form onSubmit={onSubmit} className="flex items-center gap-2">
                     {editing && <button type="button" className="text-xs" onClick={() => { setEditing(undefined); setLocalInput(''); }}>Cancel edit</button>}
                     {acceptsAttachments && (
@@ -820,36 +844,24 @@ export const WorkspaceAgentChat: React.FC<{
                             </Button>
                         </>
                     )}
-                    {inline ? <textarea aria-label="Test message" rows={2}
-                        value={localInput} onChange={e => setLocalInput(e.target.value)}
+                    <textarea ref={composer} aria-label={inline?'Test message':'Message Copilot'} rows={2}
+                        value={localInput} onChange={e => {setLocalInput(e.target.value);setConfirmNano(false);}}
                         onKeyDown={e => {
                             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                                 e.preventDefault();
                                 e.currentTarget.form?.requestSubmit();
                             }
                         }}
-                        placeholder="Type a message…"
-                        className="min-w-0 flex-1 resize-y rounded-md border bg-background p-2 text-sm"
+                        placeholder={inline ? 'Type a message…' : providerStatus==='missing'?'Connect a provider first...':cloud ? 'Ask Copilot…' : `Ask ${selectedModelId || 'the agent'}...`}
+                        className="max-h-36 min-h-11 min-w-0 flex-1 resize-y rounded-lg border bg-background p-2.5 text-sm"
                         disabled={isLoading || profileLoading || providerStatus === 'missing'}
-                    /> : <Input
-                        value={localInput}
-                        onChange={(e) => setLocalInput(e.target.value)}
-                        placeholder={
-                            providerStatus === 'missing'
-                                ? 'Connect a provider first...'
-                                : cloud
-                                    ? (mode === 'support' ? 'Ask for support (free)…' : 'Ask the agent…')
-                                    : `Ask ${selectedModelId || 'the agent'}...`
-                        }
-                        className="flex-1 bg-background"
-                        disabled={isLoading || profileLoading || providerStatus === 'missing'}
-                    />}
+                    />
                     <Button type="submit" aria-label="Send message" disabled={isLoading || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>
             </div>
-
+            </>}
         </div>
     );
 };

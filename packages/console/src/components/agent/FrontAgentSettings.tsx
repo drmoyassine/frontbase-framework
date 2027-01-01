@@ -35,17 +35,23 @@ function ModelSettings({ onReady }: { onReady: (value: string) => void }) {
             await modelRequest(modelApi+'/selection',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(next)});
             client.setQueryData<typeof catalog.data>(queryKey,old=>old && {...old,selection:next});
             setDraft(undefined);setMessage('Workspace settings saved.');
-            void rememberChoice(next).catch(()=>setMessage('Settings saved. Refresh offline access before disconnecting.'));
+            if(!isCloud())void rememberChoice(next).catch(()=>setMessage('Settings saved. Refresh offline access before disconnecting.'));
         } catch (e) {setMessage(e instanceof Error ? e.message : 'Could not save settings.');}
         finally {setBusy(false);}
     }
     return <div className="space-y-4 text-sm">
-        <fieldset className="space-y-4" disabled={busy || catalog.isLoading}>
+        {isCloud()&&<div className="space-y-1 text-muted-foreground">
+            <p>Only you use this model choice in this project. Hosted models require your approval for each message.</p>
+            {!catalog.isLoading&&!catalog.error&&sources.length===1&&<p>Browser only. No Docker or remote model is assigned to this project.</p>}
+            {catalog.error&&<p role="alert">This project has no available Workspace Agent. Check your access with the project owner.</p>}
+            {!source&&!catalog.error&&<p role="alert">The previous model is unavailable. Select a model to continue.</p>}
+        </div>}
+        <fieldset className="space-y-4" disabled={busy || catalog.isLoading || !!catalog.error}>
             <legend className="sr-only">Workspace model settings</legend>
             <label className="block">Run the workspace agent on
                 <select className={field} value={choice.source} onChange={e=>update({source:e.target.value,model:'',local})}>
                     {!source && <option value={choice.source}>Unavailable model source</option>}
-                    {sources.map(s=><option key={s.id} value={s.id}>{sourceLabel(s)}</option>)}
+                    {!source&&<option value={choice.source} disabled>Choose a model source</option>}{sources.map(s=><option key={s.id} value={s.id}>{sourceLabel(s)}</option>)}
                 </select>
             </label>
             {source && !source.model && <label className="block">{profile ? 'Browser model' : 'Model'}<select className={field} value={model} onChange={e=>update({...choice,model:e.target.value})}>
@@ -55,7 +61,7 @@ function ModelSettings({ onReady }: { onReady: (value: string) => void }) {
             {profile && <details className="rounded-md border p-3"><summary className="cursor-pointer font-medium">Browser inference settings</summary>
                 <div className="mt-3 space-y-3">
                     <label className="block">Context window<select className={field} value={local.context} onChange={e=>options({context:Number(e.target.value)})}>
-                        <option value={4096}>4K</option><option value={8192}>8K</option><option value={32768}>32K (experimental)</option>
+                        <option value={4096}>4K</option>{!isCloud()&&<><option value={8192}>8K</option><option value={32768}>32K (experimental)</option></>}
                     </select></label>
                     {profile.id==='qwen' && <label className="block"><input type="checkbox" checked={local.thinking} onChange={e=>options({thinking:e.target.checked})}/> Reason before answering</label>}
                     <div>
@@ -65,22 +71,21 @@ function ModelSettings({ onReady }: { onReady: (value: string) => void }) {
                             MiniLM runs on this device for English requests. One 23 MiB download is shared across browser models.
                         </p>
                     </div>
-                    <label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>
+                    {!isCloud()&&<label className="block"><input type="checkbox" checked={local.inventory} onChange={e=>options({inventory:e.target.checked})}/> Allow local chat to read the current workspace’s edge engine inventory</label>}
                 </div>
             </details>}
             {profile && draft && (!preferred || preferred.source===deviceId) && profile.model!==(preferred?.model ?? deviceModel) &&
                 <p className="text-muted-foreground">Switching browser models starts a new chat. Your previous downloads stay on this device.</p>}
             <Button onClick={()=>void save()} disabled={!draft || !model || !source || !!catalog.error}>Save model settings</Button>
         </fieldset>
-        <OfflineWorkspacePanel key={profile?.id??'remote'} model={profile} local={local} semantic={semantic} disabled={!!draft||catalog.isLoading||!!catalog.error}/>
+        {!isCloud()&&<OfflineWorkspacePanel key={profile?.id??'remote'} model={profile} local={local} semantic={semantic} disabled={!!draft||catalog.isLoading||!!catalog.error}/>}
         {(catalog.error || discovered.error) && <p role="alert">{String(catalog.error || discovered.error)}</p>}
         {message && <p role="status">{message}</p>}
     </div>;
 }
 export function FrontAgentSettings({ keys, studio }: { keys?: ReactNode; studio?: 'Prompt' | 'Settings' }) {
     const [readiness, setReadiness] = useState('');
-    if (isCloud()) return <><WorkspaceAgentProfileSettings />{keys}</>;
-    return <WorkspacePromptEditor studio={studio} readiness={readiness} accountSettings={<WorkspaceAgentProfileSettings />} settings={
+    return <WorkspacePromptEditor studio={studio} readiness={readiness} accountSettings={isCloud()?null:<WorkspaceAgentProfileSettings />} settings={
         <>
             <Card>
                 <CardHeader><CardTitle>Workspace model</CardTitle></CardHeader>

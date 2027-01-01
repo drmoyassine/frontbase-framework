@@ -1,3 +1,5 @@
+import { isCloud } from '@/lib/edition';
+import { projectChoice } from '@/lib/cloudProject';
 import { offlineBuilderActive } from '@/lib/offline-builder/mode';
 import { openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +11,7 @@ export const deviceId = 'browser-cpu-wasm';
 export const deviceModel = nanoModel.model;
 export const workspaceAttachmentAccept = '.pdf,.docx,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,.wav,.mp3,.ogg,.m4a,.flac';
 export const maxWorkspaceAttachments = 2;
-export const modelApi = '/api/edge-workspace-models';
+export const modelApi = isCloud()?'/api/workspace-agent':'/api/edge-workspace-models';
 export type LocalOptions = {runtime: DeviceRuntime; context: number; thinking: boolean; inventory: boolean; semantic?: boolean};
 export const defaults: LocalOptions = {runtime:'wllama', context:4096, thinking:false, inventory:false};
 // Resolve at use time so a model's default never becomes an explicit preference on save.
@@ -36,10 +38,11 @@ export function sourceLabel(s:WorkspaceSource, model?: string) {
     return [names[s.provider] || s.provider,s.name,s.status].filter(Boolean).join(' · ');
 }
 export function useModelCatalog(enabled:boolean, interval:number|false=false) {
-    const scope=useAuthStore(s=>JSON.stringify([s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug ?? '_root',s.user?.id]));
+    const scope=useAuthStore(s=>JSON.stringify([s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug ?? '_root',s.user?.id,...(isCloud()?[projectChoice(),s.user?.role,s.isImpersonating]:[])]));
     const queryKey=['workspace-model-sources',scope];
     const catalog=useQuery({queryKey, enabled, refetchInterval:enabled && interval, retry:false,
         networkMode:'always',queryFn:async()=>{
+            if(isCloud())return modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null;manage?:boolean}>(modelApi);
             if(!offlineBuilderActive()){
                 try{return await modelRequest<{sources:WorkspaceSource[];selection:ModelChoice|null}>(modelApi)}
                 catch(e){if(!(e instanceof TypeError))throw e}

@@ -18,7 +18,7 @@ const credential = (token:unknown) => token==null || typeof token==='string';
 import { marketplaceEdge } from '../marketplace-edge.js';
 import type { Phase2Store } from '../../db/phase2-store.js';
 import { bodyLimit } from 'hono/body-limit';
-import { registerWorkspaceAgentProfile } from './workspace-agent-profile.js';
+import { registerWorkspaceAgentProfile,profileKey } from './workspace-agent-profile.js';
 import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -374,6 +374,14 @@ export function registerAgentRoutes(
         return c.json({ enabled: true, unlimited: true });
     });
 
+    // Cloud legacy defaults are per project. Only an explicit manager write changes them.
+    function preferenceKey(user: unknown,scope: unknown) {
+        if(!host.cloud)return legacyAgentSettingsKey;
+        if(scope==='tenant')return profileKey({user})?legacyAgentSettingsKey:null;
+        const actor=user as {id?:string;sub?:string};
+        const subject=actor?.id??actor?.sub;
+        return subject && (scope===undefined||scope==='user')?legacyAgentSettingsKey+':user:'+subject:null;
+    }
     // GET /api/agent/settings
     app.get('/api/agent/settings', async (c) => {
         const tenant = c.get('tenant');
@@ -381,7 +389,10 @@ export function registerAgentRoutes(
             general: { temperature: 0.7, max_tokens: 4096, top_p: 0.9, timeout_seconds: 60 },
             system: { disabled_mcp_servers: [], disabled_skills: [], disabled_tools: [] },
         };
-        const stored = await legacyAgentSettings(kvFor(tenant), profileDefaults);
+        const caller=c.get('principal').user;
+        const key=preferenceKey(caller,'user');
+        const own=host.cloud&&key?await kvFor(tenant).getJson<{legacy?:typeof profileDefaults}|null>(key,null):null;
+        const stored = own?.legacy??await legacyAgentSettings(kvFor(tenant), profileDefaults);
         // Merge stored settings with defaults (stored values override defaults, but missing/null fields use defaults)
         const general = { ...profileDefaults.general, ...stored.general };
         const system = {
@@ -391,8 +402,8 @@ export function registerAgentRoutes(
         };
         return c.json({
             settings: { general, system },
-            inherited_from: 'profile',
-            can_modify_tenant: true,
+            inherited_from: own?.legacy?'user':'profile',
+            can_modify_tenant: !host.cloud||!!profileKey({user:caller}),
         });
     });
 
@@ -400,15 +411,19 @@ export function registerAgentRoutes(
     app.put('/api/agent/settings', async (c) => {
         const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const tenant = c.get('tenant');
-        await kvFor(tenant).setJson(legacyAgentSettingsKey, migrateLegacyAgentSettings(b, tenant), '');
+        const key=preferenceKey(c.get('principal').user,b.scope);
+        if(!key)return c.json({detail:'Cannot update these defaults.'},403);
+        await kvFor(tenant).setJson(key, migrateLegacyAgentSettings(b, tenant), '');
         return c.json({ message: 'Settings saved', scope: String(b.scope ?? 'user') });
     });
 
     // DELETE /api/agent/settings
     app.delete('/api/agent/settings', async (c) => {
         const kv = kvFor(c.get('tenant'));
-        await kv.setJson(legacyAgentSettingsKey, migrateLegacyAgentSettings({}, c.get('tenant')), '');
         const scope = c.req.query('scope') ?? 'user';
+        const key=preferenceKey(c.get('principal').user,scope);
+        if(!key)return c.json({detail:'Cannot reset these defaults.'},403);
+        await kv.setJson(key,host.cloud&&scope==='user'?null:migrateLegacyAgentSettings({}, c.get('tenant')), '');
         return c.json({ deleted: 1, message: 'Settings reset', scope });
     });
 

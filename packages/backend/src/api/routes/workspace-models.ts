@@ -62,7 +62,7 @@ export interface WorkspaceAI {
 type Source = {id:string;name:string;kind:'LLM Provider'|'GPU'|'CPU';provider:string;model?:string;account?:string;status?:string;hosted?:boolean;schedules?:boolean;vision?:boolean};
 const selection = z.object({source:z.string().min(1).max(400), model:z.string().min(1).max(200)});
 const jpeg = z.string().max(750000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/);
-const workspaceMessages = z.array(z.object({
+export const workspaceMessages = z.array(z.object({
     role:z.enum(['user','assistant']),
     content:z.string().min(1).max(32000),
     images:z.array(z.object({name:z.string().min(1).max(200),dataUrl:jpeg})).max(2).optional(),
@@ -85,6 +85,11 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
     if(!/^[a-f0-9]{32}$/.test(account))throw Error('Invalid Cloudflare account');
     return {account,token};
 }
+export const workspacePreference = selection.extend({local:z.object({
+        runtime:z.literal('wllama'),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
+        thinking:z.boolean(),inventory:z.boolean(),semantic:z.boolean().optional(),
+    }).optional()});
+
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
     request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
     connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request,
@@ -313,10 +318,7 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
         if(!source)return c.json({detail:'Model source unavailable'},404);
         try{return c.json({models:await models(t,source)});}catch{return c.json({detail:'Could not list models. Check the connected account and its permissions.'},502);}
     });
-    const preference = selection.extend({local:z.object({
-        runtime:z.literal('wllama'),context:z.union([z.literal(4096),z.literal(8192),z.literal(32768)]),
-        thinking:z.boolean(),inventory:z.boolean(),semantic:z.boolean().optional(),
-    }).optional()});
+    const preference = workspacePreference;
     app.put(list+'/selection',async c=>{
         const t=c.get('tenant'), body=preference.safeParse(await c.req.json().catch(()=>null));
         if(!body.success)return c.json({detail:'Invalid selection'},400);

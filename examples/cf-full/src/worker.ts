@@ -33,7 +33,7 @@ import {audienceConditionUser} from '@frontbase/edge-core';
 import { Hono } from 'hono';
 import { createEngine, directProvider, configureEngine } from '@frontbase/edge-core';
 import type { PageEntry } from '@frontbase/edge-core';
-import { teamAllows, createConsole, resolveCloudProject, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createTeamMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
+import { cloudWorkspacePilot, teamAllows, createConsole, resolveCloudProject, createApiApp, createSupabaseCloudAuth, assertStripeKeyMode, migrateUp, seedOwner, UserStore, PagesStore, Phase2Store, SyncStore, enrichLayoutBindings, stripLayoutEnrichment, createSecretCipher, inspectTable, datasourceRunner, dialectOf, resolveDatasourceConfig, mergeAccountConfig, KeyValueStore, readProjectAsset, readProjectSettings, parseEnvServices, createSystemServiceResolver, envServiceDescriptor, ENV_CARD_LABELS, resolvePublishedPageForTenant, tenantHostState, scopePrincipalToHost, seedPlanCatalog, PLAN_CATALOG_TENANT, createTransactionalMail, createTeamMail, createAdminMfa, isLocalAdmin, type TransactionalEmailEnv, type CloudIdentityProvider, type EnrichableDatasource, type SchemaColumnSnapshot, type StoredProjectAsset, type EnvServices } from '@frontbase/backend';
 import { createBuilderEngine } from '@frontbase/builder';
 import { registerComponents } from '@frontbase/builder/registry';
 import { s3StorageProvider, kvCache, createNativeR2Storage, NATIVE_R2_ACCESS_PATH, LEGACY_NATIVE_R2_ACCESS_PATH, type R2BucketBinding, type KVNamespaceBinding, type CacheProvider, type DbRunner, type StorageProvider, type StorageProviderFactory } from '@frontbase/edge-infra';
@@ -70,6 +70,8 @@ configureEngine({ edition: 'community', nodeEnv: 'production' });
 type WorkspaceAI = NonNullable<Parameters<typeof createApiApp>[0]['workspaceAI']>;
 export interface CmsEnv extends TransactionalEmailEnv {
     AI?: WorkspaceAI;
+    FRONTBASE_WORKSPACE_PILOT?:string;
+    FRONTBASE_WORKSPACE_DOCKER?:{fetch:(request:Request)=>Promise<Response>};
     DB: D1Database;
     FRONTBASE_KV?: KVNamespaceBinding;
     FRONTBASE_R2?: R2BucketBinding;
@@ -165,6 +167,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    cloudWorkspace?:Parameters<typeof createApiApp>[0]['cloudWorkspace'];
     workspaceModelFetch?: Parameters<typeof createApiApp>[0]['workspaceModelFetch'];
     visitorModelFetch?: Parameters<typeof createApiApp>[0]['visitorModelFetch'];
     agentControlPlane?: Parameters<typeof createApiApp>[0]['agentControlPlane'];
@@ -530,6 +533,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        cloudWorkspace: opts.cloudWorkspace,
         workspaceModelFetch: opts.workspaceModelFetch,
         visitorModelFetch: opts.visitorModelFetch,
         agentControlPlane: opts.agentControlPlane,
@@ -1219,6 +1223,7 @@ const worker = {
                     // Host-side env parse (Workers have no process.env). Memoized
                     // on the raw strings — only actual secret changes recompute.
                     envServices,
+                    cloudWorkspace:isCloud?cloudWorkspacePilot(env.FRONTBASE_WORKSPACE_PILOT,env.AI,env.FRONTBASE_WORKSPACE_DOCKER):undefined,
                     workspaceAI:typeof env.AI?.run==='function' ? env.AI : undefined,
                     agentControlPlane: { source: env.FRONTBASE_AGENT_CONTROL_PLANE, key: env.FRONTBASE_AGENT_CONTROL_PLANE_KEY },
                     systemBindingNames:Object.keys(env).sort(),

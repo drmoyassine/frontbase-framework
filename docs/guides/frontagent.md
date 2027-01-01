@@ -4,7 +4,19 @@
 
 FrontAgent uses an agent profile to decide which instructions, tools and records a model can use. Start with a private draft. This example creates a read-only workspace assistant and shows how to keep a visitor assistant separate.
 
+**Using Frontbase Cloud?** This source branch includes an [opt-in project pilot](../evidence/cloud-workspace-pilot.md). An operator must assign your project and a project manager must publish an agent revision. Public visitor agents and full self-hosted permissions are separate.
+
 **Which screen should I see?** In the **0.8.0 Developer Preview**, open **AI Agents → Workspace agent**. On eligible self-hosted installations, administrators also see **Visitor agents**. In the newer source checkout, choose the **Workspace Agent** card or the **Front Agent** visitor starter. The seven-tab walkthrough below describes the source editor. An existing deployment keeps its installed interface until upgraded.
+
+## Try Copilot in a source build
+
+Open **Copilot** in the Pages or Builder header. Drag the divider or focus it and use the left and right arrows. Use **Float Copilot** to reclaim canvas space or **Dock Copilot** to work side by side. Compact screens use the whole window. Press Escape inside Copilot to close it.
+
+- In the Cloud development build, choose **Table** or **Chart**, edit the sample and send. For example, try `Table: Feature|State; Guide|Ready; Gallery|Draft`. Only the supplied values appear. Try filtering the resulting table.
+- Choose **Draft card** and replace the sample request. The browser pilot asks before downloading the selected model. Nano uses about 146 MiB plus 23 MiB for MiniLM. The agent can see the conversation and permitted page metadata. It cannot edit or publish a page. Support chat is unavailable.
+- If the project operator assigned a Docker or remote model, choose it in **Settings**. Only your own model selection changes. Approve each hosted turn after reviewing the destination. Declining sends no request.
+- Self-hosted chat retains its own model, tools and published profile. Generated views follow that profile's view setting.
+- On eligible screens **Check window** displays a local report. **WebMCP** lets an administrator share only the current section, window width, height and horizontal overflow with browser agents. The default is off. Sharing ends after two minutes, when the tab is hidden, when the scope changes or when you navigate, close Copilot or choose **Stop sharing**. A browser without WebMCP can still run the local check.
 
 ## Choose who can use the agent
 

@@ -1,3 +1,5 @@
+import { isCloud } from '@/lib/edition';
+import { projectChoice } from '@/lib/cloudProject';
 import type { AgentRevisionState } from './AgentRevisionControls';
 import { offlineBuilderActive } from '@/lib/offline-builder/mode';
 import { hasWorkspaceOffline,openWorkspaceOffline } from '../../../../frontagent/src/offline/client';
@@ -20,6 +22,7 @@ export type WorkspaceAgentProfile = {
     viewScope?:string; // Online comparison only. No read authority.
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
+    verifiedPageReads?:boolean;
     discovery?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */
     onPageUpdated?: (id:string)=>void;
@@ -47,6 +50,7 @@ export async function readWorkspaceTurnProfile(
     allowDeviceFallback: boolean,
     signal: AbortSignal,
 ): Promise<WorkspaceTurnProfile> {
+    if(isCloud())allowDeviceFallback=false;
     const db: Awaited<ReturnType<typeof openWorkspaceOffline>> = allowDeviceFallback && hasWorkspaceOffline()?await openWorkspaceOffline().catch(()=>null):null;
     const stored=await db?.getLocal<WorkspaceAgentProfile>('workspace-profile');
     const result = offlineBuilderActive() && stored ? {value:stored,fromCache:true} : await resolvePublishedProfile(profileApi, {
@@ -80,12 +84,12 @@ export async function readWorkspaceTurnProfile(
 export function useWorkspaceAgentProfile(enabled: boolean, catalogue = false) {
     const user = useAuthStore(s => s.user);
     const tenant = useAuthStore(s => s.tenant?.id);
-    const queryKey = ['workspace-frontagent-profile', tenant ?? user?.tenant_id ?? user?.tenant_slug, user?.id];
+    const queryKey = ['workspace-frontagent-profile', tenant ?? user?.tenant_id ?? user?.tenant_slug, user?.id,...(isCloud()?[projectChoice(),user?.role]:[])];
     return { queryKey, ...useQuery({
         queryKey: [...queryKey, catalogue], enabled: enabled && !!user?.id, retry: false, staleTime: 20_000,
         networkMode: catalogue ? 'online' : 'always',
         queryFn: async ({signal}) => {
-            if (!catalogue && offlineBuilderActive()) {
+            if (!isCloud() && !catalogue && offlineBuilderActive()) {
                 const turn = await readWorkspaceTurnProfile(() => undefined, () => {}, true, signal);
                 return turn.settings;
             }

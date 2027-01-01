@@ -188,6 +188,7 @@ jobs:
           node scripts/research/frontagent-runtimes/module4.mjs
           node scripts/research/frontagent-runtimes/settings.mjs
           node packages/backend/test/workspace-agent-profiles.mjs
+          node packages/backend/test/cloud-workspace-hosts.mjs
           node packages/backend/test/workspace-models.mjs
           node packages/backend/test/workspace-run.mjs 20
           node packages/backend/test/workspace-run-processes.mjs

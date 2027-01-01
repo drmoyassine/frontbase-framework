@@ -10,13 +10,14 @@ import { Input } from '@/components/ui/input';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
+import { CopilotButton } from '@/components/agent/CopilotButton';
 import { GlobalAgentChat } from '@/components/agent/GlobalAgentChat';
 import BuilderPage from '@/pages/BuilderPage';
 import { clearWorkspaceOffline, hasWorkspaceOffline, hasOfflinePassphrase, unlockWorkspaceOffline } from '../../../../frontagent/src/offline/client';
 import { preparedPages, probeBuilderSession, type BuilderStore } from './drafts';
 import { mustLockWorkspace, offlineAuthChanged, setOfflineBuilderActive } from './mode';
 
-function OfflinePages({scope}: {scope:string}) {
+function OfflinePages() {
     const pages = useBuilderStore(s => s.pages);
     const create = useBuilderStore(s => s.createPageInDatabase);
     const navigate = useNavigate();
@@ -33,6 +34,7 @@ function OfflinePages({scope}: {scope:string}) {
     return <main className="mx-auto max-w-3xl p-6">
         <div className="flex items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold">Offline pages</h1>
+            <CopilotButton />
             <Button onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'New page'}</Button>
         </div>
         <p className="mt-2 mb-5 text-sm text-muted-foreground">
@@ -49,7 +51,6 @@ function OfflinePages({scope}: {scope:string}) {
                 {page.id.startsWith('local-') ? 'Local draft' : '/' + page.slug}
             </span>
         </Link>)}
-        <GlobalAgentChat deviceScope={scope}/>
     </main>;
 }
 
@@ -90,10 +91,12 @@ function OfflineWorkspace({store}: {store:BuilderStore}) {
                     </div>
                 </aside>
                 <div className="[&_.builder-shell]:h-[calc(100dvh-2.75rem)]">
+                    <GlobalAgentChat deviceScope={store.scope} offline>
                     <Routes>
                         <Route path="/builder/:pageId" element={<BuilderPage />} />
-                        <Route path="*" element={<OfflinePages scope={store.scope} />} />
+                        <Route path="*" element={<OfflinePages />} />
                     </Routes>
+                    </GlobalAgentChat>
                 </div>
             </BrowserRouter>
         </TooltipProvider>

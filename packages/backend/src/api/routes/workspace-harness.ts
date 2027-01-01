@@ -7,8 +7,9 @@ import {
 } from '@frontbase/agent/workspace-turn';
 import { defaultWorkspaceAgentPrompt } from './workspace-agent-profile.js';
 
-const profilePath = '/api/edge-workspace-models/profile';
+const defaultProfilePath = '/api/edge-workspace-models/profile';
 type WorkspaceProfile = {
+    verifiedPageReads?:boolean;
     routingTag?:string;
     profile: FrontbaseWorkspaceDraft | null;
     tools: { name: string; description: string; write: boolean }[];
@@ -59,6 +60,8 @@ export function normalizeWorkspaceTextStream(response: Response): Response {
 
 export async function runHostedWorkspaceHarness(options: {
     identity?: RouteIdentity;
+    profilePath?: '/api/workspace-agent/profile';
+    requiredTag?: string;
     request: Request;
     dispatch: (request: Request) => Promise<Response> | Response;
     modelId: string;
@@ -95,6 +98,7 @@ export async function runHostedWorkspaceHarness(options: {
     headers.delete('content-length');
     headers.delete('content-encoding');
     headers.set('content-type', 'application/json');
+    const profilePath=options.profilePath??defaultProfilePath;
     const profileUrl = new URL(profilePath, request.url);
     const selected = await dispatch(new Request(profileUrl, { headers, signal: request.signal }));
     if (!selected.ok) {
@@ -102,6 +106,8 @@ export async function runHostedWorkspaceHarness(options: {
         return Response.json({ detail: 'The published workspace profile is unavailable.' }, { status: selected.status });
     }
     const settings = await selected.json() as WorkspaceProfile;
+    if(options.requiredTag!==undefined && (!settings.profile||settings.routingTag!==options.requiredTag))
+        return Response.json({detail:'Workspace access changed.'},{status:409});
     // A fixed preset ignores custom samplers. Reserve its output without changing the saved revision.
     const presetGeneration = options.fixedReplyLimit
         ? {temperature:null, topP:null, maxOutputTokens:options.fixedReplyLimit} : undefined;
@@ -257,7 +263,7 @@ export async function runHostedWorkspaceHarness(options: {
         const session=await hostedConversation(options.identity,request,settings.routingTag);
         if(continuation&&!session.cursor)return Response.json({detail:'The pending request changed. Please start again.'},{status:409});
         const signal=AbortSignal.any([request.signal,AbortSignal.timeout(resolved.deadline)]);
-        const plan=await routeWorkspaceTurn({query,profile:active,tools:settings.tools,scope:session.scope,
+        const plan=await routeWorkspaceTurn({query,profile:active,verifiedPageReads:settings.verifiedPageReads,tools:settings.tools,scope:session.scope,
             cursor:session.cursor,standaloneRecord:resolved.standaloneRecord,signal,current:()=>!signal.aborted,async read(name,args,abort){
                 const matched=tools.filter(t=>t.name===name&&t.write===false);
                 if(matched.length!==1)throw Error('This workspace read is unavailable.');

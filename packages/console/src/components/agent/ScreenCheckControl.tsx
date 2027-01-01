@@ -12,7 +12,7 @@ export function ScreenProvider({children}:{children:ReactNode}){
     return <ScreenContext.Provider value={{session,set}}>{children}</ScreenContext.Provider>;
 }
 
-function identity(){
+export function screenIdentity(){
     const {user,tenant,isImpersonating}=useAuthStore.getState();
     if(!user?.id || isImpersonating ||
         !['master','master_admin','owner','tenant_admin','admin'].includes(user.role))return;
@@ -55,11 +55,11 @@ export function ScreenCheck({toolsRef}:{toolsRef:RefObject<HTMLDetailsElement|nu
         if(active.current)return;
         setError('');
         try{
-            const id=identity();
+            const id=screenIdentity();
             const api=web?pageTools():undefined;
             const root=panel.current;
             if(!root || !id || (web && !api))throw Error();
-            const valid=()=>id===identity() && root.isConnected && !!root.closest('details')?.open &&
+            const valid=()=>id===screenIdentity() && root.isConnected && !!root.closest('details')?.open &&
                 availableScreenElement(root);
             const approve=(signal:AbortSignal)=>dialog.current?confirmReveal(dialog.current,signal):Promise.resolve(false);
             // Tools is the only approved action. Another one is a reviewed change, not a new label.

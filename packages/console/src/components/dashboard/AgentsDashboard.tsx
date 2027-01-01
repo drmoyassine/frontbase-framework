@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight, Bot, KeyRound, MessagesSquare, Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { browserModels } from '@frontbase/agent/browser-models';
+import { projectChoice } from '@/lib/cloudProject';
 import { FrontAgentSettings } from '@/components/agent/FrontAgentSettings';
 import { useWorkspaceAgentProfile } from '@/components/agent/workspaceAgentProfile';
 import { modelRequest } from '@/components/agent/workspaceModels';
@@ -78,7 +79,8 @@ export function AgentsDashboard() {
     const [params] = useSearchParams();
     const user = useAuthStore(s => s.user);
     const tenant = useAuthStore(s => s.tenant?.id ?? s.user?.tenant_id ?? s.user?.tenant_slug);
-    const scope = JSON.stringify([tenant, user?.id, user?.role]);
+    const impersonating = useAuthStore(s => s.isImpersonating);
+    const scope = JSON.stringify([tenant, user?.id, user?.role, isCloud()?projectChoice():null,impersonating]);
     const admin = !!user?.id && ['master', 'master_admin', 'owner', 'tenant_admin', 'admin'].includes(user.role ?? '');
     const visitors = admin && !isCloud();
     const view = params.get('view');
@@ -86,7 +88,7 @@ export function AgentsDashboard() {
     const workspace = view === 'workspace' || settings;
     const target = visitors && view === 'visitors' ? params.get('profile') : null;
     const gallery = !workspace && !target && view !== 'keys';
-    const registry = useWorkspaceAgentProfile(admin && gallery, true);
+    const registry = useWorkspaceAgentProfile(admin && gallery && !impersonating, true);
     const list = useVisitorProfiles(local, undefined, visitors && (gallery || !!target));
     const profiles = list.data?.profiles ?? [];
     const front = profiles.find(p => p.slug === 'front-agent' || p.revisionState?.active?.slug === 'front-agent');
@@ -94,6 +96,7 @@ export function AgentsDashboard() {
     const loading = !list.data && (list.isError
         ? <div role="alert">Could not load visitor agents. <Button variant="outline" onClick={() => void list.refetch()}>Retry</Button></div>
         : <p role="status">Loading visitor agents…</p>);
+    if(isCloud() && impersonating)return <p role="alert">Switch back to your own account to use AI Agents.</p>;
     return <div key={scope} className="min-w-0 space-y-5">
         {gallery ? <>
             <header className="flex flex-wrap items-center justify-between gap-3">
@@ -107,7 +110,7 @@ export function AgentsDashboard() {
             <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 280px),1fr))' }}>
                 <AgentCard workspace name={registry.data?.revisions?.draft?.name || registry.data?.profile?.name || 'Workspace Agent'}
                     to={home + '?view=workspace'} revision={registry.data?.revisions}
-                    detail="Help your team work with pages, tools and workspace data." />
+                    detail={isCloud()?"Chat with your project’s published agent. Assigned tools can read page details.":"Help your team work with pages, tools and workspace data."} />
                 {visitors && (loading || <>
                     {front ? <VisitorCard profile={front} /> : <AgentCard starter name="Front Agent"
                         to={visitorPath('front')} detail="Help visitors find answers on your site. Publish when ready." />}

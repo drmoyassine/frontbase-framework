@@ -380,3 +380,5 @@ export { recordMemoryConnection, recordMemoryDevice, type RecordAssignment } fro
 export { workspaceMemoryResolver, memoryBridge } from './api/memory-bridge.js';
 export type { WorkspaceDiscovery } from './api/routes/workspace-guidance.js';
 export type { WorkspaceAssignment, WorkspaceConnection } from './api/memory-bridge.js';
+
+export {cloudWorkspacePilot} from './api/routes/cloud-workspace.js';

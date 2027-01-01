@@ -166,6 +166,7 @@ export interface CreateApiAppDeps {
     /** Match the deployment mode. Cloud-only signup and slug checks are
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
+    cloudWorkspace?: import('./routes/cloud-workspace.js').CloudWorkspace;
     publishingDomain?: string;
     projectHosting?: ProjectHosting;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
@@ -849,6 +850,10 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerAdminPlansRoutes(app, (t) => phase2For(deps.adminPlansTenant?.(t) ?? t), now);
     // Wave 5 — workspace agent
     registerLocalLogs(app,phase2For,externalFetch,recentRuntimeLogs);
+    if(deps.cloudMode && deps.cloudWorkspace){
+        const {registerCloudWorkspace}=await import('./routes/cloud-workspace.js');
+        registerCloudWorkspace(app,runner,kvFor,now,deps.cloudWorkspace);
+    }
     if (!deps.cloudMode) {
         const linked=deps.workspaceMemory&&deps.sessionSecret
             ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)

@@ -1,3 +1,7 @@
+2 January 2027 · The owner authorized P0.1–P0.4 using one [FrontAgent harness](../plans/frontagent-cloud-architecture-review.md) and existing free test capacity. Project allowlisting, initial sampling and the read-only tool set are [pilot choices](../evidence/cloud-workspace-pilot.md) pending rollout review. No production default is selected.
+
+2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) · The owner assigned P0 to working Cloud assistance and requested a lightweight starting model. Compare Nano, Mini and Vision before selecting a default. Coach tools, supervised publishing and isolated coding remain design proposals.
+
 2027-01-01 · [Reporting access](../plans/unified-connected-accounts.md). Centralize the Google client on the confidential relay and use separate installation receiver keys. Keep scope upgrades and collection opt-in. Renew before reporting requests and preserve manually supplied tokens. An explicit HTTPS reporting origin may be configured independently of the installation login origin.
 
 2026-12-31 · [Google reporting](../plans/unified-connected-accounts.md). Distinguish reporting, resource creation and visitor tracking. Default to read-only discovery and require explicit optional write grants.

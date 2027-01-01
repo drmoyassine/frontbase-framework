@@ -1,6 +1,6 @@
 # Frontbase public launch plan
 
-**31 December 2026 · Developer Preview** · [Live review](../evidence/cloud-launch-review.md) · [Cloud first page](../guides/cloud-first-page.md) · [Self-hosting](../guides/getting-started.md) · [Public roadmap](../../ROADMAP.md)
+**1 January 2027 · Developer Preview** · [Live review](../evidence/cloud-launch-review.md) · [Cloud first page](../guides/cloud-first-page.md) · [Self-hosting](../guides/getting-started.md) · [Public roadmap](../../ROADMAP.md)
 
 ## Decision
 
@@ -30,7 +30,8 @@ The P0–P3 priorities below refer to launch readiness. The separate P1–P7 eng
 
 | Order | Lead | Work and acceptance |
 | --- | --- | --- |
-| 1. First successful edit | Product | Put **Edit your homepage** on the first dashboard visit, link the [Cloud guide](../guides/cloud-first-page.md) and show the public address, a clear draft indicator and **View live**. Explain that the starter is already public. Verify a new user can find Home, change the heading, publish, copy their address and inspect the result signed out. A visible starter never counts as activation. |
+| 1a. [Cloud Workspace Agent](cloud-workspace-agent.md) | Engineering | [Source pilot evidence](../evidence/cloud-workspace-pilot.md) covers browser replies, hosted destinations, isolation and scoped reads. Verify the deployed candidate with independent accounts, private preview, reviewed draft changes and undo. Keep manual editing available. Test guided sessions separately from independent adoption. |
+| 1b. First successful edit | Product | Put **Edit your homepage** on the first dashboard visit, link the [Cloud guide](../guides/cloud-first-page.md) and show the public address, a clear draft indicator and **View live**. Explain that the starter is already public. Verify a new user can find Home, change the heading, publish, copy their address and inspect the result signed out. A visible starter never counts as activation. |
 | 2. Recovery and support | Operations | Fix sender placement. Both previous reset emails reached Gmail Spam. Verify inbox delivery with controlled addresses across providers, working and single-use links, old-password denial, return to the same workspace, sign-out and sign-in. Confirm any required verification email path. Assign a support owner and a private channel for account issues. |
 | 3. Publishing and isolation | Engineering | Freeze the exact Cloud candidate and its schema. Repeat two independent owner journeys through the visible UI, including draft privacy, republish, withdrawal, denied peer reads and writes, and no console session on visitor hosts. Test reserved, invalid, unknown and suspended hosts, assets, advertised language routes, rate limits and concurrent name claims. Check every existing public URL against approved content or a recorded hold. |
 | 4. Monitoring and recovery | Operations | Record versions and bindings for the console, gateway, site and OAuth relay. Rehearse a failed release, compatible rollback, cache invalidation and restoration of version-matched database and storage on a disposable target. Verify a successful synthetic publish and an unknown-host 404, alerts and incident escalation. Name the rollback operator before inviting testers. |

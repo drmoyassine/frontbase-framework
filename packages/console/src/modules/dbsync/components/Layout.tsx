@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth/useAuth'
 import { isCloud } from '@/lib/edition'
 import { projectChoice } from '@/lib/cloudProject';
 import { ProjectSwitcher, useWorkspaceProjects } from '@/components/dashboard/settings/shared/WorkspaceProjects'
+import { CopilotButton } from '@/components/agent/CopilotButton'
 import { AccountMenu } from './AccountMenu'
 
 const navItems = [
@@ -167,6 +168,7 @@ export function Layout() {
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             <span className="hidden sm:inline">View site</span>
                         </a>}
+                        <CopilotButton />
                         <AccountMenu logout={logout} />
                     </div>
                 </header>

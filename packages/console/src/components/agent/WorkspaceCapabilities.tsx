@@ -1,3 +1,4 @@
+import {isCloud} from '@/lib/edition';
 import { lazy, Suspense, useState, type RefObject } from 'react';
 import { ScreenCheck } from './ScreenCheckControl';
 import type { WorkspaceContext } from '@frontbase/agent/control-plane';
@@ -62,10 +63,10 @@ export function WorkspaceCapabilities({ visible = true, registry, context, onCon
             </summary>
             <div className="space-y-3 px-3 pb-3">
                 <p className="text-xs text-muted-foreground">A draft can only run tools already granted in the published profile. Browser actions that change workspace data require confirmation.</p>
-                <Button type="button" variant="outline" size="sm" aria-expanded={manage}
+                {isCloud()?<p className="text-xs text-muted-foreground">Read-only project pilot. In Smart mode, exact page-title requests can use the authorized page ID directly, even with custom instructions. MCP connections, skills and writes are disabled.</p>:<Button type="button" variant="outline" size="sm" aria-expanded={manage}
                     onClick={() => setManage(value => !value)}>
                     {manage ? 'Close MCP settings' : 'Manage MCP integrations'}
-                </Button>
+                </Button>}
                 {manage && <div className="rounded-md border p-3">
                     <Suspense fallback={<p role="status">Loading integrations…</p>}>
                         <McpServersManager />

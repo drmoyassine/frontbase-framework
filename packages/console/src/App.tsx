@@ -82,7 +82,7 @@ const queryClient = new QueryClient({
 // when an older build has already persisted a response in this profile.
 const sessionQueries = new Set(['cloud-access','cloud-tenant','cloud-projects','tenant-invites', 'my-plan', 'my-addons', 'my-agent-credits',
   'admin-plans', 'admin-tenants', 'admin-plan-limit-registry']);
-const agentQueries = new Set(['edge-agent-profiles', 'workspace-frontagent-profile', 'visitor-route-catalog']);
+const agentQueries = new Set(['edge-agent-profiles', 'workspace-frontagent-profile', 'visitor-route-catalog','workspace-model-sources','workspace-model-list']);
 // OAuth returns in a new document. Never restore an old inventory or authorization status.
 const providerQueries = new Set(['edge-providers','provider-oauth-status']);
 const sessionOnly = (key?: readonly unknown[]) => providerQueries.has(String(key?.[0])) || isListResponse(key) || agentQueries.has(String(key?.[0])) ||
@@ -133,7 +133,7 @@ const AdminApp = () => {
   }, []);
   const project = useActiveProject(s => s.activeProjectId);
   const impersonated = useAuthStore(s => s.isImpersonating ? s.user?.id : undefined);
-  const deviceScope = user?.id ? JSON.stringify([tenant?.id ?? user.tenant_id ?? user.tenant_slug ?? '_root', user.id, impersonated, project]) : undefined;
+  const deviceScope = user?.id ? JSON.stringify([tenant?.id ?? user.tenant_id ?? user.tenant_slug ?? '_root', user.id, user.role, impersonated, project]) : undefined;
   useEffect(() => {
     if (!deviceScope) return;
     return () => revokeDeviceScope(deviceScope);
@@ -227,10 +227,9 @@ const AdminApp = () => {
           <BrowserRouter basename={BASE_PATH}>
             {/* GDPR consent banner — EU users only, dismissible (Sprint 3D) */}
             <ConsentBanner />
-            {/* Global Chat Overlay (Protected via state) */}
+            {/* Workspace enrollment */}
             {isAuthenticated && enrollment === 'ready' && recovery.status === 'idle' && (
               <>
-                <GlobalAgentChat key={deviceScope} deviceScope={deviceScope} />
                 {!isCloud() && !impersonated && user?.id && <AutomaticWorkspace tenant={user.tenant_slug} key={'auto-'+deviceScope} userId={user.id} />}
                 {!isCloud() && !impersonated && user?.id && user.tenant_slug && <BuilderDraftSync
                   userId={user.id} tenant={user.tenant_slug} role={user.role ?? ''} key={'drafts-' + deviceScope} />}
@@ -253,6 +252,8 @@ const AdminApp = () => {
               <Route element={<ProtectedRoute />}>
                 <Route element={enrollment === 'ready' ? <Outlet /> :
                   accountSetup}>
+                <Route element={<GlobalAgentChat deviceScope={deviceScope} key={deviceScope}
+                  available={isAuthenticated && !impersonated && recovery.status === 'idle'}><Outlet /></GlobalAgentChat>}>
                 {/* Unified App Shell */}
                 <Route element={<UnifiedShell />}>
                   <Route path="/dashboard" element={<InitialDashboard />} />
@@ -286,6 +287,7 @@ const AdminApp = () => {
                 {/* Standalone / Fullscreen Pages (Protected) */}
                 <Route path="/builder/:pageId" element={<BuilderPage />} />
                 <Route path="/variables" element={<VariablesPage />} />
+                </Route>
                 </Route>
               </Route>
 

@@ -41,7 +41,7 @@ export function pageTools():PageTools|undefined{
 
 export const screenLifetime=120_000;
 export function sectionName(){
-    return location.pathname.replace(/^\/(?:frontbase-admin\/)?/,'').split('/')[0];
+    return location.pathname.replace(/^\/(?:(?:frontbase-admin|admin)\/)?/,'').split('/')[0];
 }
 export type ToolsReview={
     target:()=>HTMLDetailsElement|null;
