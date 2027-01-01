@@ -96,6 +96,10 @@ export const facts=[
 ];
 export const clean=s=>s.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/<think>[\s\S]*/gi,'').trim();
 export async function qualify(w,turn,limit=20){
+    if(process.env.FB11_DIR){
+        const {runPilot}=await import('./pilot11.mjs');
+        return runPilot(w,turn);
+    }
     if(process.env.FRONTAGENT_QUAL){
         const {independent}=await import('./independent.mjs');
         return independent(w,turn);

@@ -1,4 +1,6 @@
-import {memoryBinding, type MemoryDestination, type MemoryRecipient, type MemoryReference} from './memory.ts';
+import type {EmbeddingIndex,EmbeddingResult} from './embeddings.ts';
+import {contextPermissions} from './context-permissions.ts';
+import {type MemoryDestination, type MemoryRecipient, type MemoryReference} from './memory.ts';
 import type {PublishedKnowledge} from './knowledge.ts';
 
 export type KnowledgeUse = {
@@ -11,6 +13,8 @@ export type KnowledgeCard = KnowledgeUse & {
     /** Explicit host qualifiers remain mandatory even when a rival is hidden. */
     qualifiers:readonly string[];
     matches:(recipient:MemoryRecipient,destination:MemoryDestination)=>boolean;
+    /** Revalidate the approved revision and both grants before revealing this label. */
+    authorize:(card:KnowledgeCard,recipient:MemoryRecipient,destination:MemoryDestination,signal:AbortSignal)=>Promise<boolean>;
     appliesWhen:string;
     source:MemoryReference;
 };
@@ -25,6 +29,9 @@ export type KnowledgeDiscovery = {
     skills:readonly string[];
     /** Local similarity scores in input order. Never send this input to a provider. */
     rank?:KnowledgeRanker;
+    /** Optional host-owned index. Explicit legacy rankers retain precedence. */
+    embeddings?:EmbeddingIndex;
+    onEmbedding?:(result:EmbeddingResult & {elapsedMs:number})=>void;
     /** Optional, trusted preparation observer. Cannot report a successful application. */
     prepare?:import('./learning.ts').LearningRun['prepare'];
     onUse?:(receipt:KnowledgeUse & {cost:number;measurement:string})=>void;
@@ -77,41 +84,98 @@ export function chooseGuidance(query:string,labels:readonly string[],scores?:rea
     return best.index;
 }
 
-export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal) {
+export function guidanceSubject(query:string){
+    return query.replace(/\?\s*(?:copy|reply|respond|answer|return|format|output)\b[^?]*$/i,'').trim()||query;
+}
+
+export type DiscoveryProbe={
+    decline:(reason:'empty'|'unrelated'|'ambiguous'|'denied')=>void;
+    rank?:ReturnType<EmbeddingIndex['turn']>;
+};
+export async function discoverKnowledge(input:KnowledgeDiscovery,query:string,skillsOff:boolean,signal:AbortSignal,probe?:DiscoveryProbe) {
     const {recipient,destination,catalog,rank,onUse,prepare}=input;
-    const binding=memoryBinding(recipient);
-    if (!binding || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return null;
+    const index=rank?undefined:input.embeddings;
+    const deny=()=>{index?.clear();probe?.decline('denied');return null;};
+    const permissions=contextPermissions(recipient,destination);
+    if (!permissions || recipient.scope.preset!=='shared' || !query.trim() || query.length>2048) return deny();
     const eligible=(card:KnowledgeCard)=>card.matches(recipient,destination) &&
         (card.kind==='knowledge' || (!skillsOff && !!card.skillId && input.skills.includes(card.skillId)));
     signal.throwIfAborted();
-    const cards=(await catalog(signal)).filter(eligible);
-    if (!cards.length || cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return null;
+    // A failed authorization lookup makes the previous cache just as stale
+    // as a denial. Propagate the error so a caller cannot treat it as a miss.
+    async function checked<T>(read:()=>Promise<T>){
+        try{return await read();}
+        catch(error){deny();throw error;}
+    }
+    const load=(abort:AbortSignal)=>checked(async()=>(await catalog(abort)).filter(eligible));
+    const cards=await load(signal);
+    if (!cards.length){index?.clear();probe?.decline('empty');return null;}
+    if (cards.length>24 || new Set(cards.map(c=>c.topic)).size!==cards.length) return deny();
+    // A stale competitor can change the winner or the ambiguity margin. Reject the
+    // pool rather than retrying with a smaller set. Check serially to bound DB work.
+    // A host may reuse and mutate card objects between reads. Pin scalar
+    // identities before authorization so a change cannot update both sides.
+    const identity=(c:KnowledgeCard)=>JSON.stringify([c.topic,c.stamp,c.revision,c.kind,c.skillId,c.appliesWhen,c.qualifiers]);
+    const versions=new Set(cards.map(identity));
+    async function cleared(pool:readonly KnowledgeCard[],abort:AbortSignal) {
+        for (const card of pool) {
+            abort.throwIfAborted();
+            if (!permissions?.matches(recipient,destination) || typeof card.authorize!=='function' ||
+                !await checked(()=>card.authorize(card,recipient,destination,abort))) return false;
+        }
+        return !abort.aborted && permissions?.matches(recipient,destination) && pool.every(c=>eligible(c) && versions.has(identity(c)));
+    }
+    if (!await cleared(cards,signal)) return deny();
     const labels=cards.map(c=>c.appliesWhen);
     signal.throwIfAborted();
     // A trailing format request can drown out a short subject in MiniLM.
     // Preserve the full message at the model boundary.
-    const subject=query.replace(/\?\s*(?:copy|reply|respond|answer|return|format|output)\b[^?]*$/i,'').trim();
-    const scores=await rank?.(subject||query,labels,signal);
+    const subject=guidanceSubject(query);
+    const started=index?performance.now():0;
+    const report=await (probe?.rank??index?.turn(recipient,destination,signal))?.(subject,cards);
+    if(report)input.onEmbedding?.({...report,elapsedMs:performance.now()-started,
+        ...(report.scores && {scores:[...report.scores]})});
+    const scores=report?.scores ?? await rank?.(subject||query,labels,signal);
     signal.throwIfAborted();
+    if(cards.some(c=>!versions.has(identity(c))))return deny();
     const picked=cards[chooseGuidance(subject||query,labels,scores)];
-    const words=terms(subject||query);
-    if (!picked || !picked.qualifiers.every(t=>words.has(t))) return null;
+    const words=terms(subject);
+    // A formatting suffix may contain another requested qualifier. Removing
+    // it for similarity must never turn two competing choices into one.
+    const full=terms(query);
+    const conflict=picked && subject!==query && cards.some(c=>c!==picked &&
+        c.qualifiers.some(t=>!picked.qualifiers.includes(t) && full.has(t) && !words.has(t)));
+    if (!picked || conflict || !picked.qualifiers.every(t=>words.has(t))) {
+        // Missing qualifiers and competing references require clarification.
+        // An unrelated request can still use the normal workspace route.
+        const plausible=!!picked || labels.some((label,i)=>{
+            const tokens=[...terms(label)];
+            const common=tokens.filter(t=>words.has(t)).length;
+            const subject=tokens.filter(t=>!cards[i].qualifiers.includes(t));
+            return !!common && (common===tokens.length || common>=2 ||
+                (subject.length>0 && subject.every(t=>words.has(t))) || (scores?.[i]??0)>=0.45);
+        }) || !!scores?.some(v=>v>=0.45);
+        probe?.decline(plausible?'ambiguous':'unrelated');
+        return null;
+    }
     const {topic,revision,kind,skillId}=picked;
     const receipt:KnowledgeUse={topic,revision,kind,...(skillId && {skillId})};
     const source:MemoryReference={
         async read(who,where,abort) {
             abort.throwIfAborted();
-            if (where!==destination || memoryBinding(who)!==binding || !eligible(picked)) return null;
-            const current=(await catalog(abort)).filter(eligible);
+            if (!permissions.matches(who,where) || !eligible(picked)) return deny();
+            const current=await load(abort);
             // Do not reuse a result from a different candidate pool, or
             // silently try a lower-ranked topic on revocation or replacement.
-            if(current.length!==cards.length || cards.some(old=>!current.some(row=>
-                old.topic===row.topic && old.stamp===row.stamp && old.revision===row.revision && old.kind===row.kind &&
-                old.skillId===row.skillId && old.appliesWhen===row.appliesWhen))) return null;
+            if(current.length!==versions.size || new Set(current.map(identity)).size!==versions.size ||
+                current.some(row=>!versions.has(identity(row))))return deny();
             const winner=current.find(row=>row.topic===topic)!;
-            const value=await winner.source.read(who,where,abort);
+            // The winner's read performs its own live check. Revalidate rivals too.
+            if (!await cleared(current.filter(row=>row!==winner),abort)) return deny();
+            const value=await checked(()=>winner.source.read(who,where,abort));
             abort.throwIfAborted();
-            return value && memoryBinding(who)===binding && eligible(picked)?value:null;
+            return value && permissions.matches(who,where) && eligible(picked) &&
+                current.every(c=>versions.has(identity(c)))?value:deny();
         },
     };
     return {recipient,destination,source,guidance:{receipt,onUse,prepare:prepare && ((signal:AbortSignal)=>prepare(picked,signal))}};

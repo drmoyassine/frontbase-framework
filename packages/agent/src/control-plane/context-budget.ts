@@ -170,8 +170,15 @@ export function planContext(items: readonly ContextItem[], options:PlanOptions) 
     const kept=items.map((_,i)=>selected.has(i));
     return {window,trigger,ceiling,target,output,reasoning,toolReserve,before,used,protectedTokens,
         pressure,compacted:used<before,kept,
-        sections:pools.map(p=>({section:p.name,target:p.goal,allocated:p.allocated,
-            omitted:items.filter((item,i)=>item.section===p.name && !selected.has(i)).length}))};
+        sections:pools.map(p=>{
+            const missing=items.filter((item,i)=>item.section===p.name && !selected.has(i));
+            // Diagnostic labels carry no text, IDs, source scores or user input.
+            const reason=p.name==='recent' && !p.ids.length ? 'covered-by-summary'
+                : missing.every(item=>item.tokens+p.allocated>p.cap) ? 'section-limit'
+                : pressure && target<ceiling ? 'compaction' : 'input-limit';
+            return {section:p.name,target:p.goal,allocated:p.allocated,omitted:missing.length,
+                ...(missing.length && {reason})};
+        })};
 }
 
 export type ContextFragment = {

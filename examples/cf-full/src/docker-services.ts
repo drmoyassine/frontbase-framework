@@ -1,3 +1,4 @@
+import { stockProfile } from '../../../packages/agent/dist/model-registry.js';
 import { existsSync, writeFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import type { WorkspaceAI } from '@frontbase/backend';
@@ -8,7 +9,6 @@ import { createGarageStorage } from './garage-storage.js';
 type Env = Record<string, string | undefined>;
 const sqlite = 'file:/data/app.db';
 const postgresMarker = '/data/.compose-postgres';
-const model = 'qwen3.5-0.8b';
 
 function secret(env: Env, key: string): string {
     if (!env[key] || env[key]!.length < 24) {
@@ -66,7 +66,7 @@ export function composeServices(input: Env) {
         : undefined;
     return { env, bundledPostgres,
         garage: (runner: DbRunner) => garageCredentials && createGarageStorage(runner, garageCredentials.accessKey, garageCredentials.secretKey),
-        workspaceAI: enabled('AGENT') ? { ...workspaceAI, contextWindow, vision: env.FRONTAGENT_VISION === '1' } : undefined };
+        workspaceAI: enabled('AGENT') ? dockerBinding(env, contextWindow) : undefined };
 }
 
 export async function waitForComposePostgres(runner: DbRunner) {
@@ -86,27 +86,34 @@ export function markComposePostgres() {
     writeFileSync(postgresMarker, 'postgres\n', { mode: 0o600 });
 }
 
-const workspaceAI: WorkspaceAI = {
-    model,
-    hosted: true,
-    reviewClock(tick) {
-        // No browser connection is required. Do not overlap local ticks or
-        // keep a stopped host alive. Database claims also protect replicas.
-        const poll = async () => {
-            try { await tick(); }
-            catch { console.warn('FrontAgent schedule check unavailable'); }
-            finally { setTimeout(poll, 15000).unref(); }
-        };
-        setTimeout(poll, 1000).unref();
-    },
-    label: 'FrontAgent · Docker Hosted · Qwen3.5-0.8B',
-    async run(selected, input, signal) {
-        if (selected !== model) throw new Error('Unknown hosted model');
-        const response = await requestHostedCompletion(model, input, signal);
-        if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
-            await response.body?.cancel();
-            throw new Error('Hosted model unavailable');
-        }
-        return response.body;
-    },
-};
+function dockerBinding(env:Env,contextWindow:number):WorkspaceAI {
+    const selected=stockProfile(env.FRONTAGENT_PROFILE || 'qwen');
+    const vision=env.FRONTAGENT_VISION==='1';
+    if (!['0','1'].includes(env.FRONTAGENT_VISION ?? '0') || (vision && !selected.projector))
+        throw Error('Invalid vision setting for the selected Docker profile.');
+    const model=selected.alias;
+    return {
+        model, contextWindow, vision,
+        hosted: true,
+        reviewClock(tick) {
+            // No browser connection is required. Do not overlap local ticks or
+            // keep a stopped host alive. Database claims also protect replicas.
+            const poll = async () => {
+                try { await tick(); }
+                catch { console.warn('FrontAgent schedule check unavailable'); }
+                finally { setTimeout(poll, 15000).unref(); }
+            };
+            setTimeout(poll, 1000).unref();
+        },
+        label: 'FrontAgent · Docker Hosted · ' + selected.model.replace(' Q4_K_M',''),
+        async run(selected, input, signal) {
+            if (selected !== model) throw new Error('Unknown hosted model');
+            const response = await requestHostedCompletion(model, input, signal);
+            if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+                await response.body?.cancel();
+                throw new Error('Hosted model unavailable');
+            }
+            return response.body;
+        },
+    };
+}

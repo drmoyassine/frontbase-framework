@@ -122,7 +122,16 @@ async function open(offline){
         }
         else if(r.url().startsWith(api+'/weights/') || (visitor && r.url().includes('/media/'))) assets.add(new URL(r.url()).pathname);
     });
-    page=context.pages()[0]??await context.newPage();
+    // Create the offline tab after the persistent context applies its network
+    // policy. Chromium can create the initial blank tab before that policy.
+    page=offline?await context.newPage():context.pages()[0]??await context.newPage();
+    if(offline){
+        // Network blocking, service worker responses and a stopped origin are
+        // checked independently. Also apply Chromium's offline indicator.
+        const cdp=await context.newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    }
     page.setDefaultTimeout(22000);
     page.on('pageerror',e=>console.error('page error',e.message.slice(0,120)));
 }

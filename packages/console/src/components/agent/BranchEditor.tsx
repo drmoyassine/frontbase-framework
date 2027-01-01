@@ -82,10 +82,10 @@ export default function BranchEditor({visitor,loop={},update,replay,openTools,op
     const summary:Record<Stage,string>={
         trigger:loop.turnBudgetMs?loop.turnBudgetMs+' ms deadline':'Runtime deadline',
         choice:tools?rules[loop.directWhen??'never']:'Direct · no tools',
-        retrieval:loop.mode==='tools'?'All allowed tools':'Relevant tools',
+        retrieval:!toolCount?'No tools selected':loop.mode==='tools'?'All allowed tools':'Relevant tools',
         context:loop.reusePrefix===false?'Fresh prompt':'Reuse prefix',
         inference:limits.passes+' pass'+(limits.passes===1?'':'es')+' · '+(loop.toolCalling??'auto'),
-        action:limits.calls+' calls · '+(loop.writePolicy==='deny'?'Read only':'Review writes'),
+        action:!toolCount?'Awaiting tool selection':limits.calls+' calls · '+(loop.writePolicy==='deny'?'Read only':'Review writes'),
         reply:(loop.views?'Text & views':'Text')+(loop.handoff==='ask'?' · handoff':''),
     };
     const nodes=graph.nodes.filter(n=>graph.edges.some(e=>e.source===n.id||e.target===n.id)).map(({id})=>{
@@ -153,7 +153,7 @@ export default function BranchEditor({visitor,loop={},update,replay,openTools,op
                         <option value="smart">Smart</option>
                     </select>
                 </label>
-                {tools && toolCount>0?<label className="grid gap-1">Skip tools when
+                {tools?<label className="grid gap-1">Skip tools when
                     <select className={selectClass} value={loop.directWhen??'never'}
                         onChange={e=>change('choice',{directWhen:e.target.value as LoopSettings['directWhen']})}>
                         {Object.entries(rules).map(([k,v])=><option key={k} value={k}>{v}</option>)}

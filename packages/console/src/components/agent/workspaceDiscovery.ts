@@ -3,7 +3,7 @@ import { catalogNames } from './catalogNames';
 import { noteSubjectRule, priceSubject } from './noteEvidence';
 import { usableNote } from './personalNotes';
 import { currentWorkspaceOffline, type OfflineStore } from '../../../../frontagent/src/offline/client';
-import { workspaceGrants } from '@frontbase/agent/control-plane';
+import { eligibleSimilarity, workspaceGrants } from '@frontbase/agent/control-plane';
 import type { TurnQuery } from './miniLM';
 import { LFM_TOOL_CUTOFF } from './system1Policy';
 import type { WorkspaceAgentProfile } from './workspaceAgentProfile';
@@ -203,7 +203,7 @@ async function rankCatalog(db:OfflineStore,term:string,options:Pick[],semantic:b
         for(const {row,key} of batch){
             const relevance=scores.get(key.name);
             const cutoff=row.category==='Notes' ? (notes?.minimum ?? 0.45) : LFM_TOOL_CUTOFF;
-            if(relevance!==undefined && Number.isFinite(relevance) && (!signal||relevance>=cutoff))
+            if(relevance!==undefined && eligibleSimilarity(relevance,signal?cutoff:-1.00001))
                 found.push({...row,relevance});
         }
     }

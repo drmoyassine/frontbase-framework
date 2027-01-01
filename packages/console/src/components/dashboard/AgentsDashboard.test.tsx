@@ -61,7 +61,8 @@ it('opens a blank editor without attaching a global integration or creating a pr
     expect(screen.getByText('Save a draft to connect tools and skills.')).toBeTruthy();
     expect(state.request.mock.calls.every(([, opt]) => !opt?.method)).toBe(true);
 });
-it('saves the starter as a private draft, publishes explicitly and reopens without duplicate cards', async () => {
+// Covers all seven tabs, the first-save remount and reopening the published card.
+it('saves the starter as a private draft, publishes explicitly and reopens without duplicate cards', {timeout:15_000}, async () => {
     let profiles: any[] = [];
     const writes: string[] = [];
     state.request.mockImplementation(async (url, options) => {

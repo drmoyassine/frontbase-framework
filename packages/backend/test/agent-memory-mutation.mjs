@@ -26,7 +26,27 @@ const bridgeSuite='./memory-bridge.mjs';
 const record='/backend/dist/api/record-connection.js';
 const comparison='/agent/dist/control-plane/learning.js';
 const compareSuite='../../agent/test-learning.mjs';
+const embedding='/agent/dist/control-plane/embeddings.js';
+const embeddingSuite='./agent-embeddings.mjs';
+const smartSuite='./agent-smart-discovery.mjs';
+const assignment='/backend/dist/api/routes/workspace-guidance.js';
 const mutations=[
+    ['explicit grant denial',assignment,'!resolveMemoryAccess(recipient, destination)','false',smartSuite],
+    ['workspace actor',assignment,'recipient.actor.id !== user','false',smartSuite],
+    ['workspace tenant',assignment,'recipient.scope.tenant !== tenant','false',smartSuite],
+    ['workspace revision',assignment,'recipient.agent.revision !== agent.revision','false',smartSuite],
+    ['workspace authorization',assignment,'!await card.authorize(card, recipient, destination, signal)','false',smartSuite],
+    ['workspace candidate set',assignment,"read === pool + '.' + i","read.endsWith('.' + i)",smartSuite],
+    ['embedding identity',embedding,'revision, dimensions, binding, destination,','revision, dimensions, destination,',embeddingSuite],
+    ['embedding destination',embedding,'revision, dimensions, binding, destination,','revision, dimensions, binding,',embeddingSuite],
+    ['embedding grant',embedding,'c.topic, c.revision, c.stamp, c.appliesWhen','c.topic, c.revision, c.appliesWhen',embeddingSuite],
+    ['embedding cancellation',embedding,'epoch === version &&','true &&',embeddingSuite],
+    ['embedding generation',embedding,'revision === adapter.revision &&','true &&',embeddingSuite],
+    ['context changed during read','/agent/dist/control-plane/context-permissions.js','!signal.aborted && matches(who, where) ? value : null','value','./context-permissions.mjs'],
+    ['late rival revocation',discovery,'!await cleared(current.filter(row => row !== winner), abort)','false','./context-permissions.mjs'],
+    ['live ranking authorization',discovery,'!await cleared(cards, signal)','false','./context-permissions.mjs'],
+    ['cached label integrity',library,'card.appliesWhen === appliesWhen','true','./context-permissions.mjs'],
+    ['reviewed answer release','/agent/dist/run-agent-turn.js','&& await stillApproved()', '&& true','./context-permissions.mjs'],
     ['unique comparison trial',comparison,'trials.has(row.trial)','false',compareSuite],
     ['observation trial',comparison,'event.trial !== row.trial','false',compareSuite],
     ['observation predecessor',comparison,'event.previous !== last.id','false',compareSuite],
@@ -72,8 +92,9 @@ const mutations=[
     ['unknown result',learning,"last.kind === 'applied' ? 'unknown'","last.kind === 'applied' ? 'passed'",learnSuite],
     ['harm overrides match',learning,"last.harm ? 'harm'","false ? 'harm'",learnSuite],
     ['immutable objective',learning,"cohort, spec, versionKey","cohort, spec.run, versionKey",learnSuite],
-    ['catalog change',discovery,'current.length !== cards.length || cards.some','false && cards.some',discoverySuite],
-    ['revision stamp',discovery,'old.stamp === row.stamp','true',discoverySuite],
+    ['catalog change',discovery,'current.length !== versions.size || new Set(current.map(identity)).size !== versions.size','false','./agent-smart-discovery.mjs'],
+    ['revision stamp',discovery,'c.topic, c.stamp, c.revision','c.topic, c.revision','./agent-smart-discovery.mjs'],
+    ['qualifier change',discovery,'c.appliesWhen, c.qualifiers]', 'c.appliesWhen]','./agent-smart-discovery.mjs'],
     ['required qualifier',discovery,'!picked.qualifiers.every(t => words.has(t))','false',discoverySuite],
     ['close ranks',discovery,'best.score - second.score < 0.08','false',discoverySuite],
     ['discovery threshold',discovery,'best.score < 0.45','false',discoverySuite],

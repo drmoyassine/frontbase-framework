@@ -1,0 +1,28 @@
+# Opt-in, owner-supplied llama.cpp CUDA image with /app/llama-server and sha256sum.
+# Use together with docker-compose.offline.yml. No image or model downloads.
+services:
+  frontagent:
+    build: !reset null
+    image: ${FRONTAGENT_GPU_IMAGE:?Provide the reviewed local CUDA image by digest}
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/opt/start-frontagent.sh"]
+    environment:
+      FRONTAGENT_OFFLINE: "1"
+      FRONTAGENT_GPU_LAYERS: ${FRONTAGENT_GPU_LAYERS:?Specify a positive layer budget}
+      FRONTAGENT_GPU_REQUIRED: "1"
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      NVIDIA_REQUIRE_CUDA: ${FRONTAGENT_DRIVER_REQUIREMENT:?Declare the image driver requirement}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${FRONTAGENT_DEVICE_ID:?Choose one GPU}"]
+              capabilities: [gpu]
+    volumes:
+      - type: bind
+        source: ./scripts/self-host/start-frontagent.sh
+        target: /opt/start-frontagent.sh
+        read_only: true
+        bind:
+          create_host_path: false

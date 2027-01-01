@@ -28,6 +28,40 @@ function workspaceReader(cached?: WorkspaceAgentProfile) {
 }
 
 describe('published workspace profile', () => {
+    it('drops the online discovery assignment and its routing tag on device fallback',async()=>{
+        const online={...first,routingTag:'current',discovery:true};
+        vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(Response.json(online))
+            .mockRejectedValueOnce(new TypeError('Disconnected')));
+        const session=workspaceReader();
+        expect((await session.read()).settings.discovery).toBe(true);
+        const fallback=await session.read();
+        expect(fallback.localOnly).toBe(true);
+        expect(fallback.settings.discovery).toBeUndefined();
+        expect(fallback.settings.routingTag).toBeUndefined();
+        expect(fallback.settings.allowLinkedMemory).toBeUndefined();
+    });
+
+    it('rejects a changed guidance catalog before reading a body',async()=>{
+        const {workspaceGuidance}=await import('./workspaceGuidance');
+        const recipient={
+            scope:{preset:'shared',tenant:'_root',workspace:'west',space:'library',audience:'team'},
+            actor:{kind:'user',issuer:'frontbase',id:'u'},agent:{id:'workspace.u',revision:'3'},
+        };
+        const grant={recipient,labels:[{topic:'t',revision:1,stamp:'s',kind:'knowledge',
+            qualifiers:[],appliesWhen:'kit collection'}],pool:'previous',skills:[]};
+        const request=vi.fn().mockResolvedValueOnce(Response.json(grant))
+            .mockResolvedValueOnce(Response.json({...grant,pool:'current'}));
+        vi.stubGlobal('fetch',request);
+        const signal=new AbortController().signal;
+        const source=await workspaceGuidance('revision',signal);
+        expect((await source!.catalog(signal)).length).toBe(1);
+        await expect(source!.catalog(signal)).rejects.toThrow('changed');
+        expect(request).toHaveBeenCalledTimes(2);
+        for(const [,init] of request.mock.calls){
+            expect(init.cache).toBe('no-store');
+            expect(new Headers(init.headers).has('x-frontbase-guidance-read')).toBe(false);
+        }
+    });
     it('loads a new published revision on the next turn and limits fallback to device tools', async () => {
         const fetch = vi.fn()
             .mockResolvedValueOnce(Response.json(first))

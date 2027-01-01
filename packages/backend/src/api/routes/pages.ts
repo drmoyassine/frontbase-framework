@@ -12,7 +12,9 @@ import { workspaceManager } from '../../db/cloud-projects.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import { PagesStore, serializePage, type StoredPageRow, type StoredPageVersionRow } from '../pages-store.js';
-import {projectSourceFrontendCopy} from './frontend-edit.js';
+import {frontendSourceLocale,projectSourceFrontendCopy} from './frontend-edit.js';
+import {sourceCopyForList} from '../frontend-copy.js';
+import type { PageLayoutData } from '@frontbase/edge-core';
 import { isSystemEngine } from './edge-shapes.js';
 import { validateDirectoryLayout } from '../directory-configuration.js';
 import { hasSitePageReference } from '@frontbase/edge-core/directory/configuration';
@@ -155,6 +157,8 @@ export function registerPagesRoutes(
      * (self-host / pure fixtures) ⇒ unlimited ⇒ every plan gate is inert.
      */
     planLimitsFor?: (tenant: string) => Promise<PlanLimits | null>,
+    publishing?: import('../project-publishing.js').ProjectPublishing,
+    enrichLayouts?: (tenant: string, layouts: unknown[]) => Promise<unknown[]>,
 ): void {
     /** The caller's effective limits — null when unbounded (no accessor wired,
      *  or the caller is the master admin, who bypasses every plan gate). */
@@ -182,8 +186,31 @@ export function registerPagesRoutes(
         const includeDeleted = c.req.query('includeDeleted') === 'true';
         const rows = await store.list(includeDeleted);
         const latest = await store.latestPublishedHashes(rows.map((r) => r.id));
-        // Enrich each envelope (the SPA may open the builder from list data).
-        const data = await Promise.all(rows.map(async (r) => await enrichData(c.get('tenant'), withBadge(r, latest[r.id]))));
+        const tenant = c.get('tenant');
+        const projectBadges = await publishing?.badges(tenant);
+        const data = rows.map(r => {
+            const item=withBadge(r,latest[r.id]);
+            if(tenant.includes(':project:')) {
+                const deployments=projectBadges?.get(r.id)??[];
+                item.deployments=deployments;
+                item.hasUnpublishedChanges=!deployments.length||deployments.some(d=>d.contentHash!==r.content_hash);
+            }
+            return item;
+        });
+        // Cloud opens Builder from list data. Avoid opening a set of database
+        // connections per page just to obtain the same project-wide metadata.
+        if (data.length && enrichLayouts && runner) {
+            const layouts = await enrichLayouts(tenant, data.map(item => item.layoutData));
+            if (layouts.length !== data.length) throw Error('page_layout_count_mismatch');
+            const projectCopy = await sourceCopyForList(runner,tenant,()=>frontendSourceLocale(runner,tenant));
+            for (const [i, item] of data.entries()) {
+                const layout = layouts[i];
+                item.layoutData = projectCopy && layout != null
+                    ? (await projectCopy(rows[i]!.id, layout as PageLayoutData)).layout : layout;
+            }
+        } else {
+            await Promise.all(data.map(item => enrichData(tenant,item)));
+        }
         return c.json({ success: true, data, error: null });
     });
     // POST /api/pages/
@@ -261,6 +288,8 @@ export function registerPagesRoutes(
         // retroactively by a plan change.
         const wantsPrivate = (body as { isPublic?: unknown; is_public?: unknown }).isPublic === false
             || (body as { is_public?: unknown }).is_public === false;
+        if (wantsPrivate && prior && (await publishing?.badges(c.get('tenant')))?.has(prior.id))
+            return c.json({ detail:'Unpublish this page from each destination before making it private.' },409);
         if (wantsPrivate && privatePagesBlocked(await callerLimits(c))) {
             return c.json({ detail: 'Private pages are not available on your current plan' }, 403);
         }
@@ -290,6 +319,8 @@ export function registerPagesRoutes(
         const store = storeFor(c.get('tenant'));
         const existing = await store.get(c.req.param('page_id'));
         if (!existing) return c.json({ success: false, error: 'Page not found' }, 404);
+        if ((await publishing?.badges(c.get('tenant')))?.has(existing.id))
+            return c.json({detail:'Unpublish this page from each destination before deleting it.'},409);
         await store.softDelete(c.req.param('page_id'), now());
         return c.json({ success: true, data: null, message: 'Page moved to trash successfully', error: null });
     });
@@ -323,7 +354,8 @@ export function registerPagesRoutes(
         if (directoryError) return c.json(directoryError.body, directoryError.status);
         // The system edge (the worker itself) is the local publish target; keep
         // accepting the legacy 'local' id for back-compat.
-        if (engineId !== 'local' && !isSystemEngine(engineId)) {
+        const project=tenant.includes(':project:');
+        if (project ? !publishing?.get(tenant,engineId) : (engineId !== 'local' && !isSystemEngine(engineId))) {
             return c.json({ detail: `Engine not found: ${engineId}` }, 404);
         }
         // A-25 WA5 plan gates at publish: `pages` (over-cap footprint cannot go
@@ -335,6 +367,14 @@ export function registerPagesRoutes(
             const deploys = runner ? await deploysThisMonth(runner, tenant, now()) : 0;
             const blocked = publishGate(limits, pageCount, deploys);
             if (blocked) return c.json(blocked, 402);
+        }
+        if (project) {
+            if(hasSitePageReference(page.layout_data)) return c.json({detail:'Publish standalone layouts only.'},409);
+            const timestamp=now();
+            const result=await publishing!.write(tenant,engineId,page,timestamp);
+            if(!result)return c.json({success:false,error:'Check the public page, route and bound engine.'},409);
+            await store.snapshot(pageId,page.layout_data,page.content_hash,'Published '+timestamp,timestamp);
+            return c.json(result);
         }
         const res = await store.publish(pageId, engineId, now());
         if (!res.success) return c.json(res, 404);
@@ -374,6 +414,10 @@ export function registerPagesRoutes(
         const row = await storeFor(c.get('tenant')).get(c.req.param('page_id'));
         if (!row) return c.json({ success: false, error: 'Page not found' }, 404);
         const engineId = c.req.param('engine_id');
+        if(c.get('tenant').includes(':project:')){
+            const result=await publishing?.write(c.get('tenant'),engineId,row,now(),true);
+            return result?c.json(result):c.json({success:false,error:'No matching project deployment'},409);
+        }
         if (engineId !== 'local' && !isSystemEngine(engineId)) {
             return c.json({
                 success: false,

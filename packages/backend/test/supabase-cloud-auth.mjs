@@ -28,6 +28,7 @@ assert.equal(calls[3].url, 'https://project.supabase.co/auth/v1/recover');
 assert.equal(calls[4].url, 'https://project.supabase.co/auth/v1/user');
 assert.equal(calls[0].init.headers.apikey, 'anon-secret');
 assert.equal(calls[1].init.headers.apikey, 'service-secret');
+assert.equal(calls[4].init.headers.apikey, 'anon-secret');
 assert.equal(calls[4].init.headers.Authorization, 'Bearer recovery-token');
 assert.equal(JSON.parse(calls[1].init.body).email_confirm, true);
 

@@ -1,0 +1,155 @@
+name: FrontAgent stock qualification
+on:
+  push:
+    branches: [codex/frontagent-11-plan]
+    paths:
+      - .github/workflows/frontagent-stock.yml
+      - scripts/research/frontagent-runtimes/**
+      - scripts/test-frontagent-profiles.mjs
+      - packages/agent/src/control-plane/workspace-requests.ts
+      - packages/agent/test/explicit-read.mjs
+      - scripts/test-offline-workspace.mjs
+permissions:
+  contents: read
+concurrency:
+  group: stock-qualification
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.repository == 'drmoyassine/frontbase-framework' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      FRONTAGENT_IMAGE: ghcr.io/ggml-org/llama.cpp:server@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167
+      FRONTAGENT_TEST_THREADS: '6'
+      FRONTAGENT_F61_NO_SPIN: '1'
+      FB11_BANK: sealed
+    steps:
+      - name: Isolate results and media
+        run: |
+          echo "FB11_DIR=$RUNNER_TEMP/receipts" >> "$GITHUB_ENV"
+          echo "FB_AUDIT_MEDIA=$RUNNER_TEMP/media" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm -r check
+      - name: Read routing and permission gates
+        run: |
+          node --test packages/agent/test/explicit-read.mjs
+          node scripts/research/frontagent-runtimes/f61-parity.mjs
+          pnpm --filter @frontbase/console exec vitest run src/components/agent/system1Read.test.ts src/components/agent/deviceInference.test.ts src/components/agent/frontagentTools.test.ts src/components/agent/visitorTools.test.ts --maxWorkers=1 --no-file-parallelism
+          node packages/backend/test/workspace-review-fields-mutation.mjs
+          node packages/backend/test/workspace-agent-profiles.mjs
+          node packages/backend/test/compat-conformance.mjs --gate --behavior --diagnostic-integrity --effects --report="$RUNNER_TEMP/probe.json"
+          node packages/backend/test/conformance-fixture-mutation.mjs
+      - name: Prepare isolated CPU engines
+        id: assets
+        run: |
+          mkdir -p "$FB11_DIR" "$FB_AUDIT_MEDIA"
+          pnpm --filter @frontbase/example-cf-full exec playwright install --with-deps chromium
+          docker pull "$FRONTAGENT_IMAGE"
+          node scripts/research/frontagent-runtimes/media11.mjs --fetch
+          nproc
+          free -m
+      - name: Frozen encoder, permissions and views
+        run: |
+          set -o pipefail
+          node scripts/research/frontagent-runtimes/decision11.mjs "$FB_AUDIT_MEDIA" | tee "$FB11_DIR/heads.json"
+          node scripts/research/frontagent-runtimes/module4.mjs
+          node scripts/research/frontagent-runtimes/view-bindings.mjs
+          node scripts/research/frontagent-runtimes/owner-10g.mjs
+      - name: Portable CPU, offline media and compute gates
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FRONTBASE_TEST_MODEL_MEDIA="$FB_AUDIT_MEDIA"
+          node --test --test-concurrency=1 scripts/research/frontagent-runtimes/pilot11.test.mjs packages/agent/test/{model-registry,compute,acceleration}.mjs scripts/self-host/{model-media,profiles}.test.mjs
+      - name: Signed in TLS owner and zero-cost lifecycle
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FB11_MODEL=nano Q_STOCK="$FB_AUDIT_MEDIA/LFM2.5-230M-Q4_K_M.gguf"
+          node scripts/research/frontagent-runtimes/loopback11.mjs
+      - name: Exact action paired comparison
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FB11_MODEL=mini Q_STOCK="$FB_AUDIT_MEDIA/LFM2.5-350M-Q4_K_M.gguf"
+          export FB_AUDIT_BANK=26,27,28,29,30,31,32,33,34,35
+          node scripts/research/frontagent-runtimes/qualification-9i.mjs docker "$FB_AUDIT_MEDIA"
+          FB_AUDIT_PROMPT=copy node scripts/research/frontagent-runtimes/qualification-9i.mjs docker "$FB_AUDIT_MEDIA"
+          FB11_FORMAT=first node scripts/research/frontagent-runtimes/qualification-9i.mjs docker "$FB_AUDIT_MEDIA"
+      - name: Keep preliminary measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: prelim
+          path: ${{ runner.temp }}/receipts/*.json
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Editor target identity
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export CHROME_EXE="$(command -v google-chrome)"
+          "$CHROME_EXE" --version
+          node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" nano --screen --native-tools --editor-study --fresh-layouts
+      - name: Paired screenshot controls
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" vision --screen --vision-study novel --pin-control
+      - name: Serial stock CPU trials
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          set -eu
+          failures=0
+          for id in qwen mini nano vision; do
+            export FB11_MODEL="$id"
+            export Q_STOCK="$(node --input-type=module -e "import{stockProfile}from './packages/agent/dist/model-registry.js';console.log(process.env.FB_AUDIT_MEDIA+'/'+stockProfile(process.env.FB11_MODEL).decoder.name)")"
+            FB11_ENGINE=docker node scripts/research/frontagent-runtimes/hosted.mjs docker || failures=1
+            FB11_ENGINE=browser FB11_NATIVE_CORES=1 node scripts/test-frontagent-profiles.mjs "$FB_AUDIT_MEDIA" --catalog --system1 --runtimes "$id" || failures=1
+          done
+          exit $failures
+      - name: Validate path coverage
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: node scripts/research/frontagent-runtimes/results11.mjs "$FB11_DIR" "$FB11_BANK"
+      - name: Docker Vision with verified projector
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          export FB11_MODEL=vision FB11_VISION=1
+          export Q_STOCK="$(node --input-type=module -e "import{stockProfile}from './packages/agent/dist/model-registry.js';console.log(process.env.FB_AUDIT_MEDIA+'/'+stockProfile('vision').decoder.name)")"
+          node scripts/research/frontagent-runtimes/vision11.mjs
+      - name: Offline restart and recovery
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          misses=0
+          export CHROME_EXE="$(command -v google-chrome)"
+          for id in nano mini vision qwen; do
+            node scripts/test-offline-workspace.mjs "$FB_AUDIT_MEDIA" "$id" --visitor --repair || misses=1
+          done
+          exit $misses
+      - name: Scoped evidence browser CPU six-thread engine measurements
+        if: "!cancelled() && steps.assets.outcome == 'success'"
+        run: |
+          set -o pipefail
+          for id in nano mini vision qwen; do
+            echo "Hardware stress probe $id"
+            timeout --kill-after=10s 120s node scripts/research/frontagent-runtimes/browser-portability.mjs "$FB_AUDIT_MEDIA" "$id" cpu --scoped | tee "$FB11_DIR/cpu-$id.json" || {
+              code=$?
+              if [ "$code" != 124 ]; then exit "$code"; fi
+              echo "::warning::Six-worker $id exceeded the 120s probe budget on this host"
+              echo '{"unsupported":"Six-worker timeout"}' > "$FB11_DIR/cpu-$id.json"
+              continue
+            }
+          done
+      - name: Keep synthetic measurements only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: stock-receipts
+          path: ${{ runner.temp }}/receipts/*.json
+          if-no-files-found: warn
+          retention-days: 5

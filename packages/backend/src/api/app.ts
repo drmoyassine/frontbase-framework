@@ -46,6 +46,7 @@ import { registerTraffic } from './visitor-traffic.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
 import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
+import { ProjectPublishing, type ProjectHosting } from './project-publishing.js';
 import { registerCloudProjects } from './routes/cloud-projects.js';
 import { registerProjectRoutes } from './routes/project.js';
 import { registerSiteConfigurationRoutes } from './routes/site-configuration.js';
@@ -166,6 +167,7 @@ export interface CreateApiAppDeps {
      * disabled by default because the framework worker is self-hosted. */
     cloudMode?: boolean;
     publishingDomain?: string;
+    projectHosting?: ProjectHosting;
     /** Supabase Auth authority for Cloud customer identities and passwords. */
     cloudAuth?: CloudIdentityProvider;
     /** Stripe subscriptions for Frontbase Cloud. */
@@ -191,6 +193,7 @@ export interface CreateApiAppDeps {
      *  Cloudflare/D1 descriptor. */
     workspaceAI?: WorkspaceAI;
     workspaceMemory?: import('./memory-bridge.js').WorkspaceConnection;
+    workspaceDiscovery?: import('./routes/workspace-guidance.js').WorkspaceDiscovery;
     agentControlPlane?: AgentControlPlaneConfig;
     hostedFrontAgentModel?: string;
     systemEdge?: SystemEdgeDescriptor;
@@ -220,6 +223,8 @@ export interface CreateApiAppDeps {
      *  Read paths only — the pages save routes strip the enrichment back off,
      *  so nothing enriched persists into stored layouts. */
     enrichPageLayout?: (tenant: string, layout: unknown) => Promise<unknown>;
+    /** Optional batch equivalent for one tenant, in the original page order. */
+    enrichPageLayouts?: (tenant: string, layouts: unknown[]) => Promise<unknown[]>;
     /** A-25 cloud: tenant for ANONYMOUS calls to the public data routes — the
      *  request's host tenant. Absent (self-host) ⇒ the `_root` fallback.
      *  Authenticated callers always use their principal's tenant first. */
@@ -261,6 +266,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     const kvFor = storeCache((t: string) => new KeyValueStore(runner, t));
     const themesFor = storeCache((t: string) => new ThemesStore(runner, t));
     const secEventsFor = storeCache((t: string) => new SecurityEventsStore(runner, t));
+    const publishing = new ProjectPublishing(runner, deps.cloudMode ? deps.projectHosting : undefined);
     const pagesFor = storeCache((t: string) => new PagesStore(runner, t, !!deps.cloudMode, deps.publishingDomain));
     const secretCipher = deps.sessionSecret
         ? await createSecretCipher(deps.sessionSecret)
@@ -690,7 +696,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         registerFrontbaseId(app, runner, secretCipher, !!deps.cloudMode, externalFetch, now);
     if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits(),deps.teamOrigin,deps.teamMail);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
-    if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits());
+    if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits(),publishing);
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
@@ -739,7 +745,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerTemplateArtifactRoutes(app);
     registerTemplateInstallRoutes(app,runner,now);
     registerPageRouteAudit(app, runner);
-    registerPagesWorkspaceRoutes(app, runner,{syncFor:syncStoreFor,accountConfigFor,externalFetch});
+    registerPagesWorkspaceRoutes(app, runner,{syncFor:syncStoreFor,accountConfigFor,externalFetch},publishing);
     registerPagesOrganizationRoutes(app, runner, now, async tenant => new Set((await pagesWorkspace(runner, tenant)).entries.map(entry => entry.id)));
     registerTemplatePreflightRoutes(app, runner, async (tenant, id) => {
         const datasource = await syncStoreFor(tenant).getDatasource(id);
@@ -756,7 +762,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     // limits (self-host) leaves every gate inert.
     registerPageChangeRoutes(app, runner, now);
     registerPagesRoutes(app, pagesFor, now, runner, deps.enrichPageLayout,
-        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits());
+        (t) => phase2For(deps.cloudMode ? t.split(':project:')[0]! : t).getEffectiveLimits(),publishing,deps.enrichPageLayouts);
     registerDatabaseRoutes(
         app, runner, syncStoreFor, kvFor, externalFetch, now,
         accountConfigFor, deps.cloudMode,
@@ -811,7 +817,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
                     vector: binding(defaults?.vector ?? null, 'none'),
                 },
             };
-        });
+        }, publishing);
     registerEdgeProvidersRoutes(app, phase2For, kvFor, secretCipher, externalFetch, now, deps.providerOAuth?.clients,managementConfig);
     registerSpaces(app, phase2For, externalFetch, now);
     registerLightning(app, phase2For, externalFetch, now);
@@ -846,9 +852,9 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         const linked=deps.workspaceMemory&&deps.sessionSecret
             ? await (await import('./memory-bridge.js')).connectWorkspaceMemory(runner,deps.sessionSecret,resolvePrincipal,deps.workspaceMemory)
             : undefined;
-        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch,runner);
+        registerWorkspaceModels(app, phase2For, kvFor, externalFetch, now, deps.workspaceAI, personas,linked,deps.workspaceModelFetch,runner,deps.workspaceDiscovery);
     }
-    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog, offline?.workspaceScope);
+    registerAgentRoutes(app, runner, kvFor, secretCipher, externalFetch, deps.cloudMode ? undefined : now, personas, {...deps.marketplace,cloud:!!deps.cloudMode}, phase2For, deps.mcpEdgeCatalog, offline?.workspaceScope, deps.cloudMode?undefined:deps.workspaceDiscovery);
     // Work A — DB-Synchronizer (/api/sync/*)
     registerSyncRoutes(app, runner, syncStoreFor, kvFor, externalFetch, now, sheetsAddonUrl, accountConfigFor, deps.cloudMode ? undefined : deps.offlineLists);
     // A-25 WA4 — platform-admin tenant management (master_admin per handler).

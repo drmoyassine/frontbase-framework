@@ -23,6 +23,7 @@ export async function resolveCloudProject(db:DbRunner, principal:{tenant?:string
     const id=project ?? DEFAULT_PROJECT;
     if (id!==DEFAULT_PROJECT && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return null;
     const role=user.role ?? '';
+    if (tenant==='_root' && id!==DEFAULT_PROJECT && !['master_admin','owner'].includes(role)) return null;
     const effective=id===DEFAULT_PROJECT && workspaceManager(role) ? role
         : await new CloudProjects(db,tenant).access(id,user.id ?? user.sub ?? '',role);
     return effective ? {id,namespace:projectNamespace(tenant,id),role:String(effective)} : null;
@@ -70,6 +71,7 @@ export class CloudProjects {
             WHERE p.tenant_slug=? AND p.archived_at IS NULL ORDER BY
             CASE WHEN p.id='default' THEN 0 ELSE 1 END,p.created_at,p.id`, [userId,this.tenant]);
         return rows.flatMap(({assigned,...row}) => {
+            if(this.tenant==='_root' && row.id!==DEFAULT_PROJECT && !['master_admin','owner'].includes(role))return [];
             const actual = workspaceManager(role) ? role : assigned ?? (row.id===DEFAULT_PROJECT ? role : null);
             if (!actual || actual==='denied') return [];
             return [{...row,id:String(row.id),role:String(actual),is_default:row.id===DEFAULT_PROJECT,status:'active'}];

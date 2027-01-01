@@ -3,28 +3,10 @@
 // the media directory as a public static root.
 import { createHash } from 'node:crypto';
 import { lstat, open, realpath } from 'node:fs/promises';
-import { basename, isAbsolute, join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { Readable } from 'node:stream';
-import { browserModels, miniLMAssets } from '../../packages/agent/dist/browser-models.js';
-
-const hashes = {
-    nano: '7bbd90384d3deffe4c646ec9643b212802d32d4ce417c90a1ec9282100650062',
-    mini: '7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4',
-    vision: '1093f1331319199bbcacdbd7ecc9aa6e5678db6b55073948d0f508be90c8ab68',
-    'vision-projector': 'ebfc428baa37efad8bae93864f914b2634a09009f91ad59f974fe1a1565d8561',
-    qwen: 'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517',
-    'qwen-projector': '56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453',
-};
-
-export const mediaFiles = Object.freeze([
-    ...Object.entries(miniLMAssets).map(([key,file]) => ({key, ...file})),
-    ...browserModels.flatMap(model => {
-        const files = [{key:model.id, upstreamUrl:model.upstreamUrl, bytes:model.bytes, sha256:hashes[model.id]}];
-        if (model.projectorUpstreamUrl) files.push({key:model.id+'-projector', upstreamUrl:model.projectorUpstreamUrl,
-            bytes:model.projectorBytes, sha256:hashes[model.id+'-projector']});
-        return files;
-    }),
-].map(file => Object.freeze({...file, name:basename(new URL(file.upstreamUrl).pathname)})));
+export { pinnedArtifacts as mediaFiles } from '../../packages/agent/dist/model-registry.js';
+import { pinnedArtifacts as mediaFiles } from '../../packages/agent/dist/model-registry.js';
 
 const stamp = stat => [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join('/');
 export async function verifyMediaFile(handle, pin, signal) {

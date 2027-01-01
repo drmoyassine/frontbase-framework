@@ -101,8 +101,10 @@ try{
     for(const destination of destinations){
         const link=await bridge.transfer(from,to,change.key,destination);
         assert(link);
-        const messages=[{role:'user',content:'What is the current reference?'}];
+        const messages=[{role:'user',content:'Other case 4031'},{role:'assistant',content:'Other response 8912'},
+            {role:'user',content:'What is the current reference?'}];
         const response=destination==='browser'?await runBrowserAgentTurn({...profile,messages,memory:link.memory,complete,
+            context:{fragments:[{section:'retrieved',text:'Stale content 7922'}]},
             signal:AbortSignal.timeout(5000)}):await runHostedWorkspaceHarness({
                 request:new Request('https://fixture.invalid/workspace'),modelId:'fixture',complete,
                 dispatch:async()=>Response.json({profile,tools:[],skills:[]}),messages,memory:link.memory,
@@ -110,7 +112,7 @@ try{
         assert.match(await response.text(),/7162/);
         const payload=JSON.stringify(requests.at(-1));
         assert(payload.includes('Reference 7162'));
-        assert(!/job-1|workspace.operator|dispatch|enrolled|inventory/.test(payload));
+        assert(!/job-1|workspace.operator|dispatch|enrolled|inventory|Other case 4031|Other response 8912|Stale content 7922/.test(payload));
         link.close();
     }
     assert.equal(requests.length,3);

@@ -9,6 +9,28 @@ export function visitorWantsClock(question: string) {
 
 export type VisitorTurnProfile = { instructions: string; clock: boolean; policy?: VisitorPolicy };
 
+// Keyword overlap alone cannot distinguish e.g. "North returns" from
+// "South returns". Compare the entire published list before the top-three
+// cut, including short identifiers that keyword ranking normally ignores.
+function publicAnswerMatches(question:string, answers:VisitorPolicy['answers']) {
+    const tokens=(value:string)=>value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const words=new Set(tokens(question));
+    const names=answers.map(answer=>tokens(answer.name));
+    const eligible=answers.filter((_,i)=>{
+        const name=names[i];
+        if(name.length<2)return true;
+        return names.every((other,j)=>{
+            if(i===j || name.length!==other.length)return true;
+            const changes=name.flatMap((word,k)=>word!==other[k]?[k]:[]);
+            if(!changes.length)return false;
+            if(changes.length!==1)return true;
+            const k=changes[0];
+            return words.has(name[k]) && !words.has(other[k]);
+        });
+    });
+    return relevantEntries(question,eligible);
+}
+
 // Read adapters close over the current question and published data only. No model
 // argument can select a different tenant, URL, skill, tool, or database.
 export function publicVisitorTurn<T extends {role:'user'|'assistant';content:string;images?:unknown[]}>(
@@ -25,7 +47,7 @@ export function publicVisitorTurn<T extends {role:'user'|'assistant';content:str
     const clock = profile.clock && !last.images?.length && visitorWantsClock(question);
     const arithmetic = policy?.calculator && !last.images?.length ? integerArithmetic(question) : undefined;
     const answers = policy?.answers ?? [];
-    const matches = relevantEntries(question, answers);
+    const matches = publicAnswerMatches(question, answers);
     const reads = [
         ...(policy?.calculator && (loop.mode === 'tools' || arithmetic !== undefined) ? [{
             name: 'calculator', description: 'Read the exact integer result for the current question. No arguments.',

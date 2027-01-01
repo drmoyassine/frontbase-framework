@@ -103,7 +103,19 @@ export class FrontendCopyStore{
     }
 }
 export async function projectFrontendCopy(db:DbRunner,owner:string,pageId:string,layout:PageLayoutData,locale:string,includeRecords=true,plan?:DisplaySurfacePlan){
+    return applyCurrentCopy(await new FrontendCopyStore(db,owner).read(),owner,pageId,layout,locale,includeRecords,plan);
+}
+
+// Keep the verified catalog within this list request. A new request always
+// checks the current pointer, including after a project switch or a revocation.
+export async function sourceCopyForList(db:DbRunner,owner:string,resolveLocale:()=>Promise<string>){
     const current=await new FrontendCopyStore(db,owner).read();
+    if(!current.catalog)return null;
+    const locale=await resolveLocale();
+    return (pageId:string,layout:PageLayoutData)=>applyCurrentCopy(current,owner,pageId,layout,locale);
+}
+
+async function applyCurrentCopy(current:Awaited<ReturnType<FrontendCopyStore['read']>>,owner:string,pageId:string,layout:PageLayoutData,locale:string,includeRecords=true,plan?:DisplaySurfacePlan){
     if(!current.catalog)return {layout,hash:null};
     const display=copyDisplayLayout(layout);
     const entries=new Map(current.catalog.entries.filter(entry=>entry.locale===locale).map(entry=>[entry.id,entry]));

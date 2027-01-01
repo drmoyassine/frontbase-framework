@@ -1,3 +1,15 @@
+2026-12-31 · [Cloud launch review](../plans/cloud-public-launch.md) · Retain Developer Preview. The [bounded dashboard result](../evidence/cloud-concurrency.md) supports supervised testing. Keep independent adoption, operational recovery and sustained observation open. Separate the proposed read-only public page launch from paid conversion, visitor applications and the self-hosted release.
+
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · Keep project hosting at Developer Preview. The platform website uses a dedicated, operator-verified Worker. Keep account recovery, authenticated customer checks and paid checkout as independent release gates.
+
+2026-12-31 · Keep the [live website](../evidence/cloud-visual-qualification.md) at Developer Preview. Limit the verified free-hosting claim to read-only published pages. Require reliable console requests, account recovery delivery and owner checks before acquisition. Qualify paid checkout and authenticated visitor applications separately.
+
+2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · Gate hosted acquisition on successful independent registration, publication, isolation and account recovery. Retain the self-hosted Developer Preview and its separate release criteria.
+
+2026-12-30 · [Public roadmap](../../ROADMAP.md) · Limit the next Developer Preview to the existing source scope, verified corrections and [operator documentation](../README.md). Retain the stock profiles. Put [11F–11J](../plans/frontagent-training.md#post-release-work), alternative weights and new hardware qualification after publication. The release gates below still apply. Do not claim support for unverified paths.
+
+2026-12-30 · [FrontAgent plan and scope](../plans/frontagent-modules-9-11.md#program-status) · The [0.8.0 Developer Preview](../evidence/npm-0.8.0-published.json) remains the distribution baseline. Modules 9–10 are on main. Qualify each compute path independently before advertising support. The [Module 11 evaluation](../evidence/frontagent-11.md) is branch research. No new model or automatic compute policy is proposed for distribution. Existing release gates and independent consumer pins remain in effect.
+
 2026-12-22 · [FrontAgent Developer Preview handoff](../plans/frontagent-release-handoff.md). Feature scope is frozen through 8D. Complete existing scoped behaviors and qualify the integrated candidate before promotion. Record the three host deployments and the eleven public packages independently. Verify public starters on Docker, Cloudflare and Vercel separately from local emulation. The [release gates](#release-gates) still apply. This checkpoint changes no published version or installed site.
 
 2026-12-14 · The working source uses wllama for browser generation and defaults to MiniLM for tool selection. Keep the retired runtime out of new bundles. Check old profile compatibility, the offline shell and package sizes separately before release. Roll out the application separately from any npm publication.

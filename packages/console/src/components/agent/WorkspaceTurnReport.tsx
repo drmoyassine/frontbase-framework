@@ -1,4 +1,4 @@
-import type { InspectionRoute } from '@frontbase/agent/control-plane';
+import { discoveryModes,type InspectionRoute } from '@frontbase/agent/control-plane';
 import type { TestTrace } from './workspaceTestTrace';
 
 const paths:Record<InspectionRoute, [string,string]> = {
@@ -38,6 +38,7 @@ export function WorkspaceTurnReport({trace,details}:{trace:TestTrace;details:boo
         </div>
         <p className="text-muted-foreground">{decision.route==='model'&&tools
             ? 'Tool activity recorded in Steps. The reply has no independent verification.' : source}</p>
+        {decision.discovery && <p>{discoveryModes[decision.discovery]}</p>}
         {details && <dl className="space-y-1.5 tabular-nums">
             <div className="flex flex-wrap justify-between gap-1">
                 <dt>Model passes</dt><dd>{passes ? (trace.passes?.length ?? 0)+' / '+passes : 'None required'}</dd>

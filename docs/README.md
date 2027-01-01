@@ -1,71 +1,49 @@
-# Frontbase Documentation
+# Frontbase documentation
 
-Documentation for the Frontbase framework — a modular, edge-native platform
-built on the **universal SSR** architecture: one Hono engine rendering
-isomorphic JSX in three environments (cloud edge, browser service worker,
-builder canvas), the whole CMS deployed as a single worker.
+[First page on Cloud](guides/cloud-first-page.md) · [First app with Docker](guides/getting-started.md) · [Set up FrontAgent](guides/frontagent.md) · [Public roadmap](../ROADMAP.md) · [Support and limits](guides/developer-preview-support.md)
 
----
+Frontbase is a self-hostable visual app builder. Use the admin console to create pages, connect data and publish. The same application serves the site and its APIs.
 
-## Guiding Principles
+**Choose the right version.** The [0.8.0 Developer Preview](evidence/npm-0.8.0-published.json) is the published baseline for these instructions. Guides marked **source** describe the development checkout. Check the version of your own installation before following a source-only step.
 
-1. **Single-worker deployment** — the complete CMS (admin console, admin API,
-   rendering engine, data proxy, workflows) deploys as **one worker**. Zero
-   standing infrastructure.
-2. **Universal SSR** — **one Hono engine** renders every page in three
-   environments: cloud edge (SEO/first load), browser service worker
-   (zero-latency navigation, private pages, offline), and builder canvas
-   (exact WYSIWYG preview). One set of isomorphic components; no React on
-   published pages.
-3. **Strict package boundaries** — server-only packages never enter a browser
-   bundle; browser-only packages never import server code (enforced by no-leak
-   gates with mutation proofs).
+## Start here
 
----
+| I want to… | Start with | What I should have at the end |
+| --- | --- | --- |
+| Start in the browser | [First page on Frontbase Cloud](guides/cloud-first-page.md) | A changed homepage verified in a private window |
+| Run an app on my computer | [First app with Docker](guides/getting-started.md) | A page I can open as a visitor |
+| Pick a deployment target | [Deployment matrix](guides/deployment-support-matrix.md) and [full app CLI](../packages/frontbase/README.md) | A host, persistence plan and list of credentials |
+| Work on an existing site | [Updates](guides/updating-deployed-frontbase.md) and [backup and restore](backup-restore.md) | An upgrade path with a recovery point |
+| Give an agent a task | [FrontAgent walkthrough](guides/frontagent.md) | A tested draft with explicit permissions |
+| Extend the framework | [Contributor guide](../CONTRIBUTING.md) and [architecture](ARCHITECTURE.md) | A local checkout and verification commands |
 
-## Start Here
+## Build an application
 
-| Document | What it covers |
-|---|---|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) ⭐ | The canonical architecture spec — one engine, three environments, the Edge Data Proxy, deployment layout, size budgets. All other documents defer to it. |
-| [PACKAGE-STRUCTURE.md](./PACKAGE-STRUCTURE.md) | The 9 workspace packages, their roles, and dependency rules |
-| [STACK.md](./STACK.md) | Technology choices in detail (Hono, JSX, React shells, Drizzle, pnpm, deployment targets) |
+- **Pages** · [Install a starter template](guides/installing-booking-for-x.md) · [Edit text in context](guides/frontend-text-editing.md)
+- **Data** · [Bind data visually](guides/visual-data-binding.md) · [Start with a record card](guides/record-card-starting-points.md) · [Connect Supabase](guides/supabase-setup.md)
+- **Automation** · [Build an inquiry form](guides/inquiry-form.md) · [Author a workflow](guides/workflow-authoring.md) · [Configure account mail](guides/password-reset-delivery.md)
+- **Offline use** · [What saves locally, what syncs and how recovery works](guides/offline.md)
 
-## Guides
+## Work with AI agents
 
-| Document | What it covers |
-|---|---|
-| [guides/console-and-deploy.md](./guides/console-and-deploy.md) | Deploying the full CMS — flags, secrets, setup wizard, Vercel/Deno paths |
-| [guides/self-host-docker.md](./guides/self-host-docker.md) | The single-container Docker path (and bare-metal Node) |
-| [guides/cli.md](./guides/cli.md) | The `@frontbase/compiler` CLI (`init`/`check`/`lint`/`simulate`/`deploy`) |
-| [guides/authoring-components.md](./guides/authoring-components.md) | Writing page components (isomorphic JSX + Zod schemas) |
-| [guides/agent-authoring.md](./guides/agent-authoring.md) | Agent-oriented authoring workflows |
-| [guides/infra-providers.md](./guides/infra-providers.md) | Database runners and the tenant-isolation contract |
-| [guides/supabase-setup.md](./guides/supabase-setup.md) | Supabase Postgres datasource setup |
+| Guide | Use it for |
+| --- | --- |
+| [FrontAgent](guides/frontagent.md) | Workspace and visitor profiles, drafts, tools, revisions and access checks |
+| [Browser models](guides/frontagent-browser.md) | Download sizes, MiniLM, offline preparation and device settings |
+| [Authorized records](guides/frontagent-records.md) | Scope a connection to a person, group or record |
+| [Runtime handoff](guides/frontagent-handoff.md) | Understand the boundaries of browser, Docker and remote execution |
+| [MCP SDK](guides/mcp-sdk.md) | Integrate supported tools and clients |
+| [Coding agent templates](guides/agent-authoring.md) | Use a coding assistant to author Frontbase components and workflows |
 
-## Runtime & Platform
+## Operate and develop
 
-| Document | What it covers |
-|---|---|
-| [system-services.md](./system-services.md) | Cache · queue · vector · embedding runtime — env reference, RAG, security posture |
-| [cloud-free-tier.md](./cloud-free-tier.md) | The managed-cloud mode: opt-in, host model, plans & limits |
-| [Package checks](../scripts/quality/README.md) | Direct dependency review and npm archive size budgets |
-| [Framework independence](./evidence/framework-independence.md) | Backend aliases, regression inputs and verification |
-| [testing-plan.md](./testing-plan.md) | Automated / credential-gated / manual test tiers |
-| [known-limitation-postgres-mysql.md](./known-limitation-postgres-mysql.md) | The documented Postgres/MySQL app-database limitation |
-| [../golden-corpus/README.md](../golden-corpus/README.md) | The byte-identical rendering regression corpus |
+| Area | References |
+| --- | --- |
+| Deployment | [Docker from source](guides/self-host-docker.md) · [Console and host deployment](guides/console-and-deploy.md) · [Hosted setup](guides/hosted-cloud-setup.md) |
+| Infrastructure | [Service configuration](system-services.md) · [Database providers](guides/infra-providers.md) · [Deployment bindings](guides/deployment-binding-providers.md) · [Database limitations](known-limitation-postgres-mysql.md) |
+| Framework | [Package exports](../packages/frontbase/README.md) · [Package structure](PACKAGE-STRUCTURE.md) · [Stack](STACK.md) · [Compiler CLI](guides/cli.md) · [Author components](guides/authoring-components.md) |
+| Verification | [Test plan](testing-plan.md) · [Package checks](../scripts/quality/README.md) · [Rendering tests](../golden-corpus/README.md) · [Security reporting](../SECURITY.md) |
 
----
+## Project history
 
-## Project History
-
-For current server code, start with the [API router](../packages/backend/src/api/app.ts) and [backend package](PACKAGE-STRUCTURE.md#5-frontbasebackend-server-only). Older plans and reports that refer to `backend/src/compat/` describe the layout at their recorded revision.
-
-The decision log, milestones, delivery reports, sprint plans, audits, and
-Phase-0 spike evidence live in [history/](./history/README.md). They are
-retained as the project's audit trail; the documents above are the current
-reference.
-
----
-
-*Created: 2026-06-29 · Rewritten as the current docs index: 2026-08-29*
+The [public roadmap](../ROADMAP.md) explains current priorities. [Decisions](history/DECISIONS.md), [engineering milestones](history/MILESTONES.md), [release audit](history/PUBLIC-RELEASE-AUDIT.md) and [historical plans](history/README.md) describe specific revisions. Use the [API router](../packages/backend/src/api/app.ts) for the current server layout.

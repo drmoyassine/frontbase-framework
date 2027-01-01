@@ -20,6 +20,7 @@ export type WorkspaceAgentProfile = {
     viewScope?:string; // Online comparison only. No read authority.
     /** Per-turn flag. Never persisted with offline profiles. */
     allowLinkedMemory?:boolean;
+    discovery?:boolean;
     /** In-memory only. Called after an approved built-in page edit succeeded. */
     onPageUpdated?: (id:string)=>void;
     /** Validated role and screen labels, computed for this turn only. */

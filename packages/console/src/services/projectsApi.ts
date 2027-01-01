@@ -14,6 +14,7 @@ export interface ProjectSummary {
     status: string;
     created_at: string;
     is_active_project: boolean;
+    site_origin?:string;
 }
 
 export const projectsApi = {

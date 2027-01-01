@@ -49,7 +49,27 @@ try {
     assert.equal(calls.filter(x => x === 'BEGIN').length, 4);
     assert.equal(calls.filter(x => x === 'COMMIT').length, 3);
     assert.equal(calls.at(-1), 'ROLLBACK');
-    console.log('transaction-scoped PostgreSQL schema and rollback: PASS');
+    // Hyperdrive can finish the SQL and never signal socket close. A completed
+    // transaction must not depend on that event. Direct pg still awaits end().
+    const closed = [];
+    mock.method(Client.prototype, 'end', () => new Promise(resolve => closed.push(resolve)));
+    const edge = postgresStateRunner({connectionString:'postgres://example.invalid/db', schema:'frontbase_cloud', hyperdrive:true});
+    const direct = db.query('SELECT direct');
+    let directDone = false;
+    direct.then(() => { directDone = true; });
+    try {
+        const read = edge.query('SELECT edge');
+        const failure = assert.rejects(edge.query('fail'), /fixture failure/);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(closed.length, 3);
+        assert.equal(directDone, false);
+        assert.equal(await Promise.race([Promise.all([read, failure]).then(() => 'done'), new Promise(resolve => setImmediate(() => resolve('pending')))]), 'done');
+        assert.equal(calls.at(-1), 'ROLLBACK');
+    } finally {
+        for (const finish of closed) finish();
+        await direct;
+    }
+    console.log('transaction-scoped PostgreSQL schema, rollback and Hyperdrive close: PASS');
 } finally {
     mock.restoreAll();
 }

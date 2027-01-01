@@ -1,0 +1,332 @@
+{
+  "subjects": [
+    26,
+    27
+  ],
+  "threads": 6,
+  "rows": [
+    {
+      "profileId": "nano",
+      "loadMs": 3005,
+      "checks": 14,
+      "streamed": 8,
+      "exact": 8,
+      "mixed": 2,
+      "clarified": 4,
+      "revoked": 2,
+      "wrongSource": 0,
+      "denied": 2,
+      "dispatches": 9,
+      "interruptions": 1,
+      "conflicts": 1,
+      "window": 4096,
+      "model": "lfm2.5-230m",
+      "latency": [
+        {
+          "firstMs": 1540,
+          "totalMs": 1541
+        },
+        {
+          "firstMs": 1305,
+          "totalMs": 1305
+        },
+        {
+          "firstMs": 1155,
+          "totalMs": 1156
+        },
+        {
+          "firstMs": 794,
+          "totalMs": 794
+        },
+        {
+          "firstMs": 976,
+          "totalMs": 977
+        },
+        {
+          "firstMs": 857,
+          "totalMs": 857
+        },
+        {
+          "firstMs": 963,
+          "totalMs": 963
+        },
+        {
+          "firstMs": 1266,
+          "totalMs": 1267
+        }
+      ],
+      "minAvailableMiB": 2881,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2
+    },
+    {
+      "profileId": "mini",
+      "loadMs": 4002,
+      "checks": 14,
+      "streamed": 8,
+      "exact": 7,
+      "mixed": 2,
+      "clarified": 4,
+      "revoked": 2,
+      "wrongSource": 0,
+      "denied": 2,
+      "dispatches": 9,
+      "interruptions": 1,
+      "conflicts": 1,
+      "window": 4096,
+      "model": "lfm2.5-350m",
+      "latency": [
+        {
+          "firstMs": 1205,
+          "totalMs": 1205
+        },
+        {
+          "firstMs": 1531,
+          "totalMs": 1532
+        },
+        {
+          "firstMs": 1136,
+          "totalMs": 1136
+        },
+        {
+          "firstMs": 1013,
+          "totalMs": 1013
+        },
+        {
+          "firstMs": 1764,
+          "totalMs": 1764
+        },
+        {
+          "firstMs": 2040,
+          "totalMs": 2041
+        },
+        {
+          "firstMs": 1412,
+          "totalMs": 1412
+        },
+        {
+          "firstMs": 1198,
+          "totalMs": 1198
+        }
+      ],
+      "minAvailableMiB": 2793,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2
+    },
+    {
+      "profileId": "vision",
+      "loadMs": 5004,
+      "checks": 14,
+      "streamed": 8,
+      "exact": 8,
+      "mixed": 2,
+      "clarified": 4,
+      "revoked": 2,
+      "wrongSource": 0,
+      "denied": 2,
+      "dispatches": 9,
+      "interruptions": 1,
+      "conflicts": 1,
+      "window": 4096,
+      "model": "lfm2.5-vl-450m",
+      "latency": [
+        {
+          "firstMs": 2300,
+          "totalMs": 2300
+        },
+        {
+          "firstMs": 1794,
+          "totalMs": 1794
+        },
+        {
+          "firstMs": 1999,
+          "totalMs": 1999
+        },
+        {
+          "firstMs": 2666,
+          "totalMs": 2666
+        },
+        {
+          "firstMs": 1857,
+          "totalMs": 1857
+        },
+        {
+          "firstMs": 1630,
+          "totalMs": 1630
+        },
+        {
+          "firstMs": 1964,
+          "totalMs": 1965
+        },
+        {
+          "firstMs": 1137,
+          "totalMs": 1137
+        }
+      ],
+      "minAvailableMiB": 2800,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2
+    },
+    {
+      "profileId": "qwen",
+      "loadMs": 9006,
+      "checks": 14,
+      "streamed": 8,
+      "exact": 8,
+      "mixed": 2,
+      "clarified": 4,
+      "revoked": 2,
+      "wrongSource": 0,
+      "denied": 2,
+      "dispatches": 9,
+      "interruptions": 1,
+      "conflicts": 1,
+      "window": 4096,
+      "model": "qwen3.5-0.8b",
+      "latency": [
+        {
+          "firstMs": 4167,
+          "totalMs": 4167
+        },
+        {
+          "firstMs": 2369,
+          "totalMs": 2370
+        },
+        {
+          "firstMs": 2201,
+          "totalMs": 2202
+        },
+        {
+          "firstMs": 2078,
+          "totalMs": 2079
+        },
+        {
+          "firstMs": 2603,
+          "totalMs": 2604
+        },
+        {
+          "firstMs": 1717,
+          "totalMs": 1717
+        },
+        {
+          "firstMs": 2823,
+          "totalMs": 2823
+        },
+        {
+          "firstMs": 2735,
+          "totalMs": 2735
+        }
+      ],
+      "minAvailableMiB": 2615,
+      "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+      "revision": 2
+    }
+  ],
+  "stage": "passed",
+  "miniRepeat": {
+    "subjects": [
+      26,
+      27,
+      28,
+      29
+    ],
+    "profileId": "mini",
+    "loadMs": 7026,
+    "checks": 28,
+    "streamed": 16,
+    "exact": 14,
+    "mixed": 4,
+    "clarified": 8,
+    "revoked": 4,
+    "wrongSource": 0,
+    "denied": 2,
+    "dispatches": 17,
+    "interruptions": 1,
+    "conflicts": 1,
+    "window": 4096,
+    "model": "lfm2.5-350m",
+    "latency": [
+      {
+        "firstMs": 1432,
+        "totalMs": 1435
+      },
+      {
+        "firstMs": 1954,
+        "totalMs": 1956
+      },
+      {
+        "firstMs": 1493,
+        "totalMs": 1494
+      },
+      {
+        "firstMs": 1526,
+        "totalMs": 1527
+      },
+      {
+        "firstMs": 1804,
+        "totalMs": 1805
+      },
+      {
+        "firstMs": 1457,
+        "totalMs": 1458
+      },
+      {
+        "firstMs": 1726,
+        "totalMs": 1726
+      },
+      {
+        "firstMs": 1645,
+        "totalMs": 1646
+      },
+      {
+        "firstMs": 1391,
+        "totalMs": 1392
+      },
+      {
+        "firstMs": 1594,
+        "totalMs": 1594
+      },
+      {
+        "firstMs": 1230,
+        "totalMs": 1230
+      },
+      {
+        "firstMs": 897,
+        "totalMs": 897
+      },
+      {
+        "firstMs": 1299,
+        "totalMs": 1300
+      },
+      {
+        "firstMs": 1647,
+        "totalMs": 1648
+      },
+      {
+        "firstMs": 1396,
+        "totalMs": 1396
+      },
+      {
+        "firstMs": 1521,
+        "totalMs": 1521
+      }
+    ],
+    "misses": [
+      {
+        "id": 27,
+        "j": 1,
+        "containsAnswer": true,
+        "reply": "Tag branches Step 2"
+      },
+      {
+        "id": 29,
+        "j": 1,
+        "containsAnswer": true,
+        "reply": "Tune piano\\nStep 2: Confirm totals"
+      }
+    ],
+    "minAvailableMiB": 2839,
+    "profile": "e95bb24ad7ff9e098e94f2e22d331d4b50145ca0204b149a21b1efaf6a77c7b7",
+    "revision": 2
+  }
+}

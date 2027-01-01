@@ -1,7 +1,6 @@
 # Framework Developer Preview support and release boundaries
 
-Frontbase is preparing a Developer Preview, not a generally available or
-long-term-support release. A supported result must name its source revision,
+Frontbase [0.8.0](../evidence/npm-0.8.0-published.json) is a Developer Preview. General availability and long-term support are outside this edition. A supported result must name its source revision,
 artifact, runtime, provider configuration and acceptance receipt. Older passing
 tests do not certify a subsequently changed artifact. No support response SLA
 or private hosted control-plane dependency is established by this document.

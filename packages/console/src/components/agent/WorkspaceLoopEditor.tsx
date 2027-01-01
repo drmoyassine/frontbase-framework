@@ -44,7 +44,9 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
     const limitsHelp = useId();
     const preset = loop?.mode ?? 'smart';
     const onePass = preset === 'direct' || loop?.maxModelPasses === 1;
-    const showTools = toolCount > 0 && !onePass;
+    // Show the configured loop even when no tool has been granted yet.
+    const showTools = !onePass;
+    const canCallTools = showTools && toolCount > 0;
     const focus = !showTools && ['access', 'denied', 'tool', 'result', 'stop'].includes(selected) ? 'model' : selected;
     const limits=workspaceLimits(loop);
     const calls = loop?.maxToolSteps ?? WORKSPACE_DEFAULT_TOOL_CALLS;
@@ -80,7 +82,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
     return <div className="min-w-0 space-y-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-medium">Agent loop</h3>
-            <Button type="button" variant="outline" size="sm" onClick={openTools}><Wrench aria-hidden />{showTools ? toolLabel : 'Choose tools'}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={openTools}><Wrench aria-hidden />{toolCount > 0 ? toolLabel : 'Choose tools'}</Button>
         </div>
         <fieldset className="space-y-2">
             <legend className="sr-only">How to respond</legend>
@@ -96,8 +98,14 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
                 : onePass ? 'One model pass leaves no room for tools. Increase Model passes per turn to use them.'
                 : preset === 'tools' ? 'Offer all permitted tools. The model decides which to use.'
                 : visitor ? 'Choose public reads based on the current question. Writes, private tools and automatic transfers are blocked.'
-                : 'Find relevant tools before answering. The browser uses MiniLM. Hosted models use keyword matching when you select Smart.'}</p>
+                : 'Find relevant tools and approved guidance before answering. Smart uses MiniLM when configured and falls back to keywords.'}</p>
         </fieldset>
+        {showTools && !toolCount && <p role="status" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            <span className="font-medium">No tools selected. </span>
+            You can configure the loop now. Choose {visitor ? 'a public read-only tool' : 'a tool'} in Capabilities to enable tool calls.
+        </p>}
+        {onePass && preset!=='direct' && <Button type="button" variant="outline" size="sm"
+            onClick={()=>passInput.current?.focus()}>Edit model pass limit</Button>}
         {!visitor && preset==='smart' && !onePass && <details className="rounded-lg border px-3 py-2">
             <summary className="cursor-pointer font-medium">Smart answers</summary>
             <div className="mt-3 space-y-2">
@@ -137,7 +145,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
             {showTools && <>
                 {node('access', 3, 'Check grants')}
                 {node('denied', 3, 'If denied', true)}
-                {node('tool', 4, 'If allowed')}
+                {node('tool', 4, canCallTools ? 'If allowed' : 'Awaiting tool selection')}
                 {node('result', 5, 'Check limits')}
                 {node('stop', 5, callLabel, true)}
                 <div className="relative col-start-1 row-start-2 row-end-6 text-primary">
@@ -186,7 +194,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
                         <option value="always">All selected skills</option><option value="relevant">Relevant skills</option><option value="off">Off</option>
                     </select>
                 </label>
-                {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM matches up to three skills on this device. Hosted agents and browsers without MiniLM use keywords.</p>}
+                {loop?.skillMode === 'relevant' && <p className="text-xs text-muted-foreground">MiniLM can match up to three permitted skills. Without an encoder, the agent uses keywords.</p>}
                 <p className="text-xs text-muted-foreground">Move skills in Prompt under Instruction order.</p>
             </div>}
             {focus === 'access' && <label className="flex items-center gap-2 py-2">
@@ -253,7 +261,7 @@ export function WorkspaceLoopEditor({ visitor, loop, updateLoop, toolCount, open
                         onChange={event => updateLoop({ turnBudgetMs: event.target.value ? event.target.valueAsNumber : null })} />
                 </label>
             </div>
-            {!error && <p className="text-xs font-medium">Up to {limits.passes} model {limits.passes===1?'pass':'passes'} · {showTools ? (mode==='text'?limits.passes-1:limits.calls) : 0} tool calls
+            {!error && <p className="text-xs font-medium">Up to {limits.passes} model {limits.passes===1?'pass':'passes'} · {canCallTools ? (mode==='text'?limits.passes-1:limits.calls) : 0} tool calls
                 {loop?.turnBudgetMs ? ' · '+loop.turnBudgetMs.toLocaleString()+' ms' : ' · Runtime deadline'}
             </p>}
             {error && <p role="alert" className="text-destructive">{error}</p>}

@@ -33,6 +33,15 @@ assert(!noteOption || notes, 'Use --note-policy with --memory-notes');
 const discovery = notes || process.argv.includes('--discovery');
 assert(!discovery || system1, 'Discovery requires --catalog --system1');
 // Exercise positive matches separately so they do not prime the 93 measured turns.
+async function seedReferences(page) {
+    await page.evaluate(async () => {
+        const db=window.discoveryDb=await window.openDiscovery();
+        await db.putLocal('agent-view:revenue',{title:'Quarterly revenue forecast'});
+        await db.putLocal('builder:pages:v1',{pages:[{id:'a',title:'Catering menu',slug:'catering'}]});
+        await db.put('memory','color',{text:'The badge color is amber.'});
+    });
+}
+
 async function verifyDiscovery(page) {
     const results=await page.evaluate(async () => {
         const db=window.discoveryDb;
@@ -46,7 +55,8 @@ async function verifyDiscovery(page) {
         ]) {
             const turn={text:query};
             const found=await discoverReferences(db,query,[section],true,AbortSignal.timeout(30000),turn);
-            checks.push([section,turn.vector?.length,found.some(item=>item.name===target||item.description===target)]);
+            checks.push([section,turn.vector?.length,found.some(item=>item.name===target||item.description===target),
+                found[0]?.name===target||found[0]?.description===target]);
         }
         const skill={name:'Revenue forecast',description:'Quarterly revenue forecast',id:'finance'};
         const profile={tools:[],skills:[skill],profile:{tools:[],skills:['finance']}};
@@ -59,7 +69,7 @@ async function verifyDiscovery(page) {
         return {checks,skill:before[0]?.name,revoked:after.length,forgotten:forgotten.length};
     });
     console.log('Discovery checks',JSON.stringify(results));
-    assert(results.checks.every(([,dims,matched])=>dims===384 && matched));
+    assert(results.checks.every(([,dims,matched,top])=>dims===384 && matched && (!audit9 || top)));
     assert.equal(results.skill,'Revenue forecast');
     assert.equal(results.revoked,0);
     assert.equal(results.forgotten,0);
@@ -89,6 +99,15 @@ const files = new Map([
     [miniLMAssets.encoder.path, resolve(models, 'mini.onnx')],
     [miniLMAssets.tokenizer.path, resolve(models, 'mini.tokenizer.json')],
 ]);
+const audit9=discoveryBank==='9a';
+if (audit9 || ((discoveryBank || process.env.FB11_DIR) && process.env.FB_AUDIT_MEDIA)) {
+    if(process.env.FB11_DIR && process.env.FB_AUDIT_MEDIA)
+        files.set(visionModel.projectorPath,join(process.env.FB_AUDIT_MEDIA,visionModel.projectorUpstreamUrl.split('/').pop()));
+    for(const entry of [miniLMAssets.encoder,miniLMAssets.tokenizer,nanoModel,qwenModel,miniModel,visionModel]){
+        const name=entry.upstreamUrl.split('/').pop();
+        if (process.env.FB_AUDIT_MEDIA) files.set(entry.path,join(process.env.FB_AUDIT_MEDIA,name));
+    }
+}
 const out = !prepared && await build({
     configFile: false,
     root: pkg,
@@ -100,6 +119,12 @@ const out = !prepared && await build({
     define: { 'import.meta.env.VITE_DEPLOYMENT_MODE': '"full"' },
     esbuild: { jsx: 'automatic' },
     plugins: [
+        ...(audit9?[{name:'audit-numeric-timings',enforce:'pre',transform(code,id){
+            if(!id.endsWith('/wllamaSession.ts'))return;
+            const marker='const sample=timings';
+            assert(code.includes(marker));
+            return code.replace(marker,"if(timings) options.status?.('Audit '+JSON.stringify(timings)); "+marker);
+        }}]:[]),
         ...(runtimes && ids[0]==='qwen' && process.env.FRONTAGENT_F61_TEMPLATE
             ? [(await import('./research/frontagent-runtimes/f61-template.mjs')).fixturePlugin(process.env.FRONTAGENT_F61_TEMPLATE)] : []),
         ...(!runtimes && !discoveryBank ? [
@@ -138,7 +163,7 @@ const out = !prepared && await build({
 });
 const built = prepared?.built ?? new Map(out.output.map((a) => ['/' + a.fileName, a.code ?? a.source]));
 if (prepareOnly) {
-    const registry = await catalog.publishFixture();
+    const registry = audit9 ? [] : await catalog.publishFixture();
     await new Promise((done, fail) => process.send({ registry, built }, err => err ? fail(err) : done()));
     process.exit(0);
 }
@@ -317,6 +342,17 @@ try {
         }, 500);
         try {
             const page = await browser.newPage();
+            if (runtimes && process.env.FB11_DIR) {
+                const cores=await page.evaluate(()=>navigator.hardwareConcurrency);
+                console.log('CPU cores reported by browser',cores,'requested workers 6');
+                if(cores<6 && process.env.FB11_NATIVE_CORES!=='1'){
+                    // Match the six llama-server threads on a smaller shared CPU.
+                    // This configures worker count only. Never claim six physical CPUs.
+                    const devtools=await page.context().newCDPSession(page);
+                    await devtools.send('Emulation.setHardwareConcurrencyOverride',{hardwareConcurrency:6});
+                    console.log('Six-worker oversubscription test');
+                }
+            }
             page.on('pageerror', (err) => console.log(err.message, err.stack?.slice(0, 450)));
             page.on('console', (e) => {
                 if (e.type() === 'error') console.log(e.text().slice(0, 240));
@@ -335,18 +371,50 @@ try {
             if (catalog) {
                 if (discoveryBank) {
                     assert(discovery && ids.length===1 && !runtimes && !notes);
+                    if(audit9 && process.env.FB_AUDIT_LOCAL==='1'){
+                        await seedReferences(page);
+                        // Measure first access separately. Manual search can prepare the
+                        // component index even if the chat deadline forced lexical fallback.
+                        const cold=await page.evaluate(async()=>{
+                            const db=window.discoveryDb;
+                            const {discoverReferences,searchWorkspace}=await window.loadDiscovery();
+                            const text='responsive image and video gallery';
+                            const turn={text};
+                            const start=performance.now();
+                            const found=await discoverReferences(db,text,['Components'],true,AbortSignal.timeout(30000),turn);
+                            const elapsed=Math.round(performance.now()-start);
+                            const matched=found.some(p=>p.name==='Gallery');
+                            await searchWorkspace(db,text,'Components',true);
+                            return {matched,elapsed,vector:turn.vector?.length??0};
+                        });
+                        console.log('9A cold components',cold);
+                        assert(cold.matched);
+                        await verifyDiscovery(page);
+                        await page.evaluate(async()=>window.discoveryDb.put('memory','color',{text:'The badge color is amber.'}));
+                        const attempted=[];
+                        page.on('requestfailed',req=>attempted.push(new URL(req.url()).pathname));
+                        await page.context().setOffline(true);
+                        assert.equal(await page.evaluate(()=>navigator.onLine),false);
+                        await verifyDiscovery(page);
+                        console.log('9A offline requests',attempted);
+                        assert(attempted.every(path=>path==='/api/offline/workspace'));
+                        assert(!downloads.some(([path])=>path===active.path));
+                        console.log('9A local discovery, connected and disconnected');
+                        continue;
+                    }
+                    if(audit9){
+                        const {exercise}=process.env.FB_DISCOVERY_9D==='1'?await import('./research/frontagent-runtimes/ordinary-9d.mjs'):
+                            await import('./research/frontagent-runtimes/audit-9a-browser.mjs');
+                        await exercise(page,active.model);
+                        continue;
+                    }
                     const {exercise}=await import('./research/frontagent-runtimes/discovery.mjs');
                     await exercise(page,discoveryBank,nanoModel.model);
                     assert.deepEqual(downloads.map(([path])=>path).sort(),[miniLMAssets.encoder.path,miniLMAssets.tokenizer.path].sort());
                     continue;
                 }
                 if (discovery) {
-                    await page.evaluate(async () => {
-                        const db=window.discoveryDb=await window.openDiscovery();
-                        await db.putLocal('agent-view:revenue',{title:'Quarterly revenue forecast'});
-                        await db.putLocal('builder:pages:v1',{pages:[{id:'a',title:'Catering menu',slug:'catering'}]});
-                        await db.put('memory','color',{text:'The badge color is amber.'});
-                    });
+                    await seedReferences(page);
                     for (const {profile} of registry) profile.context={notes:true,savedViews:true,pages:true,components:true,referenceLimit:3};
                 }
                 if (notes) {

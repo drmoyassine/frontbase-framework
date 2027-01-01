@@ -320,17 +320,17 @@ await withSourceMutation(
     },
 );
 
-// C5. Cloud rate limiter — removing the guard call stops every 429.
-await withSourceMutation(
-    'cloud rate limit: rateLimitGuard invocation',
-    COMPAT_RATE_LIMIT,
-    "const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip));",
-    'const denial = null as Awaited<ReturnType<typeof rateLimitGuard>>;',
-    async () => {
-        buildPackage(PKG);
-        expectRed('cloud-rate-limit: goes red when the guard call is removed', runGate(pkgDir, 'test/cloud-rate-limit.mjs'));
-    },
-);
+// C5. Removing the limiter and sharing one counter across routes are separate failures.
+const guardCall = "const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip + ':' + bucketKey(bucket)));";
+for (const [label, replacement] of [
+    ['the guard call is removed', 'const denial = null as Awaited<ReturnType<typeof rateLimitGuard>>;'],
+    ['auth routes share a counter', "const denial = await rateLimitGuard(cfg, rlAnonPrincipal((opts?.keyPrefix ?? '') + ip));"],
+]) {
+    await withSourceMutation('cloud rate limit: ' + label, COMPAT_RATE_LIMIT, guardCall, replacement, async () => {
+        if (!buildPackage(PKG)) throw new Error('Rate limit mutation must compile');
+        expectRed('cloud-rate-limit: goes red when ' + label, runGate(pkgDir, 'test/cloud-rate-limit.mjs'));
+    });
+}
 
 // C6. Free-tier quotas — publishGate always inert → pages/deploys_monthly
 //     402s vanish while everything else keeps working. (The replacement must

@@ -23,7 +23,7 @@ export interface WorkspaceEntry {
 }
 
 /** Authoring inventory, not a public catalog dump. Never reads connected data or credentials. */
-export async function pagesWorkspace(db: DbRunner, owner: string) {
+export async function pagesWorkspace(db: DbRunner, owner: string, destination?:{id:string;badges:Map<string,Record<string,unknown>[]>}) {
     if (!owner) throw Error('workspace_owner_required');
     const store = new SitePublicationStore(db, owner), liveStore = new LiveLayoutPublicationStore(db,owner);
     const live=await liveStore.activeForServing();
@@ -76,7 +76,8 @@ export async function pagesWorkspace(db: DbRunner, owner: string) {
         const detailView=collection&&configuration?.detailViews?.[collection];
         if(detailView)views.set(detailView,views.get(detailView)??mapping?.tableName??'Saved View');
         const publishedPaths=!liveRecords&&captured&&'role' in captured?rolePaths[String(captured.role)]??[]:[];
-        const publishedPath=captured&&'originalPath' in captured?captured.originalPath:publishedPaths.length===1?publishedPaths[0]:undefined;
+        const deployed=destination?.badges.get(page.id)?.find(item=>item.engineId===destination.id);
+        const publishedPath=destination ? (deployed?new URL(String(deployed.previewUrl)).pathname:undefined) : captured&&'originalPath' in captured?captured.originalPath:publishedPaths.length===1?publishedPaths[0]:undefined;
         const unchanged = captured && !!page.is_public && stableStringify(comparable) === stableStringify(captured.layout)
             && (page.title ?? page.name) === captured.title && (page.description ?? '') === captured.description
             && (!('originalPath' in captured) || captured.originalPath === (page.is_homepage ? '/' : page.slug.startsWith('/') ? page.slug : '/' + page.slug));
@@ -84,7 +85,8 @@ export async function pagesWorkspace(db: DbRunner, owner: string) {
             kind: role === 'directory' || role === 'article-index' ? 'page' : role ? 'layout' : 'page',
             ...(role ? { role, paths, ...(!live?{serves: role === 'directory' ? (rows?.institutions.length ?? 0) + (rows?.programs.length ?? 0) : role === 'article-index' ? rows?.articles.length ?? 0 : paths.length}:{}),
                 ...(paths.length === 1 ? { path: paths[0] } : {}) } : { path: page.is_homepage ? '/' : page.slug.startsWith('/') ? page.slug : '/' + page.slug }),
-            publicationStatus: captured ? unchanged && (!(role || layout.root?.directoryLanding) || !sharedChanged) ? 'published' : 'changes-pending' : page.is_published ? 'published' : 'draft',
+            publicationStatus: destination ? (!deployed?'draft':deployed.contentHash===page.content_hash &&
+                publishedPath===(page.is_homepage?'/':'/'+page.slug.replace(/^\/+|\/+$/g,''))?'published':'changes-pending') : captured ? unchanged && (!(role || layout.root?.directoryLanding) || !sharedChanged) ? 'published' : 'changes-pending' : page.is_published ? 'published' : 'draft',
             developmentOnly: !captured && /^(Editorial migration review|Shared settings proof)/i.test(page.name), source: 'saved',
             ...(liveRecords?{liveRecords}:{}),
             ...(publishedPath?{publishedPath}:{}),

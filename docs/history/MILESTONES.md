@@ -1,3 +1,5 @@
+Framework integration · Claimed for reconciliation of Visitors & Users with main, CI, isolated consumer rollout and production verification.
+
 2026-12-31 · [CA-1–6](../evidence/serving-traffic-google.md) implemented and tested locally. Google registration, operator configuration, real consent and deployment remain open.
 
 2026-12-31 · [PERF-1–3 and INT-1–3](../evidence/serving-traffic-google.md) implemented and tested in isolation. Matched production measurements remain open.
@@ -23,6 +25,36 @@
 2026-12-29 · [Module 12](../plans/frontagent-module-12.md) added to the roadmap after Modules 9–11. Public serving measurements come first.
 
 2026-12-29 · Visitors & Users VU-0 through VU-7 reached framework review. The pinned build and deployment are independent. No npm or main release is implied. [Scope and evidence](../plans/visitors-users.md)
+
+2026-12-31 · [Cloud launch review](../evidence/cloud-launch-review.md) · Added a [first-page guide](../guides/cloud-first-page.md) and [pilot scorecard](../plans/cloud-public-launch.md#pilot-log). Signup creates an already published starter. Verify a builder’s own change in a signed-out session before counting the first publish. Pilot outcomes remain open.
+
+2026-12-31 · [Cloud concurrency](../evidence/cloud-concurrency.md) · Sustained six-request waves on the deployed Cloud API passed with a 1,132 ms p95. Two owners used separate workspaces. This result does not establish peak capacity.
+
+2026-12-31 · [Project publishing](../plans/project-engine-publishing.md) · The Cloud console and platform site now use a separate project with 15 native pages and a bound production Worker. The signed-in owner opened Homepage in Builder, verified its production engine and returned to Platform workspace with no website documents visible. [Verification and recovery](../evidence/project-engine-publishing.md).
+
+2026-12-31 · [Cloud and website deployment](../evidence/cloud-visual-qualification.md) · Verified Builder publishing, separation and withdrawal on two disposable sites. Deployed the marketing preview, root management controls and a limited recovery correction. Independent consumer checks passed. Wider acquisition remains on hold.
+
+2026-12-30 · [Cloud launch](../plans/cloud-public-launch.md) · [Free workspace publishing](../evidence/cloud-app-publishing.md) verified on the managed gateway. Signup, browser rendering and authenticated page APIs passed for two accounts. Independent consumer pins were preserved. Marketing, billing qualification and distribution follow separately.
+
+2026-12-30 · **[Public roadmap](../../ROADMAP.md) and [documentation](../README.md) prepared.** Read the installation and FrontAgent guides by version. The [post-release studies](../plans/frontagent-training.md#post-release-work) follow publication. The pinned public package matched the receipt, scaffolded 20/20 and passed npm install with lifecycle scripts disabled and a Docker configuration dry run. No service start, hosted release or model promotion.
+
+2026-12-30 · **[FrontAgent CPU and 11A–11E research checkpoint](../evidence/frontagent-11.md)** · Review branch only. Eight application paths completed the 4K regression replay. The shared page-read correction passed 100 authenticated reads and 100 denials. Stock profiles retained. Six-core browser qualification, live GPU measurements and an independent larger sample remain open. No rollout.
+
+2026-12-30 · **[FrontAgent plan reconciled through Module 10](../plans/frontagent-modules-9-11.md#program-status)** · [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98) merged at `4697aabd`. The [14 successful jobs](https://github.com/drmoyassine/frontbase-framework/actions/runs/52716067310) cover integration. Live GPU inference, image accuracy and the matched runtime matrix remain open. Next proposed work pairs 10B/10J CPU qualification with [11A stock evaluation](../plans/frontagent-training.md#11a-evaluation-design). No training, release or site upgrade.
+
+2026-12-29 · **FrontAgent 9I connected qualification and Module 10** · [PR #97](https://github.com/drmoyassine/frontbase-framework/pull/97) merged at `c57ddbba`. Authenticated Docker Qwen passed 40/40 with zero wrong sources. [10A–10J](../evidence/frontagent-10.md) are tracked in [PR #98](https://github.com/drmoyassine/frontbase-framework/pull/98). All four Docker text profiles ran. Type checks and targeted tests passed. See [integration checks](https://github.com/drmoyassine/frontbase-framework/pull/98/checks) for the exact merge candidate. Hardware and provider qualification remain incomplete. No release or consumer deployment.
+
+2026-12-29 · **[FrontAgent 9E–9I · local qualification](../evidence/frontagent-9e-9i.md)** · 9D committed at `ca21a01d`. Implementation commits `70bc6dd6` (9E), `15aa76c1` (9F), `c67ce976` (9G) and `fae45b6f` (9H) precede the 9I evidence on `codex/frontagent-9d`. Verified 19/19 previous combined requests and 10/10 new ones in Smart. Explicit library-only callers defer both steps. Two-process recovery had zero repeat sends. Workers AI passed 12/12 exact actions on the approved three-subject subset. Independent Docker replay on the VPS matched all 40 harness payload hashes and returned 40/40 exact actions. No rollout or downstream changes.
+
+2026-12-29 · **[FrontAgent 9D · ordinary Smart discovery](../evidence/frontagent-9d.md)** · [PR #96](https://github.com/drmoyassine/frontbase-framework/pull/96) merged 9C and Loop setup at `371e4050`. Subsequent 9D changes verified locally on `codex/frontagent-9d`. Nano passed 171/171 checks at 4K and six threads. The catalog replay passed 480/480 and two intercepted hosted paths each passed 133/133. Zero wrong-source selections with the combined policy. Next is 9E verified mixed execution and context composition. Live provider qualification remains in 9I. No deployment or consumer changes.
+
+2026-12-29 · **[FrontAgent 9C · local embedding checks](../evidence/frontagent-9c.md)** · Browser and native CPU MiniLM agreed on 153/153 shared guidance decisions. Six-thread Nano copied 15/18 paraphrased actions using the default profile. Zero wrong-source selections. Live Docker and external provider checks remain open. Next is 9D ordinary discovery, followed by verified mixed requests in 9E.
+
+2026-12-29 · **[FrontAgent 9B · local permission checks](../evidence/frontagent-9b.md)** · 72/72 adapter cases, 60/60 record checks and four real browser revocations before display passed. Zero wrong-source selections. 9C is next. Automatic discovery, verified combined turns and live hosted qualification remain open.
+
+2026-12-29 · **[FrontAgent 9A local baseline](../evidence/frontagent-9a.md)** · Seven Studio tabs audited. Visitor answer selection corrected locally. Ordinary knowledge discovery and combined requests remain open. Next is 9B permission validation before ranking. Live Docker and remote qualification remain in 9I. No rollout change.
+
+2026-12-27 · **[FrontAgent Modules 9–11](../plans/frontagent-modules-9-11.md) · planning complete, implementation pending.** Start with 9A tracing one published profile across browser, Docker and remote paths. Module 10 qualifies portable compute and models. Module 11 remains deferred research. No change to the 0.8.0 rollout or standing holds.
 
 2026-12-24 - **FrontAgent npm 0.7.0 published on dist-tag latest; closure sprint PR #91 (246c1cd5) merged and Study in USA + the VPS redeployed.** [Evidence](../evidence/npm-0.7.0-published.json) · [Progress checkpoint](../evidence/frontagent-release-progress.md). All eleven @frontbase-framework packages at 0.7.0 (source f8e2ca3c: the candidate branch with PR #91 merged); registry integrity values byte-match the local archives. Frontbase Cloud stays on c9ceba01 until its Linux-built admin console can be rebuilt (needs npm reachable on the build host, which failed earlier and is the recorded resume path). Owner-confirmed publication.
 

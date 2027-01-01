@@ -55,7 +55,7 @@ export function VisitorKnowledge({policy,change}:PolicyProps) {
     const answers=policy.answers;
     return <section className="space-y-3 rounded-lg border p-4 text-sm">
         <h4 className="font-medium">Public answer lookup</h4>
-        <p className="text-xs text-muted-foreground">Add public topics and answers the agent can look up by keyword. Every entry is visible to visitors.</p>
+        <p className="text-xs text-muted-foreground">Add public topics and answers the agent can look up by keyword. Every entry is visible to visitors. For similar titles, such as North returns and South returns, ask visitors to specify which one.</p>
         <Entries items={answers} kind="answer" change={answers=>change({...policy,answers})}/>
         <p className="text-xs text-muted-foreground">Lookup is available for Smart and Tool loop when multiple model passes are allowed.</p>
     </section>;

@@ -10,7 +10,7 @@ import type { KeyValueStore } from '../store.js';
 import { guardedExternalFetch, type ApiFetch } from '../external-http.js';
 import { translationModels } from '../translation-models.js';
 import { notebookCredential, runtimeId } from './kaggle-inference.js';
-import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey, workspaceRunGrant } from './workspace-agent-profile.js';
+import { canPreviewWorkspaceDraft, defaultWorkspaceAgentPrompt, workspaceAgentProfile, profileKey, workspaceRunGrant, hostedDiscovery } from './workspace-agent-profile.js';
 
 import { spaceReplyTokens } from './huggingface-app.js';
 import { listSpaces, spaceChat, spaceKind } from './huggingface-spaces.js';
@@ -48,6 +48,8 @@ type App = Hono<{Variables:ConsoleAuthVars}>;
 type WorkspaceAIContent = string | ({type:'text';text:string}|{type:'image_url';image_url:{url:string}})[];
 export type WorkspaceAIInput = { messages: { role: string; content: WorkspaceAIContent }[]; stream: true; max_tokens: number; temperature?:number; top_p?:number; system?: string; tools?: unknown[]; tool_choice?: unknown };
 export interface WorkspaceAI {
+    /** Explicit transport opt-in. Workers AI uses an options object instead. */
+    acceptsAbortSignal?: boolean;
     /** Only a persistent Docker host can opt into polling approved reviews. */
     reviewClock?:(tick:()=>Promise<void>)=>void;
     contextWindow?: number;
@@ -86,7 +88,7 @@ export async function cloudflareConnection(config:Record<string,unknown>, reques
 export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store, kv:(t:string)=>KeyValueStore,
     request:ApiFetch, now:()=>string, binding?:WorkspaceAI, personas?: import('../remote-agent-personas.js').RemoteAgentPersonas,
     connect?: import('../memory-bridge.js').WorkspaceLink, modelFetch:ApiFetch=request,
-    db?:import('@frontbase/edge-infra').DbRunner) {
+    db?:import('@frontbase/edge-infra').DbRunner, discovery?:import('./workspace-guidance.js').WorkspaceDiscovery) {
     const schedule=db && binding?.hosted && binding.model && binding.reviewClock
         ? import('./workspace-schedule.js').then(({reviewSchedules})=>reviewSchedules(db, binding, now, ()=>reviewers('_root')))
         : undefined;
@@ -420,9 +422,9 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                         return spaceChat(stores(t),source!.account!,source!.id.slice(6),payload.messages,request,signal);
                     if(source!.provider==='binding') {
                         signal.throwIfAborted();
-                        // Docker accepts a signal. Workers AI's third parameter is a
+                        // Docker and opted-in adapters accept a signal. Workers AI's third parameter is a
                         // binding options object and does not accept an AbortSignal.
-                        const body = binding!.hosted ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
+                        const body = binding!.hosted || binding!.acceptsAbortSignal ? await binding!.run(model,payload,signal) : await binding!.run(model,payload);
                         if (signal.aborted) {
                             await body.cancel().catch(()=>{});
                             signal.throwIfAborted();
@@ -450,6 +452,9 @@ export function registerWorkspaceModels(app:App, stores:(t:string)=>Phase2Store,
                     return await runHostedWorkspaceHarness({
                         ...(source.provider==='huggingface'&&{fixedReplyLimit:spaceReplyTokens}),
                         ...(link&&{memory:link.memory,linked:true}),
+                        ...(discovery && !linked && !preview && !body.data.handoff && !reviewer && !imageCount && {
+                            discovery:(tag:string,signal:AbortSignal)=>hostedDiscovery(discovery,raw,c.get('principal'),t,kv(t),tag,destination,signal),
+                        }),
                         request:raw, reviewed:attempt, dispatch:request=>app.fetch(request), canInspect:canPreviewWorkspaceDraft(c.get('principal')),
                         identity:{store:kv(t),tenant:t,owner:profileKey(c.get('principal'))??'',source:source.id,model},
                         modelWindow:source.provider==='binding' ? binding?.contextWindow ?? (source.hosted ? 4096 : undefined) : undefined,

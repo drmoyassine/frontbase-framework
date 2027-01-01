@@ -9,9 +9,10 @@ const sources = [['notes','Notes'],['pages','Saved pages'],['savedViews','Saved 
 /** Only the local model sees these excerpts. They are never added to the saved transcript. */
 export async function localReferenceTurn(messages: BrowserAgentMessage[], settings: WorkspaceAgentProfile,
     signal: AbortSignal, semantic: boolean, turn?:TurnQuery,notes?:NotePolicy,
-    fragments?:import('@frontbase/agent/control-plane').ContextFragment[]) {
+    fragments?:import('@frontbase/agent/control-plane').ContextFragment[],storageUnavailable?:()=>void) {
     const db = currentWorkspaceOffline(), current = messages.at(-1);
     const config = settings.profile?.context;
+    if(!db)storageUnavailable?.();
     if (!db || !config || current?.role !== 'user') return messages;
     const sections = sources.filter(([flag])=>config[flag] && (flag!=='notes'||!config.memory||config.memory.preset==='personal')).map(([,section])=>section);
     // For a single personal note, reuse the evidence filter and compact quote

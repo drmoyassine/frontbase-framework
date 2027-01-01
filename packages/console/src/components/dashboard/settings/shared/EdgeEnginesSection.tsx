@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import api from '@/services/api-service';
 import { DeploymentBindingsDialog } from './DeploymentBindingsDialog';
 import React, { useState, useMemo } from 'react';
@@ -136,7 +137,7 @@ export function EdgeEnginesSection() {
     const inventoryError = providerError || lightningQueries.some(q=>q.isError) || inventories.some(q => q.isError);
     const empty = !pending && !inventoryError && engines.length === 0 && lightning.length === 0 && notebooks.length === 0;
 
-    const selectableEngines = filteredEngines.filter(e => !e.is_system);
+    const selectableEngines = filteredEngines.filter(e => !e.is_system && !e.project_target);
     const allSelected = selectableEngines.length > 0 && selectableEngines.every(e => selectedIds.has(e.id));
     const toggleSelectAll = () => toggleSelectAllFn(selectableEngines);
 
@@ -284,7 +285,7 @@ export function EdgeEnginesSection() {
                                     // Point 1: Read-only check for community engine
                                     const isCommunityShared = !!engine.is_shared;
                                     const isReadOnlyForTenant = isCloud() && !isMaster && isCommunityShared;
-                                    const canManage = !engine.is_system && !isReadOnlyForTenant;
+                                    const canManage = !engine.is_system && !engine.project_target && !isReadOnlyForTenant;
 
                                     return (
                                         <EdgeResourceRow
@@ -297,6 +298,7 @@ export function EdgeEnginesSection() {
                                             onSelectChange={() => toggleSelect(engine.id)}
                                             showSelectSpacer={!canManage}
                                             badges={<>
+                                                {engine.project_target && <Badge variant="outline">{engine.environment}</Badge>}
                                                 {engine.is_system && (
                                                     <Badge variant="outline" className="text-[10px] h-5 py-0 bg-amber-500/5 text-amber-500 border-amber-500/20">
                                                         <Shield className="h-3 w-3 mr-1" /> System
@@ -341,6 +343,7 @@ export function EdgeEnginesSection() {
                                             </>}
                                             metadata={
                                                 <div className="flex items-center gap-1.5 text-[10px]">
+                                                    {engine.project_target && <a href={engine.url} target="_blank" rel="noopener noreferrer" className="underline">{engine.url}</a>}
                                                     {engine.sync_status === 'synced' && (
                                                         <Badge variant="outline" className="text-[10px] h-5 py-0 bg-green-500/5 border-green-500/20 text-green-400">✓ Synced</Badge>
                                                     )}
@@ -378,7 +381,7 @@ export function EdgeEnginesSection() {
                                                             ]}} />
                                                         <EdgeEndpointDialog local engineName={engine.name} engineUrl={engine.url} engineId={engine.id}/>
                                                     </>}
-                                                    {engine.move_status === 'moved_out' ? (
+                                                    {engine.project_target ? <Button asChild size="sm" variant="outline"><Link to="/pages">Manage pages</Link></Button> : engine.move_status === 'moved_out' ? (
                                                         <MoveResolutionControls engine={engine} />
                                                     ) : (
                                                         <>

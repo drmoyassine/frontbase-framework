@@ -15,6 +15,44 @@ const props={scope:'first',tag:'a'.repeat(64),loop:{recoveryModels:targets},sour
     message:{id:'m1',text:'Keep private',failed:true}};
 afterEach(()=>{cleanup();send.mockReset();vi.restoreAllMocks()});
 
+it('resumes only after a second click with the exact same approved message and ID',async()=>{
+    const sent:WorkspaceRunCommand[]=[];
+    send.mockImplementation(async(_path,options)=>{
+        const cmd=JSON.parse(options.body);
+        sent.push(cmd);
+        return cmd.hybrid==='status'?{after:null,run:null}:{after:cmd.id,run:{id:cmd.id,
+            mode:'recovery',state:cmd.resume?'completed':'interrupted',attempt:1,destination:targets[0],
+            resumable:!cmd.resume,reply:cmd.resume?'Resumed':undefined}};
+    });
+    render(<WorkspaceTransfers {...props}/>);
+    fireEvent.click(screen.getByText('Review fallback models'));
+    const button=screen.getByText('Send to approved models');
+    await waitFor(()=>expect(button).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Fallback message'),{target:{value:'Original approval'}});
+    fireEvent.click(button);
+    const confirm=await screen.findByText('Resume approved request');
+    expect(sent).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('Fallback message'),{target:{value:'Different'}});
+    fireEvent.click(confirm);
+    expect(await screen.findByText('Resumed')).toBeVisible();
+    expect(sent[2]).toMatchObject({hybrid:'start',resume:true,text:'Original approval'});
+    if(sent[1].hybrid==='start')expect(sent[2]).toEqual({...sent[1],after:sent[1].id,resume:true});
+});
+
+it('requires an explicit choice for transferring a reply',async()=>{
+    vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json([]));
+    send.mockResolvedValue({after:null,run:null});
+    const sources=[{id:'binding:local-edge',provider:'binding',kind:'CPU' as const,model:'beta',hosted:true,name:'Docker'}];
+    render(<WorkspaceTransfers {...props} sources={sources} loop={{handoff:'ask'}}/>);
+    fireEvent.click(screen.getByText('Ask a hosted model'));
+    fireEvent.change(screen.getByLabelText('Hosted destination'),{target:{value:'binding:local-edge'}});
+    await waitFor(()=>expect(screen.getByText('Run in background')).toBeEnabled());
+    fireEvent.click(screen.getByLabelText(/Let the destination/));
+    fireEvent.click(screen.getByText('Hand off reply'));
+    await waitFor(()=>expect(send).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(send.mock.calls[1][1].body)).toMatchObject({transfer:true,targets:[targets[1]]});
+});
+
 it('only sends the reviewed replacement on explicit fallback, then retrieves the same result on remount',async()=>{
     const calls:WorkspaceRunCommand[]=[];
     let id:string|undefined;
