@@ -1,4 +1,4 @@
-1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. Production qualification, client registration and Google consent tracked separately.
+1 January 2027 · [P1 verification](../evidence/traffic-p1.md). Private page audits, localized discovery evidence and consented win rates implemented. PR #107 deployed to the independent consumer, Cloud and VPS. Keep live Google consent, Cloudflare report reconnection and a full post-release day open.
 
 1 January 2027 · [Integrated release and next work](../plans/integrated-analytics-rollout.md). PR #105 merged, CI green, and all three instances updated. Study in USA remains separately pinned. Production checks were anonymous.
 
