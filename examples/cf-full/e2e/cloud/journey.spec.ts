@@ -190,7 +190,9 @@ test('two customers: browser signup, sessions, publish/reload, isolation, billin
             await a.goto(`${origin}/admin/settings?tab=plan`);
             await a.getByRole('button', {name:'Change plan'}).click();
             await expect(a.getByText('Choose a plan', {exact:true})).toBeVisible();
+            await a.getByRole('link', {name:'Visitors & Users',exact:true}).click();
             await a.getByRole('tab', {name:'Team',exact:true}).click();
+            await expect(a).toHaveURL(`${origin}/admin/users?tab=team`);
             await a.reload();
             await a.getByLabel('Teammate email').fill(`invited-${run}@example.test`);
             await a.getByRole('button', {name:'Create invite link'}).click();
@@ -213,6 +215,7 @@ test('two customers: browser signup, sessions, publish/reload, isolation, billin
                 await viewer.getByRole('button', {name:'Accept & Join'}).click();
                 await expect(viewer).toHaveURL(`${origin}/admin/dashboard`);
                 await viewer.goto(`${origin}/admin/settings?tab=team`);
+                await expect(viewer).toHaveURL(`${origin}/admin/users?tab=team`);
                 await expect(viewer.getByText(/Only workspace owners and administrators/)).toBeVisible();
                 await expect(viewer.getByLabel('Teammate email')).toHaveCount(0);
                 expect((await api(viewer, '/api/tenants/me/invites')).status).toBe(403);
