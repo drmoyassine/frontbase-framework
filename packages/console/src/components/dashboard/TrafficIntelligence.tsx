@@ -1,5 +1,6 @@
 import React,{useEffect,useState,useRef} from 'react';
 import {CloudflareReporting} from './CloudflareReporting';
+import {reportingSources,reportingPath,reportingProviders,type ReportingStatus} from './reportingCatalog';
 import {getApiBase} from '@/lib/edition';
 import {HelpLabel} from '@/components/ui/context-help';
 import {Button} from '@/components/ui/button';
@@ -15,7 +16,7 @@ async function request(path:string,method='GET',body?:unknown){
  return data;
 }
 export function useReportingCapabilities(setup:boolean){
- const [status,set]=useState<Record<string,string>>({}),[message,say]=useState(''),[busy,wait]=useState(true);
+ const [status,set]=useState<ReportingStatus>({}),[message,say]=useState(''),[busy,wait]=useState(true);
  const [ready,loaded]=useState(false);
  const setupStarted=useRef(false);
  async function refresh(){
@@ -49,34 +50,20 @@ export function useReportingCapabilities(setup:boolean){
       }catch(e){say((e as Error).message)}finally{wait(false)}
     })();
  },[setup]);
- async function connect(kind:string,form?:HTMLFormElement){
+ async function connect(form?:HTMLFormElement){
   wait(true);say('');
   try{
    const fields=form?Object.fromEntries([...new FormData(form).entries()].filter(([,v])=>v)):undefined;
-   const data=await request('providers/'+kind,form?'POST':'DELETE',fields);
+   await request('providers/cloudflare',form?'POST':'DELETE',fields);
    form?.reset();
-   if(data.url){window.location.assign(data.url);return}
    say(form?'Connected. Reports are available in Visitors & Users.':'Disconnected. Revoke access at the provider if no longer needed.');await refresh();
   }catch(e){say((e as Error).message)}finally{wait(false)}
  }
- const field=(name:string,label:string,placeholder:string,optional=false,password=false)=><label className="block text-sm">{label}
-  <input className={input} name={name} required={!optional} placeholder={placeholder} type={password?'password':'text'} autoComplete="off"/></label>;
  const cloudflare=(id?:string,manual=false)=>
    <CloudflareReporting key={JSON.stringify([id,status.host,status.connection])} initial={id} tokenOnly={manual} status={status} busy={busy}
       review={body=>request('providers/cloudflare/review','POST',body)}
-      discover={body=>request('providers/cloudflare/discover','POST',body)} connect={form=>connect('cloudflare',form)}/>;
- const google=<form className={panel} onSubmit={e=>{e.preventDefault();void connect('google',e.currentTarget)}}>
-    <h3 className="font-semibold">Google Analytics &amp; Search Console</h3>
-    {status.property||status.site?<><p className="break-all text-sm">{[status.property,status.site].filter(Boolean).join(' · ')}</p>
-      <Button disabled={busy} variant="outline" type="button" onClick={()=>void connect('google')}>Disconnect</Button></>:<>
-      <p className={muted}>Register this HTTPS redirect URI for a Google web OAuth client. Enable the relevant APIs. Provide one or both reporting properties.</p>
-      <code className="block break-all text-xs">{window.location.origin}/api/visitors/providers/google/callback</code>
-      {field('client','Client ID','…apps.googleusercontent.com')}{field('secret','Client secret','OAuth client secret',false,true)}
-      {field('property','GA4 property number','123456789',true)}{field('site','Search Console property','sc-domain:example.org or https://example.org/',true)}
-      <Button disabled={busy}>Authorize Google</Button>
-    </>}
-   </form>;
- return {status,ready,message,busy,refresh,cloudflare,google};
+      discover={body=>request('providers/cloudflare/discover','POST',body)} connect={connect}/>;
+ return {status,ready,message,busy,refresh,cloudflare};
 
 }
 
@@ -86,10 +73,11 @@ export function Findings({items}:{items:Finding[]}){
   <h4 className="font-medium">{v.title}</h4><p className="text-sm font-medium tabular-nums">{v.evidence}</p><p className={muted}>{v.action}</p>
  </article>)}</div>
 }
-const reports=[['analytics','Acquisition & engagement'],['returning','New and returning'],['journey','Acquisition by device'],['realtime','Real-time'],['ads','Linked Ads'],['search','Search Console'],['inspection','URL inspection'],['cloudflare','Cloudflare']];
 export function ProviderReport({days}:{days:number}){
  const [kind,select]=useState('analytics'),[path,edit]=useState('/'),[busy,wait]=useState(false),[info,say]=useState('');
- const [connections,connected]=useState<Record<string,string>>();
+ const [connections,connected]=useState<ReportingStatus>();
+ const source=reportingSources.find(s=>s.reports.some(([id])=>id===kind))!;
+ const linked=connections&&source.resource(connections);
  useEffect(()=>{let live=true;request('providers/status').then(s=>{if(live)connected(s)}).catch(()=>{if(live)say('Connection status unavailable')});return ()=>{live=false}},[]);
  const [result,set]=useState<{scope:string;note:string;at:string;rows:[string,number][]}>();
  const load=async()=>{
@@ -100,17 +88,20 @@ export function ProviderReport({days}:{days:number}){
  return <section className={panel}>
   <h3 className="font-semibold"><HelpLabel label="Provider reports" text="Native totals above count layouts. Compare external metrics independently. Reports refresh within one minute, subject to provider delay."/></h3>
   {connections&&<div className="flex flex-wrap gap-2 text-sm">
-   <span className="rounded-md bg-muted px-3 py-2">Cloudflare · {connections.reconnect?'Reconnect required':connections.host?connections.host+' / '+connections.worker:'Disconnected'}</span>
-   <span className="rounded-md bg-muted px-3 py-2">GA4 · {connections.property||'Disconnected'}</span>
-   <span className="rounded-md bg-muted px-3 py-2">Search Console · {connections.site||'Disconnected'}</span>
+   {reportingSources.map(s=><span key={s.id} className="min-w-0 break-all rounded-md bg-muted px-3 py-2">{s.label} · {s.resource(connections)||(s.id==='cloudflare'&&connections.reconnect?'Reconnect required':'Disconnected')}</span>)}
   </div>}
-  <p className={muted}>Connect reporting sources in Settings → Connected Accounts. Google excludes known bots. Provider totals use their own windows and cannot be added to layout requests.</p>
+  <p className={muted}>Each provider uses its own reporting window. Keep these totals separate from layout requests. Connecting reports leaves tracking unchanged.</p>
   <div className="flex gap-3 flex-wrap items-center">
    <select className={input+' sm:max-w-xs'} aria-label="Report source" value={kind} disabled={busy} onChange={e=>{select(e.target.value);set(undefined);say('')}}>
-     {reports.map(([k,label])=><option key={k} value={k}>{label}</option>)}
+     {reportingSources.map(s=><optgroup key={s.id} label={s.label}>
+       {s.reports.map(([k,label])=><option key={k} value={k}>{label}</option>)}
+     </optgroup>)}
    </select>
    {kind==='inspection'&&<input aria-label="Canonical path" className={input+' sm:max-w-xs'} placeholder="/published-page/" value={path} disabled={busy} onChange={e=>{edit(e.target.value);set(undefined)}}/>}
-   <Button disabled={busy} onClick={load}>{busy?'Checking…':'Load report'}</Button>
+   {linked&&<Button disabled={busy} onClick={load}>{busy?'Checking…':'Load report'}</Button>}
+   <Button asChild variant={linked?'outline':'default'}><a href={reportingPath(source)}>
+     {linked?'Manage':connections?'Connect':'Set up'} {reportingProviders[source.provider].name}
+   </a></Button>
   </div>
   <p role="status" className={muted}>{info}</p>
   {result&&<><h4 className="break-all font-medium">{result.scope}</h4><p className={muted}>{result.note} · Retrieved {result.at}</p>

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {registerGoogleSetup,reportingHost,readToken,type GoogleReportingHost,type GoogleLink} from './google-setup.js';
 import {classifyRequest,type Purpose} from './traffic-signals.js';
 import type {Phase2Store} from '../db/phase2-store.js';
 import {deploymentReport,discoverCloudflare,providerId,reportingSource,resourceId,workerName} from './connected-cloudflare.js';
@@ -18,12 +19,14 @@ const google=z.object({client:z.string().max(256).regex(/^[a-z0-9-]+\.apps\.goog
 const id=resourceId;
 const cf=z.object({token:privateValue,account:id,zone:id,host:dns,worker:workerName}).strict();
 const linked=cf.omit({token:true}).extend({connection:providerId}).strict();
-type Google=z.infer<typeof google>&{refresh:string};
+type Google=GoogleLink;
 type CF=z.infer<typeof cf>;
 type Remote=(url:string,init:RequestInit)=>Promise<any>;
 const request=(send:ApiFetch):Remote=>async(url,init)=>{
     const res=await guardedExternalFetch(send,url,{...init,signal:AbortSignal.timeout(10000),redirect:'error'});
     if(!res.ok)throw Error(res.status===429?'quota':res.status===401||res.status===403?'denied':'unavailable');
+    const siteAddition=init.method==='PUT'&&url.startsWith('https://www.googleapis.com/webmasters/v3/sites/');
+    if(siteAddition&&!res.body)return {};
     const reader=res.body?.getReader();
     if(!reader)throw Error('unavailable');
     const decoder=new TextDecoder();
@@ -37,7 +40,7 @@ const request=(send:ApiFetch):Remote=>async(url,init)=>{
             raw+=decoder.decode(chunk.value,{stream:true});
         }
     }finally{await reader.cancel().catch(()=>{})}
-    return JSON.parse(raw+decoder.decode());
+    return siteAddition&&!size?{}:JSON.parse(raw+decoder.decode());
 };
 const post=(token:string,body:object):RequestInit=>({method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});
 const tokenUrl='https://oauth2.googleapis.com/token';
@@ -48,8 +51,8 @@ const googleToken=async(send:Remote,g:z.infer<typeof google>,args:Record<string,
 type Line=[string,number];
 const clean=(s:unknown)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').slice(0,120);
 const num=(v:unknown)=>{const n=Number(v);if(!Number.isFinite(n))throw Error('invalid');return n};
-export async function googleReport(send:Remote,g:Google,kind:string,days:number,path?:string){
-    const {token}=await googleToken(send,g,{refresh_token:g.refresh,grant_type:'refresh_token'});
+export async function googleReport(send:Remote,g:Google,kind:string,days:number,path?:string,tenant='',host?:ReturnType<typeof reportingHost>){
+    const token=await readToken(send,g,tenant,host);
     const rows:Line[]=[];
     if(kind==='search'||kind==='inspection'){
         if(!g.site)throw Error('denied');
@@ -187,7 +190,8 @@ async function diagnose(send:Remote,c:CF){
     const missing=Object.keys(checks).filter(key=>checks[key]!=='Verified');
     return missing.length?'Check '+missing.join(' and ')+' and the selected resources. Update permissions or reconnect.':'Check the selected resources and reporting window.';
 }
-export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store){
+export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store,config?:GoogleReportingHost){
+    const host=reportingHost(config,fetcher);
     const root='/api/visitors/providers',send=request(fetcher);
     const cache=new Map<string,{until:number;result:object}>();
     function store(tenant:string,kind:string){
@@ -204,6 +208,12 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         return {read,async clear(blob:string){
             cache.clear();
             return 1===await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=? AND value=?',[tenant,key,blob]);
+        },async replace(previous:string,data:object){
+            const blob=await cipher.encrypt(JSON.stringify({key,tenant,data,version:crypto.randomUUID()}));
+            if(!cipher.isEncrypted(blob))throw Error('denied');
+            cache.clear();
+            return 1===await db.exec('UPDATE settings SET value=?,updated_at=? WHERE tenant_slug=? AND key=? AND value=?',
+                [blob,new Date().toISOString(),tenant,key,previous]);
         },async save(data:object,initial=false){
             const blob=await cipher.encrypt(JSON.stringify({key,tenant,data,version:crypto.randomUUID()}));
             if(!cipher.isEncrypted(blob))throw Error('denied');
@@ -227,7 +237,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
         const ref=edge?.data?.connection;
         const current=ref?await reportingSource(stores(tenant),ref).catch(()=>null):undefined;
-        return c.json({property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
+        return c.json({...(host&&host.origin===new URL(c.req.url).origin&&{googleManaged:true}),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
             ...(ref&&{connection:ref,label:current?.label,reconnect:!current})});
     });
     app.post(root+'/cloudflare/review',async c=>{
@@ -296,6 +306,10 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
             return c.json({connected:true});
         }catch{return c.json({detail:'Connection changed or unavailable. Check encrypted storage or reconnect Cloudflare.'},422)}
     });
+    const finishGoogle=registerGoogleSetup(app,store,send,host,async (cfg,tenant)=>{
+        if(cfg.property)await googleReport(send,cfg,'analytics',1,undefined,tenant,host);
+        if(cfg.site)await googleReport(send,cfg,'search',1,undefined,tenant,host);
+    });
     const callback=root+'/google/callback';
     app.post(root+'/google',async c=>{
         const parsed=google.safeParse(await c.req.json().catch(()=>null));
@@ -312,6 +326,8 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
             scope:scopes.join(' '),state,code_challenge:challenge,code_challenge_method:'S256',access_type:'offline',prompt:'consent'})});
     });
     app.get(callback,async c=>{
+        const finished=await finishGoogle(c);
+        if(finished)return finished;
         const pending=store(c.get('tenant'),'pending'),actor=c.get('principal')?.user as {id?:string;sub?:string};
         const p=await pending.read(),a=p?.data,code=c.req.query('code');
         if(!a||!code||a.expires<=Date.now()||a.actor!==(actor.id??actor.sub)||a.origin!==new URL(c.req.url).origin||a.state!==c.req.query('state')||!await pending.clear(p.blob))
@@ -328,7 +344,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     app.delete(root+'/:service',async c=>{
         const name=c.req.param('service')??'';
         if(!['google','cloudflare'].includes(name))return c.body(null,404);
-        for(const k of name==='google'?['pending','google']:[name]){
+        for(const k of name==='google'?['selection','pending','google']:[name]){
             const s=store(c.get('tenant'),k),v=await s.read();
             if(v&&!await s.clear(v.blob))return c.json({detail:'Connection changed. Refresh.'},409);
         }
@@ -344,15 +360,19 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const resolve=()=>reportingSource(stores(tenant),ref).catch(()=>null);
         const live=ref?await resolve():undefined;
         if(ref&&!live)return c.json({detail:'Cloudflare connection unavailable. Reconnect it in Connected Accounts.'},409);
-        const hit=ref?undefined:cache.get(key);
+        const uncached=ref||grant.data.scopes;
+        const hit=uncached?undefined:cache.get(key);
         if(hit&&hit.until>Date.now())return c.json(hit.result);
         try{
             const config=live?{token:live.token,host:grant.data.host,worker:grant.data.worker,zone:grant.data.zone,account:grant.data.account}:grant.data;
-            const data=kind==='cloudflare'?await edgeReport(send,config,days):await googleReport(send,grant.data,kind,days,c.req.query('path'));
+            const originalRefresh=grant.data.refresh;
+            const data=kind==='cloudflare'?await edgeReport(send,config,days):await googleReport(send,grant.data,kind,days,c.req.query('path'),tenant,host);
             if(live&&live.revision!==(await resolve())?.revision)throw Error('denied');
-            if((await s.read())?.version!==grant.version)throw Error('denied');
+            if(grant.data.refresh!==originalRefresh){
+                if(!await s.replace(grant.blob,grant.data))throw Error('denied');
+            }else if((await s.read())?.version!==grant.version)throw Error('denied');
             const result={...data,at:new Date().toISOString()};
-            if(ref)return c.json(result);
+            if(uncached)return c.json(result);
             if(cache.size>=32)cache.delete(cache.keys().next().value!);
             cache.set(key,{result,until:Date.now()+(kind==='realtime'?10000:60000)});
             return c.json(result);

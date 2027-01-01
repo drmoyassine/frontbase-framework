@@ -171,7 +171,12 @@ it('keeps sampled provider estimates separate from native segments',async()=>{
     fn.mockResolvedValueOnce(Response.json({host:'example.test',worker:'demo'}));
     press('Providers');
     await screen.findByText(/example.test/);
+    expect(screen.getByRole('link',{name:'Connect Google'}).getAttribute('href')).toBe('/frontbase-admin/settings?tab=accounts&report=google&source=analytics');
+    expect(screen.queryByText('Load report')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Report source'),{target:{value:'inspection'}});
+    expect(screen.getByRole('link',{name:'Connect Google'}).getAttribute('href')).toContain('report=google&source=search');
     fireEvent.change(screen.getByLabelText('Report source'),{target:{value:'cloudflare'}});
+    expect(screen.getByRole('link',{name:'Manage Cloudflare'}).getAttribute('href')).toContain('report=cloudflare');
     fn.mockResolvedValueOnce(Response.json({scope:'Edge traffic',at:'2026-12-28',note:'Sampled edge estimates. Names and purposes describe the same requests. Group limit reached.',
       rows:[['Bingbot · claimed requests',135],['Search · declared bot requests',135]]}));
     press('Load report');

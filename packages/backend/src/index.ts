@@ -356,6 +356,7 @@ export {providerOAuthVault,type OAuthVault} from './provider-oauth-vault.js';
 export {refreshOAuthAuthorization,revokeOAuthAuthorization,expiringAuthorization} from './provider-oauth-refresh.js';
 export {importProviderOAuth} from './provider-oauth-import.js';
 export {resolveProviderBindingCredentials,resolveProviderOAuthCredentials} from './provider-oauth-bindings.js';
+export {createGoogleReportRelayClient,createGoogleReportRelay,type GoogleReportRelayClient} from './google-report-relay.js';
 export {createProviderOAuthRelay,type OAuthRelayDeps,type OAuthRelayTarget} from './provider-oauth-relay.js';
 export {sqlOAuthRelayVault,sqlOAuthNativeClaims} from './provider-oauth-relay-store.js';
 export {relayTargetPolicy} from './provider-oauth-relay-target.js';

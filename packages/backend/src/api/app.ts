@@ -122,6 +122,7 @@ import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
 export interface CreateApiAppDeps {
+    googleReporting?: import('./google-setup.js').GoogleReportingHost;
     offlineLists?: string;
     mcpEdgeCatalog?: unknown;
     marketplace?: Omit<MarketplaceHost,'cloud'>;
@@ -721,7 +722,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         }
         : undefined;
     registerTraffic(app, runner, now,resolvePublicFields);
-    registerReports(app, runner, secretCipher, externalFetch,phase2For);
+    registerReports(app, runner, secretCipher, externalFetch,phase2For,deps.googleReporting);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

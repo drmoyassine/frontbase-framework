@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {Button} from '@/components/ui/button';
+import type {ReportingStatus} from './reportingCatalog';
 import {HelpLabel} from '@/components/ui/context-help';
 import {useEdgeProviders} from '@/hooks/useEdgeInfrastructure';
 import {ConnectProviderDialog} from './settings/shared/ConnectProviderDialog';
@@ -7,7 +8,7 @@ import {ConnectProviderDialog} from './settings/shared/ConnectProviderDialog';
 type Option={id:string;name:string};
 type Inventory={accounts:Option[];account?:string;zones:Option[];workers:string[];suggested?:string;warnings:string[]};
 type Review={checks:Record<string,string>;inventory:Inventory|null};
-type Props={review:(body:object)=>Promise<Review>;status:Record<string,string>;initial?:string;tokenOnly?:boolean;busy:boolean;
+type Props={review:(body:object)=>Promise<Review>;status:ReportingStatus;initial?:string;tokenOnly?:boolean;busy:boolean;
  discover:(body:object)=>Promise<Inventory>;connect:(form?:HTMLFormElement)=>Promise<void>};
 const input='mt-1 block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm';
 const muted='text-xs leading-5 text-muted-foreground';

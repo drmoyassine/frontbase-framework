@@ -1,3 +1,4 @@
+import {createGoogleReportRelay} from '../../../packages/backend/src/google-report-relay.js';
 import {createProviderOAuthRelay} from '../../../packages/backend/src/provider-oauth-relay.js';
 import {sqlOAuthRelayVault,sqlOAuthNativeClaims,sqlOAuthNativeReceiver,sqlOAuthReceiverRegistration} from '../../../packages/backend/src/provider-oauth-relay-store.js';
 import {relayTargetPolicy,publicNativeRelayTargetPolicy} from '../../../packages/backend/src/provider-oauth-relay-target.js';
@@ -32,9 +33,27 @@ async function service(env:Env){
     const ownerClient=env.FRONTBASE_VERCEL_OWNER_CLIENT_ID,ownerSecret=env.FRONTBASE_VERCEL_OWNER_CLIENT_SECRET;
     if(ownerSecret!==undefined&&(typeof ownerSecret!=='string'||typeof ownerClient!=='string'))throw Error('incomplete_setup_owner_client');
     const identity=typeof ownerClient==='string'?createSetupOwnerIdentityRelay({origin:env.FRONTBASE_PUBLIC_ORIGIN,clientId:ownerClient,...(typeof ownerSecret==='string'?{clientSecret:ownerSecret}:{}),cipher,vault,fetch:transport,admit:policy.admit,verifyReceiver:await sqlOAuthNativeReceiver(runner)}):undefined;
-    return {app,vault,permit,native,identity};
+    // Optional and independent of provider-native enrollment. Invalid Google
+    // configuration disables these routes without breaking the other providers.
+    const google=async(request:Request,env:Env)=>{
+        const clientId=env.FRONTBASE_GOOGLE_REPORT_CLIENT_ID,clientSecret=env.FRONTBASE_GOOGLE_REPORT_CLIENT_SECRET;
+        const receivers=env.FRONTBASE_GOOGLE_REPORT_RECEIVERS;
+        try{
+            if(typeof clientId==='string'&&typeof clientSecret==='string'&&typeof receivers==='string'&&receivers.length<=131072){
+                const registrations=JSON.parse(receivers);
+                if(!Array.isArray(registrations)||registrations.some(value=>value?.secret===env.FRONTBASE_RELAY_SECRET))
+                    throw Error('google_relay_config_invalid');
+                const service=createGoogleReportRelay({origin:env.FRONTBASE_PUBLIC_ORIGIN,clientId,clientSecret,
+                    cipher:await createSecretCipher(env.FRONTBASE_RELAY_SECRET+':google-report:v1'),
+                    vault,receivers:registrations,fetch:transport});
+                return await service.fetch(request);
+            }
+        }catch{/* Never echo configuration or credential errors. */}
+        return Response.json({error:'google_relay_unavailable'},{status:503,headers:{'cache-control':'no-store','referrer-policy':'no-referrer'}});
+    };
+    return {app,vault,permit,native,identity,google};
 }
 export default {
-    async fetch(request:Request,env:Env){try{const url=new URL(request.url);if(env.FRONTBASE_RELAY_MODE==='public-native'&&request.method==='GET'&&url.origin===env.FRONTBASE_PUBLIC_ORIGIN&&(url.pathname==='/privacy'||url.pathname==='/terms')){const notice=url.pathname==='/privacy'?env.FRONTBASE_RELAY_PRIVACY:env.FRONTBASE_RELAY_TERMS;if(typeof notice==='string'&&notice.length>=80&&notice.length<=8192)return new Response(notice,{headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});}const running=await (instance??=service(env));if((request.method==='POST'||url.pathname==='/connect'||url.pathname==='/setup-owner/vercel'||url.pathname==='/api/provider-oauth/vercel/callback'&&running.native?.accepts(request))&&!await running.permit(request))return Response.json({error:'rate_limited'},{status:429,headers:{'cache-control':'no-store'}});if(url.pathname.startsWith('/setup-owner/'))return running.identity?running.identity.fetch(request):Response.json({available:false,error:'setup_identity_unconfigured'},{status:url.pathname==='/setup-owner/vercel/status'?200:409,headers:{'cache-control':'no-store'}});return running.native?.accepts(request)?running.native.app.fetch(request):running.app.fetch(request);}catch{instance=undefined;return Response.json({error:'relay_unavailable'},{status:503,headers:{'cache-control':'no-store'}});}},
+    async fetch(request:Request,env:Env){try{const url=new URL(request.url);if(env.FRONTBASE_RELAY_MODE==='public-native'&&request.method==='GET'&&url.origin===env.FRONTBASE_PUBLIC_ORIGIN&&(url.pathname==='/privacy'||url.pathname==='/terms')){const notice=url.pathname==='/privacy'?env.FRONTBASE_RELAY_PRIVACY:env.FRONTBASE_RELAY_TERMS;if(typeof notice==='string'&&notice.length>=80&&notice.length<=8192)return new Response(notice,{headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});}const running=await (instance??=service(env));if((request.method==='POST'||url.pathname==='/connect'||url.pathname==='/setup-owner/vercel'||url.pathname==='/api/provider-oauth/vercel/callback'&&running.native?.accepts(request))&&!await running.permit(request))return Response.json({error:'rate_limited'},{status:429,headers:{'cache-control':'no-store'}});if(url.pathname.startsWith('/google-report/'))return running.google(request,env);if(url.pathname.startsWith('/setup-owner/'))return running.identity?running.identity.fetch(request):Response.json({available:false,error:'setup_identity_unconfigured'},{status:url.pathname==='/setup-owner/vercel/status'?200:409,headers:{'cache-control':'no-store'}});return running.native?.accepts(request)?running.native.app.fetch(request):running.app.fetch(request);}catch{instance=undefined;return Response.json({error:'relay_unavailable'},{status:503,headers:{'cache-control':'no-store'}});}},
     async scheduled(_event:unknown,env:Env,ctx:{waitUntil(p:Promise<unknown>):void}){ctx.waitUntil(service(env).then(s=>s.vault.purge()));},
 };

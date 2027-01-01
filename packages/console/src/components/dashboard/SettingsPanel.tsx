@@ -102,7 +102,8 @@ export const SettingsPanel: React.FC = () => {
           <FrontbaseId cloud={CLOUD} />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <EdgeProvidersSection key={searchParams.toString()} target={target} setup={searchParams.get('review')==='cloudflare'} />
+          <EdgeProvidersSection key={searchParams.toString()} target={target} setup={searchParams.get('review')==='cloudflare'}
+            google={searchParams.get('report')==='google'?{source:searchParams.get('source'),result:searchParams.get('googleResult')}:undefined} />
         </TabsContent>
 
         {/* Security Tab */}

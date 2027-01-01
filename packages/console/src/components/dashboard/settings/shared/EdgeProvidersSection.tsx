@@ -19,12 +19,14 @@ import { KaggleDeployments } from './KaggleDeployments';
 
 import {Capability,Services} from './AccountCapabilities';
 import {useReportingCapabilities} from '../../TrafficIntelligence';
+import {reportingProviders} from '../../reportingCatalog';
+import {GoogleReporting, type GoogleHint} from '../../GoogleReporting';
 
-export function EdgeProvidersSection({target,setup=false}:{target?:string;setup?:boolean}={}) {
+export function EdgeProvidersSection({target,setup=false,google}:{target?:string;setup?:boolean;google?:GoogleHint}={}) {
     const { data: providers = [], isLoading, isError, refetch } = useEdgeProviders();
     const reports=useReportingCapabilities(setup);
     const {status,ready,busy}=reports;
-    const [expanded,expand]=useState<string|undefined>(target!==undefined||setup?'return':undefined);
+    const [expanded,expand]=useState<string|undefined>(google?'google':target!==undefined||setup?'return':undefined);
     const accounts=providers.filter(p=>p.provider==='cloudflare'&&p.is_active);
     const saved=(id?:string)=>accounts.find(p=>p.id===id);
     const linked=saved(status.connection);
@@ -46,7 +48,7 @@ export function EdgeProvidersSection({target,setup=false}:{target?:string;setup?
         </p>;
         const state=status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):
           p.provider_metadata?.grants?.includes('Analytics')?'Granted · Not linked':'Not linked';
-        return row(p.id,'Analytics',state,status.reconnect?'Reconnect':status.host?'Manage':'Configure',reports.cloudflare(p.id));
+        return row(p.id,reportingProviders.cloudflare.capability,state,status.reconnect?'Reconnect':status.host?'Manage':'Configure',reports.cloudflare(p.id));
     }
     const queryClient = useQueryClient();
     const [connectDialogOpen, setConnectDialogOpen] = useState(false);
@@ -503,18 +505,19 @@ export function EdgeProvidersSection({target,setup=false}:{target?:string;setup?
                     </div>
                 )}
                 {!isLoading&&(!status.host||fallback)&&<div className="rounded-lg border bg-card">
-                    <h4 className="px-4 py-3 text-sm font-medium">Cloudflare · {accounts.length?'Reporting only':'Analytics'}</h4>
+                    <h4 className="px-4 py-3 text-sm font-medium">{reportingProviders.cloudflare.name} · {accounts.length?'Reporting only':reportingProviders.cloudflare.capability}</h4>
                     {row('token',accounts.length&&!status.host?'Read-only token':'Analytics',
                       status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):'Not linked',
                       status.host?'Manage':'Configure',reports.cloudflare(undefined,!!accounts.length&&!status.host))}
                 </div>}
                 <div className="rounded-lg border bg-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                        <h4 className="font-medium text-sm">Google</h4>
+                        <h4 className="font-medium text-sm">{reportingProviders.google.name}</h4>
                         <Button size="sm" variant="outline" onClick={()=>setSheetsDialogOpen(true)}><Table className="mr-2 size-4"/>Connect Google Sheets</Button>
                     </div>
-                    {row('google','Analytics & Search Console',status.property||status.site?'Linked':'Not linked',
-                      status.property||status.site?'Manage':'Configure',reports.google)}
+                    {row('google',reportingProviders.google.capability,status.property||status.site?'Linked':'Not linked',
+                      status.property||status.site?'Manage':'Configure',
+                      <GoogleReporting status={status} hint={google} busy={busy} refresh={reports.refresh}/>)}
                 </div>
             </CardContent>
         </Card>

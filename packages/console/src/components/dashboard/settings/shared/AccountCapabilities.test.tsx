@@ -13,7 +13,7 @@ vi.mock('./KaggleDeployments',()=>({KaggleDeployments:()=>null}));
 vi.mock('@/modules/dbsync/api',()=>({datasourcesApi:{}}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();sessionStorage.clear()});
 const accounts=['aaaaaaaa','bbbbbbbb'].map(id=>({id,name:'Shared',is_active:true,provider:'cloudflare',provider_metadata:{identity_group:'aaaaaaaa',grants:['Workers','Analytics']}}));
-async function mount(status:object,options:{target?:string;setup?:boolean}={},rows=accounts){
+async function mount(status:object,options:React.ComponentProps<typeof EdgeProvidersSection>={},rows=accounts){
  state.providers=rows;
  const send=vi.fn(async(_url:string)=>Response.json(status));
  vi.stubGlobal('fetch',send);
@@ -29,7 +29,7 @@ describe('Connected Accounts',()=>{
    fireEvent.click(screen.getByText('View reporting source'));
    expect(screen.getByText('example.org · site')).toBeTruthy();
    expect(screen.getByText('Disconnect reporting')).toBeTruthy();
-   expect(screen.queryByText('Authorize Google')).toBeNull();
+   expect(screen.queryByText('Google reporting')).toBeNull();
    expect(send).toHaveBeenCalledTimes(1);
  });
  it('pins the account on OAuth return and only reads status', async()=>{
@@ -45,8 +45,16 @@ describe('Connected Accounts',()=>{
    expect(screen.getByLabelText('Analytics token')).toBeTruthy();
    fireEvent.click(screen.getByRole('button',{name:/Analytics & Search Console/}));
    expect(screen.queryByLabelText('Analytics token')).toBeNull();
-   expect(screen.getByText('Authorize Google')).toBeTruthy();
-   expect(send).toHaveBeenCalledTimes(1);
+   await screen.findByText(/Managed Google sign-in is unavailable/);
+   expect(send.mock.calls.map(([url])=>url)).toEqual(['/api/visitors/providers/status','/api/visitors/providers/google/inventory']);
+ });
+ it('opens Google reporting from a search link without starting authorization or Sheets',async()=>{
+   const send=await mount({googleManaged:true},{google:{source:'search',result:null}});
+   await screen.findByRole('button',{name:'Connect Google'});
+   expect((screen.getByLabelText('Search Console') as HTMLInputElement).checked).toBe(true);
+   expect((screen.getByLabelText('Google Analytics (GA4)') as HTMLInputElement).checked).toBe(false);
+   expect(screen.queryByText('Get connect code')).toBeNull();
+   expect(send).toHaveBeenCalledTimes(2);
  });
  it('never picks a different credential on a stale return', async()=>{
    await mount({}, {target:'removed'});
