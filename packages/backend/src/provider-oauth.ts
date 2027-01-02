@@ -9,6 +9,7 @@ export interface ProviderOAuthClient {
 }
 export interface OAuthActor { tenant: string; subject: string; }
 export interface OAuthPending extends OAuthActor {
+    dashboard?:string;
     provider: OAuthProvider; verifier: string; expires: number; returnPath: string; accountId?: string;
 }
 export interface OAuthAuthorization {
@@ -26,6 +27,7 @@ export interface ProviderOAuthStore {
     save(actor: OAuthActor, authorization: OAuthAuthorization, accountId?: string): Promise<string>;
 }
 export interface ProviderOAuthDeps {
+    routes?:import('./dashboard-origins.js').DashboardRoutes;
     origin: string; clients: Partial<Record<OAuthProvider,ProviderOAuthClient>>;
     authorize(request: Request): Promise<OAuthActor | null>;
     store: ProviderOAuthStore; fetch: typeof fetch; now?: ()=>number;
@@ -103,7 +105,7 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
     const app=new Hono();
     // Like the relay client, this app is mounted at root. Scope provider
     // origin and CSP checks to its own endpoints, including the callbacks.
-    app.use(base+'/*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");if(new URL(c.req.url).origin!==deps.origin)return c.json({error:'oauth_refused'},403);return next();});
+    app.use(base+'/*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");const caller=new URL(c.req.url).origin;if(caller!==deps.origin&&!deps.routes?.admitted(caller))return c.json({error:'oauth_refused'},403);return next();});
     // Returning through a same-origin POST restores Strict session cookies. Only an authorization
     // code visits the browser; access/refresh tokens are exchanged and persisted server-side.
     app.get(base+'/callback.js',c=>c.body(oauthCallbackScript(false),200,{'content-type':'text/javascript; charset=utf-8'}));
@@ -113,7 +115,7 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
     });
     app.use(base+'/*',async(c,next)=>{
         const actor=await deps.authorize(c.req.raw);if(!actor?.tenant||!actor.subject)return c.json({error:'oauth_operator_required'},403);
-        if(c.req.method==='POST'&&(c.req.header('origin')!==deps.origin||c.req.header('content-type')?.split(';')[0]!=='application/json'))return c.json({error:'oauth_refused'},403);
+        if(c.req.method==='POST'&&(c.req.header('origin')!==new URL(c.req.url).origin||c.req.header('content-type')?.split(';')[0]!=='application/json'))return c.json({error:'oauth_refused'},403);
         return next();
     });
     app.get(base+'/status',async c=>{const actor=await deps.authorize(c.req.raw);if(!actor)throw Error('oauth_refused');return c.json({providers:providers.map(provider=>({provider,available:!!deps.clients[provider]})),connections:await deps.store.connections(actor)});});
@@ -122,7 +124,9 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         const input=await json(new Response(c.req.raw.body));if(!safePath(input.returnPath)||Object.keys(input).some(k=>!['returnPath','accountId'].includes(k))||(input.accountId!==undefined&&(typeof input.accountId!=='string'||input.accountId.length>256)))return c.json({error:'oauth_refused'},400);
         const actor=await deps.authorize(c.req.raw);if(!actor)throw Error('oauth_refused');
         const state=random(),verifier=random(),expires=now()+600000;
-        await deps.store.put(await digest(state),{...actor,provider,verifier,expires,returnPath:input.returnPath,accountId:input.accountId});
+        const dashboard=new URL(c.req.url).origin;
+        await deps.routes?.remember(actor.tenant,dashboard,base+'/'+provider+'/callback',state);
+        await deps.store.put(await digest(state),{...actor,provider,verifier,expires,...(dashboard!==deps.origin&&{dashboard}),returnPath:input.returnPath,accountId:input.accountId});
         const cookie=(origin.protocol==='https:'?'__Host-':'')+'fb_oauth_'+provider;
         c.header('Set-Cookie',cookie+'='+state+'; Path=/; HttpOnly; '+(origin.protocol==='https:'?'Secure; ':'')+'SameSite=Lax; Max-Age=600');
         const url=new URL(provider!=='vercel'?endpoints[provider].authorize:client.integrationTeamSlug?'https://vercel.com/'+client.integrationTeamSlug+'/~/integrations/'+client.integrationSlug:endpoints.vercel.authorize+client.integrationSlug+'/new');
@@ -139,7 +143,7 @@ export function createProviderOAuth(deps:ProviderOAuthDeps){
         const values=(c.req.header('cookie')??'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(cookie+'='));
         if(values.length!==1||!same(values[0]!.slice(cookie.length+1),input.state))return c.json({error:'oauth_refused'},403);
         const actor=await deps.authorize(c.req.raw);if(!actor)throw Error('oauth_refused');
-        const pending=await deps.store.consume(await digest(input.state),actor,provider,now());if(!pending)return c.json({error:'oauth_refused'},403);
+        const pending=await deps.store.consume(await digest(input.state),actor,provider,now());if(!pending||(pending.dashboard??deps.origin)!==new URL(c.req.url).origin)return c.json({error:'oauth_refused'},403);
         c.header('Set-Cookie',cookie+'=; Path=/; HttpOnly; '+(origin.protocol==='https:'?'Secure; ':'')+'SameSite=Lax; Max-Age=0');
         const params=new URLSearchParams({grant_type:'authorization_code',code:input.code,client_id:client.clientId,redirect_uri:client.redirectUri});
         if(provider!=='vercel' && provider!=='kaggle')params.set('code_verifier',pending.verifier);

@@ -102,19 +102,20 @@ function fail(c:Context<Vars>,err:unknown){
 }
 
 export function registerGoogleSetup(app:Hono<Vars>,store:Storage,send:Remote,host:Host|undefined,
-    verify:(cfg:GoogleLink,tenant:string)=>Promise<void>){
+    verify:(cfg:GoogleLink,tenant:string)=>Promise<void>,routes?:import('../dashboard-origins.js').DashboardRoutes){
     const root='/api/visitors/providers/google';
     const pending=(c:Context<Vars>)=>store(c.get('tenant'),'selection');
     const matches=(c:Context<Vars>,data:any)=>!!actor(c)&&data?.actor===actor(c)&&
-        data.origin===new URL(c.req.url).origin&&data.expires>Date.now();
+        data.origin===new URL(c.req.url).origin&&data.expires>Date.now()&&
+        (!data.source?.managed||data.origin===host?.origin||routes?.admitted(data.origin));
     app.post(root+'/start',async c=>{
         const parsed=start.safeParse(await c.req.json().catch(()=>null));
         const origin=new URL(c.req.url).origin;
         if(!parsed.success||!origin.startsWith('https://'))return fail(c,'invalid');
         if(!actor(c))return fail(c,'denied');
         const {client,secret,analytics,search,edit}=parsed.data;
-        if(!client&&host?.origin!==origin)return fail(c,'setup');
-        const source:Source=client&&secret?{client,secret}:{managed:true,hostOrigin:origin,
+        if(!client&&(!host||host.origin!==origin&&!routes?.admitted(origin)))return fail(c,'setup');
+        const source:Source=client&&secret?{client,secret}:{managed:true,hostOrigin:host!.origin,
             relayOrigin:host?.relay?.relayOrigin,hostClient:host?.direct?.client};
         const tenant=c.get('tenant'),state=crypto.randomUUID(),verifier=crypto.randomUUID()+crypto.randomUUID();
         const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
@@ -124,10 +125,11 @@ export function registerGoogleSetup(app:Hono<Vars>,store:Storage,send:Remote,hos
             const {relay,direct}=sourceFor(source,host);
             const url=relay?await relay.prepare({tenant,state,challenge,scopes}):
                 'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({
-                    client_id:direct!.client,response_type:'code',redirect_uri:origin+callback,scope:scopes.join(' '),
+                    client_id:direct!.client,response_type:'code',redirect_uri:(source.managed?host!.origin:origin)+callback,scope:scopes.join(' '),
                     state,code_challenge:challenge,code_challenge_method:'S256',access_type:edit?'online':'offline',prompt:'consent'});
             if(new URL(url).origin!=='https://accounts.google.com')throw Error('denied');
             const current=await store(tenant,'google').read();
+            if(source.managed)await routes?.remember(tenant,origin,callback,state);
             await pending(c).save({phase:'consent',actor:actor(c),origin,expires:Date.now()+consentWindow,source,
                 state,verifier,analytics,search,edit,scopes,prior:current?.version});
             return c.json({url});
@@ -155,7 +157,7 @@ export function registerGoogleSetup(app:Hono<Vars>,store:Storage,send:Remote,hos
             if(!lock||lock.data.phase!=='exchange'||lock.data.state!==a.state)return c.redirect(dashboard+'expired');
             const {relay,direct}=sourceFor(source,host);
             const v=relay?await relay.exchange({tenant,state:a.state,code,verifier:a.verifier,scopes}):
-                await directToken(send,direct!,{grant_type:'authorization_code',code,redirect_uri:origin+callback,code_verifier:a.verifier});
+                await directToken(send,direct!,{grant_type:'authorization_code',code,redirect_uri:(source.managed?host!.origin:origin)+callback,code_verifier:a.verifier});
             checkScopes(v.scopes,scopes);
             const grant=edit?{token:v.token}:{token:v.token,refresh:z.string().min(8).max(16384).parse(v.refresh)};
             if(!await s.replace(lock.blob,{phase:'select',actor,origin,analytics,search,edit,scopes,source,prior,

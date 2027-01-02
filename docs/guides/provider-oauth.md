@@ -109,7 +109,26 @@ Set `FRONTBASE_KAGGLE_OAUTH_CLIENT_ID` to the registered `org:<slug>` and `FRONT
 
 Open **Settings → Connected Accounts → Add account → Analytics → Google**. The reporting dialog also opens from an existing Google reporting card or the Analytics panel. Choose GA4, Search Console or both. For a spreadsheet, use **Add account → Database → Google Sheets**.
 
-When the dashboard uses an alternate hostname, **Open Google setup in a new tab** takes you to the registered dashboard. Sign in to Frontbase there if prompted. The link carries no credentials or callback data. Use Advanced only if you manage your own Google OAuth client.
+On a verified dashboard alias, choose **Connect Google** as usual. After consent, you return to the same dashboard. Sheets has its own Database connection. If the host is outside the installation's approved aliases, **Open Google setup in a new tab** opens the registered dashboard without credentials or callback data. Sign in there if prompted. Use Advanced only for your own Google OAuth client.
+
+### Verify a dashboard alias
+
+Keep the registered HTTPS origin and provider redirect URIs stable. On a single-tenant installation, the operator can authorize additional HTTPS dashboard origins with `FRONTBASE_OAUTH_DASHBOARD_ORIGINS`. This is a trust decision for the whole dashboard. Verify ownership, TLS and exclusive routing to this installation for the dashboard and all API paths. Never enroll a user-controlled site, shared preview, wildcard or untrusted proxy.
+
+For a Cloudflare zone with an exclusive Worker route, run the following from the repository with read-only access to the zone, Worker routes and script settings. Supply `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` through the operator environment.
+
+```sh
+node scripts/verify-dashboard-origin.mjs my-worker https://my-worker.example.workers.dev https://dashboard.example.org
+```
+
+The command checks the active zone and account, configured primary, route conflicts and anonymous API denial on both origins. It prints the setting on success and changes nothing. For other hosting, verify the domain in the deployment provider and check the reverse proxy's exact virtual host mapping. Terminate TLS at a trusted proxy and prevent direct public access to the internal HTTP port.
+
+1. Deploy the compatible shared relay first if in use. Keep existing receiver registrations and credentials.
+2. Set the variable on the installation and redeploy. Use up to 32 comma-separated exact HTTPS origins without paths or trailing slashes. Leave it empty for primary only. Cloud tenants and initial provisioning cannot opt themselves in.
+3. Sign in on the alias, connect a service and check that the same dashboard opens. Use a separate browser profile for each additional host. Cookies stay host-specific.
+4. Remove the alias and redeploy **before** changing ownership or routing. Check that new attempts there are refused. The check above is point-in-time, so repeat it after infrastructure changes.
+
+Managed Google reporting and provider OAuth keep the registered callback address. The primary forwards a matching response once to a fixed callback path on the initiating dashboard. The encrypted routing entry expires after ten minutes. The destination checks its own session, actor, tenant and flow before accepting credentials. No alias can register itself through a header or return URL. Advanced Google clients retain their own redirect configuration. Connecting reports does not activate tracking.
 
 ### Configure a sign-in button
 

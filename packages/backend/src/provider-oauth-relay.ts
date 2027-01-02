@@ -82,43 +82,45 @@ export function createProviderOAuthRelay(deps:OAuthRelayDeps){
         const provider=url.searchParams.get('provider') as OAuthProvider,proof=url.searchParams.get('challenge');let target:OAuthRelayTarget;
         try{target=JSON.parse(url.searchParams.get('target')??'null');}catch{return c.text('Connection unavailable',409);}
         if(!['cloudflare','vercel','supabase','upstash'].includes(provider)||!deps.clients[provider]||!validToken(proof)||!target||!deps.admit(target,provider)||target.purpose==='connect'&&deps.verifyReceiver&&!await deps.verifyReceiver(target,proof))return c.text('Connection unavailable',409);
-        c.header('Set-Cookie',cookie+'='+encodeURIComponent(await seal({subject:token(),tenant:'_relay',provider,target,proof,exp:now()+600000}))+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600');
+        const flow=url.searchParams.get('flow')??undefined;
+        if(flow!==undefined&&(target.purpose!=='connect'||!validToken(flow)||url.searchParams.getAll('flow').length!==1))return c.text('Connection unavailable',409);
+        c.header('Set-Cookie',cookie+'='+encodeURIComponent(await seal({subject:token(),tenant:'_relay',provider,target,proof,flow,exp:now()+600000}))+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600');
         const escape=(s:string)=>s.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
         return c.html('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Frontbase</title></head><body><h1>Connect '+escape(provider==='cloudflare'?'Cloudflare':provider==='supabase'?'Supabase':provider==='upstash'?'Upstash':'Vercel')+'</h1><p>Finish within 10 minutes. Authorization will be delivered securely to <strong>'+escape(target.origin)+'</strong>.</p><button id="connect" type="button">Retry connection</button><p id="status" role="status"></p><script src="/connect.js"></script></body></html>');
     });
-    app.get('/connect.js',c=>c.body("const button=document.getElementById('connect'),status=document.getElementById('status');const connect=async()=>{if(button.disabled)return;button.disabled=true;status.textContent='Opening the provider authorization windowâ€¦';try{const p=new URL(location.href).searchParams.get('provider');const r=await fetch('/api/provider-oauth/'+p+'/start',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-frontbase-relay-proof':new URL(location.href).searchParams.get('challenge')},body:JSON.stringify({returnPath:'/complete'})});if(!r.ok){status.textContent=r.status===409?'Another connection replaced this setup tab. Return to the intended installation and reconnect.':'Connection unavailable. Return to Frontbase and reconnect.';button.disabled=false;return;}location.assign((await r.json()).url);}catch{status.textContent='Could not open the provider. Check your connection and retry.';button.disabled=false;}};button.addEventListener('click',connect);void connect();",200,{'content-type':'text/javascript'}));
+    app.get('/connect.js',c=>c.body("const button=document.getElementById('connect'),status=document.getElementById('status');const connect=async()=>{if(button.disabled)return;button.disabled=true;status.textContent='Opening the provider authorization windowâ€¦';try{const p=new URL(location.href).searchParams.get('provider');const r=await fetch('/api/provider-oauth/'+p+'/start',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-frontbase-relay-proof':new URL(location.href).searchParams.get('challenge'),'x-frontbase-relay-flow':new URL(location.href).searchParams.get('flow')||''},body:JSON.stringify({returnPath:'/complete'})});if(!r.ok){status.textContent=r.status===409?'Another connection replaced this setup tab. Return to the intended installation and reconnect.':'Connection unavailable. Return to Frontbase and reconnect.';button.disabled=false;return;}location.assign((await r.json()).url);}catch{status.textContent='Could not open the provider. Check your connection and retry.';button.disabled=false;}};button.addEventListener('click',connect);void connect();",200,{'content-type':'text/javascript'}));
     app.get('/complete',async c=>{
         const value=await session(c.req.raw),ticket=new URL(c.req.url).searchParams.get('ticket');if(!value||!validToken(ticket))return c.text('Connection expired. Please reconnect.',409);
         const raw=await deps.vault.get('ticket:'+ticket);if(!raw)return c.text('Connection expired. Please reconnect.',409);
         const record=await read(raw);if(record.session!==value.subject||record.exp<=now())return c.text('Connection expired. Please reconnect.',409);
         c.header('Set-Cookie',cookie+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
-        return c.redirect(value.target.origin+'/api/provider-oauth/'+value.provider+'/relay-callback?ticket='+encodeURIComponent(ticket),302);
+        return c.redirect(value.target.origin+'/api/provider-oauth/'+value.provider+'/relay-callback?ticket='+encodeURIComponent(ticket)+(record.flow?'&flow='+encodeURIComponent(record.flow):''),302);
     });
     app.post('/ticket',async c=>{
         // Server-to-server only. Browser-origin requests receive no CORS permission or credentials.
         if(c.req.header('origin')||c.req.header('content-type')?.split(';')[0]!=='application/json')return c.json({error:'relay_refused'},403);
         const input=await readBody(c.req.raw);if(!validToken(input.ticket)||!validToken(input.verifier))return c.json({error:'relay_refused'},403);
         const raw=await deps.vault.get('ticket:'+input.ticket);if(!raw)return c.json({error:'relay_refused'},403);const record=await read(raw);
-        if(record.exp<=now()||record.exp>now()+120000||record.proof!==await hash(input.verifier)||record.target.origin!==input.origin||!deps.admit(record.target,record.authorization.provider))return c.json({error:'relay_refused'},403);
+        if(record.flow!==input.flow||record.exp<=now()||record.exp>now()+120000||record.proof!==await hash(input.verifier)||record.target.origin!==input.origin||!deps.admit(record.target,record.authorization.provider))return c.json({error:'relay_refused'},403);
         await deps.verify(record.target,record.authorization);
         if(record.target.purpose==='connect'&&deps.verifyReceiver&&!await deps.verifyReceiver(record.target,record.proof))return c.json({error:'relay_refused'},403);
         if(!await deps.vault.take('ticket:'+input.ticket,raw))return c.json({error:'relay_refused'},403);
         if(record.target.purpose==='install'&&(!deps.claimInstallation||!await deps.claimInstallation(record.target,record.proof)))return c.json({error:'relay_refused'},403);
-        return c.json({authorization:record.authorization,target:record.target});
+        return c.json({authorization:record.authorization,target:record.target,flow:record.flow});
     });
     app.all('/api/provider-oauth/*',async c=>{
         const value=await session(c.req.raw),path=new URL(c.req.url).pathname;
         if(!value&&!/\/(callback|callback.js)$/.test(path))return c.json({error:'relay_refused'},403);
         // A later connection tab can replace the shared relay cookie. Bind the
         // displayed page challenge before starting consent for any receiver.
-        if(path.endsWith('/start')&&(!value||c.req.header('x-frontbase-relay-proof')!==value.proof||path!=='/api/provider-oauth/'+value.provider+'/start'))return c.json({error:'relay_page_replaced',message:'Another connection replaced this setup tab. Return to the intended installation and reconnect.'},409);
+        if(path.endsWith('/start')&&(!value||c.req.header('x-frontbase-relay-proof')!==value.proof||(c.req.header('x-frontbase-relay-flow')||undefined)!==value.flow||path!=='/api/provider-oauth/'+value.provider+'/start'))return c.json({error:'relay_page_replaced',message:'Another connection replaced this setup tab. Return to the intended installation and reconnect.'},409);
         const actor:OAuthActor=value?{tenant:value.tenant,subject:value.subject}:{tenant:'_relay',subject:'invalid'};
         const scoped:OAuthVault={get:key=>deps.vault.get(actor.subject+':'+key),insert:(key,text)=>deps.vault.insert(actor.subject+':'+key,text),entries:async prefix=>(await deps.vault.entries(actor.subject+':'+prefix)).map(row=>({key:row.key.slice(actor.subject.length+1),value:row.value}))};
         const existing=providerOAuthVault(scoped,deps.cipher,actor,now);
         const store={...existing.store,save:async(_actor:OAuthActor,authorization:OAuthAuthorization)=>{
             if(!value||authorization.provider!==value.provider)throw Error('relay_refused');
             await deps.verify(value.target,authorization);
-            const ticket=token();if(!await deps.vault.insert('ticket:'+ticket,await seal({session:value.subject,authorization,target:value.target,proof:value.proof,exp:Math.min(value.exp,now()+120000)})))throw Error('relay_refused');return ticket;
+            const ticket=token();if(!await deps.vault.insert('ticket:'+ticket,await seal({session:value.subject,authorization,target:value.target,proof:value.proof,flow:value.flow,exp:Math.min(value.exp,now()+120000)})))throw Error('relay_refused');return ticket;
         }};
         const response=await createProviderOAuth({origin:deps.origin,clients:deps.clients,store,fetch:deps.fetch,now,authorize:async request=>{const current=await session(request);return current?{tenant:current.tenant,subject:current.subject}:null;}}).fetch(c.req.raw);
         if(response.ok&&path.endsWith('/finish')){const result=await response.json();return Response.json({...result,returnPath:'/complete?ticket='+encodeURIComponent(result.accountId)},{headers:response.headers});}

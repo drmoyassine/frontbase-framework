@@ -198,4 +198,37 @@ assert.equal(await accounts.getEdgeResource('oauth-disconnect-a'),null);
 revokeStatus=500;await disconnectRow('oauth-disconnect-b','disconnect-refresh-2');
 assert.equal((await installed.fetch(new Request(origin+'/api/edge-providers/oauth-disconnect-b',{method:'DELETE'}))).status,204);
 assert.equal(await accounts.getEdgeResource('oauth-disconnect-b'),null);revokeStatus=204;
+const {dashboardRoutes}=await import('../dist/dashboard-origins.js');
+const alias='https://admin.example',aliasTwo='https://another.example';
+for(const bad of ['http://admin.example','https://*.example','https://user@admin.example','https://admin.example/','https://admin.example?alias=true']){
+ assert.throws(()=>dashboardRoutes(db,cipher,origin,[bad]));
+}
+const routes=dashboardRoutes(db,cipher,origin,[alias,aliasTwo],()=>time);
+for(const provider of ['cloudflare','supabase','vercel']){
+ const saved=[];
+ app=createProviderOAuth({origin,clients,routes,store:{...providerOAuthStore(db,cipher,()=>time),save:async(_,v)=>{saved.push(v.provider);return 'fixture'}},fetch:transport,now:()=>time,authorize:async()=>actor});
+ const startAlias=async()=>{
+  const result=await request(provider+'/start',{body:{returnPath:'/frontbase-admin/settings?tab=accounts'},host:alias,requestOrigin:alias});
+  const url=new URL((await result.json()).url);
+  assert.equal(url.searchParams.get('redirect_uri'),clients[provider].redirectUri);
+  const state=url.searchParams.get('state');
+  return {callback:new URL(clients[provider].redirectUri+'?state='+state+'&code=test-code'),cookie:result.headers.get('set-cookie').split(';')[0],body:{code:'test-code',state}};
+ };
+ assert.equal((await request(provider+'/start',{body:{returnPath:'/ok'},host:alias,requestOrigin:origin})).status,403);
+ const cross=await startAlias();
+ assert.equal((await request(provider+'/finish',{...cross,host:aliasTwo,requestOrigin:aliasTwo})).status,403);
+ const good=await startAlias();
+ const removed=dashboardRoutes(db,cipher,origin,[aliasTwo],()=>time);
+ assert.equal((await removed.forward(good.callback)).status,403);
+ const redirect=await routes.forward(good.callback);
+ assert.equal(redirect.headers.get('location'),alias+good.callback.pathname+good.callback.search);
+ assert.equal(await routes.forward(good.callback),undefined);
+ const result=await request(provider+'/finish',{...good,host:alias,requestOrigin:alias});
+ assert.equal(result.status,200,provider);
+ assert.deepEqual(saved,[provider]);
+ const expired=await startAlias();
+ time+=610000;
+ assert.equal((await routes.forward(expired.callback)).status,403);
+}
+console.log('PASS direct cross-domain callbacks, removal, expiry, origin binding');
 console.log('PASS provider OAuth: CF PKCE / Vercel integration / Supabase PKCE + projects, encrypted SQL/vault restart and handoff, callback CSRF/role/tenant/actor/expiry, one-use concurrency, reconnect deletion, token refresh rotation/race/failure, disconnect revocation and no credential projection');

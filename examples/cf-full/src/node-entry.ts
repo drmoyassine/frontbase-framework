@@ -9,7 +9,7 @@ else {
  const port=Number(process.env.PORT??8787);if(!Number.isInteger(port)||port<1||port>65535)throw Error('invalid_port');
  const server=serve({port,hostname:process.env.HOST??'0.0.0.0',fetch:request=>{
   const url=new URL(request.url);if(url.pathname==='/health'&&!url.search&&request.method==='GET'&&['127.0.0.1','localhost'].includes(url.hostname)){url.host=origin.host;}
-  if(url.host!==origin.host)return new Response('Invalid host',{status:403});
+  if(url.host!==origin.host&&!(origin.protocol==='https:'&&process.env.FRONTBASE_OAUTH_DASHBOARD_ORIGINS?.split(',').some(o=>o.trim()==='https://'+url.host)))return new Response('Invalid host',{status:403});
   // TLS terminates at the operator's reverse proxy. No forwarded host is trusted.
   url.protocol=origin.protocol;return host.fetch(new Request(url,request));
  }});

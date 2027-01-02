@@ -6,8 +6,16 @@ const die=(msg:string):never=>{console.error('[frontbase] '+msg);process.exit(1)
 const {engine,stateDb,envServices,externalFetch,storageAccess,hostedAccess}=await createConfiguredNode(env);
 const port = Number(env.PORT ?? 8787);
 if (!Number.isInteger(port) || port < 1 || port > 65535) die(`PORT is not a valid port number: ${env.PORT}`);
+// Only explicitly configured TLS hosts may use the proxy's HTTPS origin.
+const dashboards=new Set([env.FRONTBASE_PUBLIC_ORIGIN,env.FRONTBASE_GOOGLE_REPORT_ORIGIN,...(env.FRONTBASE_OAUTH_DASHBOARD_ORIGINS??'').split(',')].map(o=>o?.trim()));
+function dashboardRequest(req:Request){
+    const url=new URL(req.url);
+    if(url.protocol!=='http:'||!dashboards.has('https://'+url.host))return req;
+    url.protocol='https:';
+    return new Request(url,req);
+}
 const server = serve(
-    { fetch: async (req) => (await hostedAccess?.(req)) ?? (await storageAccess?.(req)) ?? engine.fetch(req), port, hostname: env.HOST ?? '0.0.0.0' },
+    { fetch: async (req) => (await hostedAccess?.(req)) ?? (await storageAccess?.(req)) ?? engine.fetch(dashboardRequest(req)), port, hostname: env.HOST ?? '0.0.0.0' },
     (info) => console.log(`[frontbase] CMS listening on http://${info.address}:${info.port} (db: ${stateDb.displayUrl})`),
 );
 
