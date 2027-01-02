@@ -71,6 +71,7 @@ type WorkspaceAI = NonNullable<Parameters<typeof createApiApp>[0]['workspaceAI']
 export interface CmsEnv extends TransactionalEmailEnv {
     AI?: WorkspaceAI;
     FRONTBASE_WORKSPACE_PILOT?:string;
+    FRONTBASE_SUPPORT_RECEIPT_KEY?:string;
     FRONTBASE_WORKSPACE_BROWSER?:string;
     FRONTBASE_WORKSPACE_DOCKER?:{fetch:(request:Request)=>Promise<Response>};
     DB: D1Database;
@@ -168,6 +169,7 @@ export interface CmsEngineOptions {
     /** Identity of the host this engine runs on (edge-engines system card).
      *  Defaults to the Cloudflare worker; the Node entry passes its own. */
     workspaceAI?: WorkspaceAI;
+    supportReceiptKey?:string;
     cloudWorkspace?:Parameters<typeof createApiApp>[0]['cloudWorkspace'];
     workspaceModelFetch?: Parameters<typeof createApiApp>[0]['workspaceModelFetch'];
     visitorModelFetch?: Parameters<typeof createApiApp>[0]['visitorModelFetch'];
@@ -534,6 +536,7 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         // worker (bound D1); the Node/Docker entry overrides via opts.systemEdge
         // so self-hosts don't report "Cloudflare D1" they don't have.
         workspaceAI: opts.workspaceAI,
+        supportReceiptKey: opts.supportReceiptKey,
         cloudWorkspace: opts.cloudWorkspace,
         workspaceModelFetch: opts.workspaceModelFetch,
         visitorModelFetch: opts.visitorModelFetch,
@@ -1220,6 +1223,7 @@ const worker = {
                             baseDomain: env.FRONTBASE_BASE_DOMAIN as string,
                         },
                     } : {}),
+                    supportReceiptKey: env.FRONTBASE_SUPPORT_RECEIPT_KEY,
                     mailEnv: env,
                     publicOrigin:env.FRONTBASE_PUBLIC_ORIGIN,
                     providerOAuthEnv:env as unknown as Record<string,unknown>,

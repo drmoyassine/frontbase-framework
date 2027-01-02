@@ -5,7 +5,7 @@ import { publicationHash } from '../publication-hash.js';
 
 export type Actor = { key:string; scope:string; email?:string; staff:boolean; guest?:boolean };
 export type Row<T> = {id:string; owner:string; version:number; data:T};
-export type Bucket='ticket'|'proof'|'session'|'card'|'reaction'|'comment'|'release'|'article'|'notice';
+export type Bucket='ticket'|'proof'|'session'|'card'|'reaction'|'comment'|'installation';
 export class Problem extends Error {
     constructor(message:string, readonly status:400|403|404|409|429|503=400){super(message);}
 }
@@ -17,31 +17,35 @@ export const conflict=()=>new Problem('Refresh before trying again',409);
 
 // Bind encrypted payloads to the record and owner. Concurrent changes require a fresh read.
 export class Records {
-    constructor(readonly db:DbRunner, readonly cipher:SecretCipher,readonly now:()=>string, readonly mail?:TransactionalSender){}
+    constructor(readonly db:DbRunner, readonly cipher:SecretCipher,readonly now:()=>string, readonly mail?:TransactionalSender,readonly partition='platform'){}
     private async decode<T>(kind:Bucket,row:Record<string,unknown>):Promise<Row<T>>{
         const record=JSON.parse(await this.cipher.decrypt(String(row.payload)));
-        if(record.kind!==kind||record.id!==row.id||record.owner!==row.owner_key||record.version!==Number(row.revision))throw missing();
+        if(record.partition!==this.partition||record.kind!==kind||record.id!==row.id||record.owner!==row.owner_key||record.version!==Number(row.revision))throw missing();
         return record;
     }
     async find<T>(kind:Bucket,id:string,owner?:string){
-        const rows=await this.db.query('SELECT * FROM support_records WHERE kind=? AND id=?'+(owner?' AND owner_key=?':''),
-            owner?[kind,id,owner]:[kind,id]);
+        const rows=await this.db.query('SELECT * FROM support_records WHERE tenant_slug=? AND kind=? AND id=?'+(owner?' AND owner_key=?':''),
+            owner?[this.partition,kind,id,owner]:[this.partition,kind,id]);
         return rows[0]?this.decode<T>(kind,rows[0]):undefined;
     }
     async list<T>(kind:Bucket,owner?:string,limit=100,offset=0){
-        const rows=await this.db.query('SELECT * FROM support_records WHERE kind=?'+(owner?' AND owner_key=?':'')+
-            ' ORDER BY modified DESC,id LIMIT ? OFFSET ?',owner?[kind,owner,limit,offset]:[kind,limit,offset]);
+        const rows=await this.db.query('SELECT * FROM support_records WHERE tenant_slug=? AND kind=?'+(owner?' AND owner_key=?':'')+
+            ' ORDER BY modified DESC,id LIMIT ? OFFSET ?',owner?[this.partition,kind,owner,limit,offset]:[this.partition,kind,limit,offset]);
         return Promise.all(rows.map(row=>this.decode<T>(kind,row)));
     }
     async put<T>(kind:Bucket,row:Row<T>){
         const version=row.version+1;
-        const blob=await this.cipher.encrypt(JSON.stringify({...row,kind,version}));
+        const blob=await this.cipher.encrypt(JSON.stringify({...row,partition:this.partition,kind,version}));
         if(!this.cipher.isEncrypted(blob))throw new Problem('Private storage unavailable',503);
+        // Keep a full pilot board readable. Updates, moderation and unfollow remain available.
+        const cap=kind==='card'?250:kind==='reaction'||kind==='comment'?2500:0;
+        const guard=cap?' WHERE (SELECT COUNT(*) FROM support_records WHERE tenant_slug=? AND kind=?) < ?':'';
         const changed=row.version===0
-            ? await this.db.query('INSERT INTO support_records (kind,id,owner_key,revision,payload,modified) VALUES (?,?,?,?,?,?) ON CONFLICT(kind,id) DO NOTHING RETURNING revision',
-                [kind,row.id,row.owner,version,blob,this.now()])
-            : await this.db.query('UPDATE support_records SET revision=?,payload=?,modified=? WHERE kind=? AND id=? AND owner_key=? AND revision=? RETURNING revision',
-                [version,blob,this.now(),kind,row.id,row.owner,row.version]);
+            ? await this.db.query('INSERT INTO support_records (tenant_slug,kind,id,owner_key,revision,payload,modified) SELECT ?,?,?,?,?,?,?'+guard+' ON CONFLICT(tenant_slug,kind,id) DO NOTHING RETURNING revision',
+                [this.partition,kind,row.id,row.owner,version,blob,this.now(),...(cap?[this.partition,kind,cap]:[])])
+            : await this.db.query('UPDATE support_records SET revision=?,payload=?,modified=? WHERE tenant_slug=? AND kind=? AND id=? AND owner_key=? AND revision=? RETURNING revision',
+                [version,blob,this.now(),this.partition,kind,row.id,row.owner,row.version]);
+        if(!changed.length&&cap&&row.version===0)throw new Problem('Board full or changed. Refresh or contact support.',409);
         if(changed.length!==1)throw conflict();
         row.version=version;
         return row;

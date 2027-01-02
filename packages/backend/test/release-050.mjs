@@ -70,7 +70,7 @@ await migrateUp(fresh, clock);
 const current = await schemaFingerprint(db);
 assert.equal(current, await schemaFingerprint(fresh));
 const added = new Set(['cloud_projects','cloud_project_members','cloud_project_grants','cloud_tenant_profiles','offline_changes','support_records']);
-const supportIndex = 'index:support_inbox:CREATE INDEX support_inbox ON support_records(kind,owner_key,modified)';
+const supportIndex = 'index:support_inbox:CREATE INDEX support_inbox ON support_records(tenant_slug,kind,owner_key,modified)';
 assert.ok(current.split('\n').includes(supportIndex));
 const original = current.split('\n').filter(line => {
     if (line===supportIndex) return false;

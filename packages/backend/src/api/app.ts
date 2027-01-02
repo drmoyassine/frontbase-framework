@@ -157,6 +157,7 @@ export interface CreateApiAppDeps {
      * identical for existing and unknown email addresses. */
     passwordResetDelivery?: (email: string, token: string) => Promise<void>;
     accountMail?: AccountMail;
+    supportReceiptKey?:string;
     inquiryMail?: TransactionalSender;
     teamOrigin?: string;
     teamMail?: TeamMail;
@@ -431,7 +432,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     app.route('/api/provider-resources',createProviderOAuthResources({origin:deps.providerOAuth.origin,authorize:configuration.authorize,fetch:externalFetch as typeof fetch,grant:bindingGrant,supabaseGrant:actor=>bindingGrant(actor,'supabase')}));}
     const support=deps.sessionSecret ? {
         store:new Records(runner,secretCipher,now,deps.inquiryMail),
-        options:{secret:deps.sessionSecret,cloud:!!deps.cloudMode,visitor:deps.formSecurity?.visitor},
+        options:{receiptKey:deps.supportReceiptKey,secret:deps.sessionSecret,cloud:!!deps.cloudMode,visitor:deps.formSecurity?.visitor},
     }:undefined;
     if(support)registerGuestSupport(app,support.store,support.options);
     registerAppUserRoutes(app,runner,secretCipher,externalFetch,now,deps.requestTenant??(deps.cloudMode?async()=>undefined:undefined));

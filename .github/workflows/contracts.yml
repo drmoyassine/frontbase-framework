@@ -261,6 +261,11 @@ jobs:
       # from the contract.
       - name: Backend suite (incl. compat-variables, conformance)
         run: pnpm --filter @frontbase/backend test
+      - name: Support isolation and release state
+        run: |
+          node packages/backend/test/support-delivery.mjs
+          pnpm --filter @frontbase/console exec tsc --noEmit -p tsconfig.support.json
+          pnpm --filter @frontbase/console exec vitest run src/components/support/Support.test.tsx --maxWorkers=1
       - name: Check console filters, routes, local preferences and credentials
         run: |
           pnpm --filter @frontbase/console exec vitest run src/lib/auth/__tests__ src/hooks/useVariables.test.ts src/tests/backend-config.test.ts src/tests/services.test.ts src/modules/dbsync/api/__tests__/client.test.ts

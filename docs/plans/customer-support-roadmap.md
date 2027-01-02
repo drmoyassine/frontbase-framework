@@ -1,12 +1,12 @@
 # Customer support, feedback and releases
 
-**2 January 2027 · Planning only · No implementation, publication or deployment authorized by this document.**
+**2 January 2027 · Local pilot across P0–P2.** See [delivery evidence and remaining acceptance work](../evidence/support-delivery.md). Public destinations, production access and release gates are unchanged.
 
 A customer should be able to report a problem privately, follow the resulting work and find out whether the fix is available on their installation. Staff should be able to resolve many reports through one engineering change without publishing anyone's ticket.
 
 The [decision record](../history/DECISIONS.md) captures the direction. The phases below propose how to deliver it within the [Cloud launch plan](cloud-public-launch.md). R0–R9 here refer only to this plan. Existing release gates still apply.
 
-## Starting point
+## Baseline before the pilot
 
 - The public [support link](https://frontbase.dev/support) leads to [GitHub Issues](https://github.com/drmoyassine/frontbase-framework/issues). The [roadmap](https://frontbase.dev/roadmap) leads to [static Markdown](../../ROADMAP.md). Keep both destinations available until their replacements are verified.
 - The [Cloud chat component](../../packages/console/src/components/agent/WorkspaceAgentChat.tsx) has an unavailable Support tab. The [browser starter](../evidence/cloud-workspace-pilot.md) has limited page reads. Neither grants ticket access.
@@ -72,7 +72,7 @@ Use [workflow diagnostics and recovery](cloud-public-launch.md#workflow-diagnost
 
 ## Delivery plan
 
-R0–R3 are proposed P0 work before wider invitations. R4–R7 follow as P1. R8–R9 remain P2. No dates or response-time guarantees are implied.
+R0–R3 cover P0 before wider invitations. R4–R7 cover P1 and R8–R9 cover P2. The owner requested back-to-back implementation. Each row below describes the acceptance target. No dates or response-time guarantees are implied.
 
 | Phase | Deliverable | Acceptance evidence |
 | --- | --- | --- |
@@ -87,4 +87,4 @@ R0–R3 are proposed P0 work before wider invitations. R4–R7 follow as P1. R8�
 | R8 | Analytics, service levels and automation | Validate queue age, response and resolution metrics, escalation rules and privacy limits before offering service commitments. |
 | R9 | Reusable Marketplace templates | Clean-install Helpdesk for X, Feedback & Roadmap for X and Knowledge Base for X in an unrelated workspace without platform credentials, staff identities or customer data. |
 
-**R0 is the next step when authorized.** Produce a bounded comparison and a proposed first delivery slice. Use synthetic data for qualification. This plan does not authorize vendor signup, ticket creation, live mail, publication, deployment or changes to current customer projects.
+**Next gate · R3 controlled delivery.** Assign the queue owner and escalation contact. Verify email and the staff and requester journeys using a disposable installation before widening access. Use synthetic data for qualification. This plan does not authorize vendor signup, ticket creation, live mail, publication, deployment or changes to current customer projects.

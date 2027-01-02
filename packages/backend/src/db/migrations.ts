@@ -367,8 +367,8 @@ export const MIGRATIONS: Migration[] = [
         'ALTER TABLE offline_changes ADD COLUMN encrypted_embedding TEXT',
     ],down:['ALTER TABLE offline_changes DROP COLUMN encrypted_embedding']},
     {version:35,name:'support_records',up:[
-        'CREATE TABLE IF NOT EXISTS support_records (kind TEXT NOT NULL,id TEXT NOT NULL,owner_key TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,modified TEXT NOT NULL,PRIMARY KEY(kind,id))',
-        'CREATE INDEX IF NOT EXISTS support_inbox ON support_records(kind,owner_key,modified)',
+        'CREATE TABLE IF NOT EXISTS support_records (tenant_slug TEXT NOT NULL,kind TEXT NOT NULL,id TEXT NOT NULL,owner_key TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,modified TEXT NOT NULL,PRIMARY KEY(tenant_slug,kind,id))',
+        'CREATE INDEX IF NOT EXISTS support_inbox ON support_records(tenant_slug,kind,owner_key,modified)',
     ],down:['DROP TABLE support_records']},
 ];
 
