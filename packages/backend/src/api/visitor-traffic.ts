@@ -14,7 +14,7 @@ const day = 86400000;
 const label = z.string().trim().min(1).max(60);
 const path = z.string().regex(/^\/(?:[a-zA-Z0-9_-]+\/)*$/).max(128);
 const rule = z.object({
-    name:label, bot:z.enum(['ShapBot','Bingbot','Googlebot','ClaudeBot','GPTBot','Other crawler','All crawlers']),
+    name:label, bot:z.enum(['ShapBot','Bingbot','Googlebot','ClaudeBot','GPTBot','AhrefsBot','Other crawler','All crawlers']),
     prefix:path, action:z.enum(['monitor','allow','throttle','block']),
     percent:z.number().int().min(0).max(99), retry:z.number().int().min(1).max(86400),
     expires:z.string().datetime().nullable(),
@@ -51,7 +51,7 @@ async function load(db:DbRunner, tenant:string, extra?:Prefetch) {
 type Config=Awaited<ReturnType<typeof load>>;
 // Existing policy, consent and collection semantics stay independent of reporting.
 export function classify(agent:string) {
-    for(const name of ['ShapBot','Bingbot','Googlebot','ClaudeBot','GPTBot']){
+    for(const name of ['ShapBot','Bingbot','Googlebot','ClaudeBot','GPTBot','AhrefsBot']){
         if(new RegExp('(?:^|[^a-z0-9_-])'+name+'(?:/|\\s|;|\\)|$)','i').test(agent))return name;
     }
     return /crawler|spider|bot\b|slurp/i.test(agent)?'Other crawler':'Unclassified';
@@ -68,7 +68,7 @@ function referral(request:Request){
 }
 function selected(rules:Policy['rules'],bot:string,pathname:string,now:number){
     return rules.find(r=>(!r.expires||Date.parse(r.expires)>now)&&pathname.startsWith(r.prefix)&&
-        (r.bot===bot||r.bot==='All crawlers'&&bot!=='Unclassified'));
+        (r.bot===bot||r.bot==='Other crawler'&&bot==='AhrefsBot'||r.bot==='All crawlers'&&bot!=='Unclassified'));
 }
 export function decision(rules:Policy['rules'],bot:string,pathname:string,now:number,sample:number){
     const match=selected(rules,bot,pathname,now);
@@ -246,7 +246,7 @@ export async function report(db:DbRunner,tenant:string,cfg:Config,now:number,per
         groups[signal.segment].include(hit,signal,date,n);
         groups[signal.segment==='bots'?signal.purpose:'remaining'].include(hit,signal,date,n);
         // Keep the rule preview on the policy classifier, even for new reporting labels.
-        if(hit.eligible&&hit.bot!=='Unclassified')candidates.push({bot:hit.bot,page:hit.page,count:n});
+        if(hit.eligible&&hit.bot!=='Unclassified')candidates.push({bot:hit.bot==='Other crawler'&&signal.segment==='bots'&&signal.claim==='AhrefsBot'?'AhrefsBot':hit.bot,page:hit.page,count:n});
     }
     const {counts,errors,crawlers,requests,views,limited,clientErrors,findings}=all.finish();
     const base={findings,from,through:dayKey(now),requests,views,crawlers,errors,limited,truncated:counters.length>5000};

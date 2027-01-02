@@ -1,3 +1,5 @@
+2 January 2027 - [PERF-6](../plans/serving-and-traffic-qualification.md) · [Investigation and verification](../evidence/perf6-public-serving.md). Editor, live-layout, visitor traffic and reporting regressions passed locally. Rollout tracked separately. No traffic policy change.
+
 2 January 2027 · [Cloud browser activation, P0.5 and P0.6](../evidence/cloud-workspace-pilot.md) · Project managers can use a Nano starter on enabled deployments. Cold start, native screen reads and chart parity passed locally. Cloud v96 serves all traffic. Two signed-in disposable owners passed isolation checks on that version before promotion. Draft save and undo passed against the local API. Hosted inference and wider public launch remain separate.
 
 2 January 2027 · [Connected Accounts picker](../plans/unified-connected-accounts.md) implemented on the review branch. 49 focused UI checks passed for account grouping, reporting, masked credentials, provider search, scoped sign-in, menus and filters. CI and host verification tracked separately. No new grants or tracking changes.

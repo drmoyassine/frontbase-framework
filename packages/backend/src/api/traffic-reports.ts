@@ -116,6 +116,32 @@ function edgeClaims(rows:Line[],agents:unknown,total:number,limit:number){
         +(invalid||seen!==total||agents.length>=limit?' Incomplete agent coverage. Sampling and limits can produce different totals.':'');
 }
 
+// Fixed path filters keep URLs out of provider responses. A 499 often
+// has no content type. Never infer that an untyped disconnect was HTML.
+function responseClasses(rows:Line[],zone:any,total:number){
+    if(!Array.isArray(zone.api)||!Array.isArray(zone.web))return ' Response classes unavailable.';
+    let seen=0;
+    const groups=new Map<string,[number,number,number]>();
+    for(const bucket of ['api','web']){
+        for(const {dimensions:d,count} of zone[bucket]){
+            const type=d.edgeResponseContentTypeName;
+            const label=bucket==='api'?'API paths':type==='html'?'HTML':
+                /^(js|javascript|css|png|jpeg|jpg|gif|svg|webp|avif|ico|woff2?|ttf|wasm|font|image)$/.test(type)?'Static types':'Other or unknown';
+            const values=groups.get(label)??[0,0,0],n=num(count),status=num(d.edgeResponseStatus);
+            seen+=n;
+            values[0]+=n;
+            if(status===499)values[1]+=n;
+            if(status>=500&&status<600)values[2]+=n;
+            groups.set(label,values);
+        }
+    }
+    for(const [label,values] of groups){
+        rows.push([label+' · requests',values[0]],[label+' · disconnects (499)',values[1]],[label+' · 5xx',values[2]]);
+    }
+    return ' API paths include everything under /api/. Other classes use response type. Timings are per Worker version.'+
+        (seen!==total||zone.api.length>=250||zone.web.length>=250?' Response classes may be partial.':'');
+}
+
 export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()){
     const c=cf.parse(input);
     const end=new Date(now).toISOString().slice(0,19)+'Z',start=new Date(now-days*86400000).toISOString().slice(0,19)+'Z';
@@ -124,10 +150,11 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
     // Keep status totals independent. Classify each returned group once instead
     // of adding overlapping case-sensitive substring queries.
     const statuses='all:httpRequestsAdaptiveGroups(limit:50,filter:{'+filter+'}){dimensions{edgeResponseStatus}count}';
+    const classes=['api','web'].map((key,i)=>key+':httpRequestsAdaptiveGroups(limit:250,filter:{'+filter+',clientRequestPath_'+(i?'not':'')+'like:"/api/%"}){dimensions{edgeResponseContentTypeName edgeResponseStatus}count}').join(' ');
     const run='workersInvocationsAdaptive(limit:100,filter:{'+window+',scriptName:"'+c.worker+'"}){dimensions{scriptVersion status}sum{requests errors subrequests}quantiles{cpuTimeP95 wallTimeP95}}';
     const read=(limit:number)=>{
         const agents='agents:httpRequestsAdaptiveGroups(limit:'+limit+',orderBy:[count_DESC],filter:{'+filter+'}){dimensions{userAgent}count}';
-        const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+statuses+' '+agents+'}}}';
+        const query='{viewer{accounts(filter:{accountTag:"'+c.account+'"}){runs:'+run+'} zones(filter:{zoneTag:"'+c.zone+'"}){'+statuses+' '+agents+' '+classes+'}}}';
         return send('https://api.cloudflare.com/client/v4/graphql',post(c.token,{query}));
     };
     let limit=agentLimit;
@@ -149,7 +176,7 @@ export async function edgeReport(send:Remote,input:CF,days:number,now=Date.now()
         if(status>=500&&status<600)errors+=n;
     }
     const claims=(limit<agentLimit?' Response size limit reached. Retried with the top '+limit+' groups. Agent counts may be partial.':'')+
-        edgeClaims(rows,zone.agents,total,limit);
+        edgeClaims(rows,zone.agents,total,limit)+responseClasses(rows,zone,total);
     for(const run of runs){
         const name=clean(run.dimensions.scriptVersion).slice(0,8)+' · '+clean(run.dimensions.status)+' · ';
         for(const metric of ['requests','errors','subrequests'])rows.push([name+metric,num(run.sum[metric])]);

@@ -56,9 +56,13 @@ const readEdge=(agents,all=[{count:19,dimensions:{edgeResponseStatus:200}},{coun
         const {query}=JSON.parse(init.body);
         assert.match(query,/agents:httpRequestsAdaptiveGroups\(limit:2500,orderBy:\[count_DESC\]/);
         assert.match(query,/dimensions\{userAgent\}count/);
-        assert.equal(query.match(/clientRequestHTTPHost:"example.test",requestSource:"eyeball"/g)?.length,2);
-        assert.doesNotMatch(query,/userAgent_like|clientIP|clientRequestPath|clientRequestQuery/);
-        return {data:{viewer:{accounts:[{runs:[]}],zones:[{all,agents}]}}};
+        assert.equal(query.match(/clientRequestHTTPHost:"example.test",requestSource:"eyeball"/g)?.length,4);
+        assert.match(query,/api:httpRequestsAdaptiveGroups[^}]*clientRequestPath_like:"\/api\/%"/);
+        assert.match(query,/web:httpRequestsAdaptiveGroups[^}]*clientRequestPath_notlike:"\/api\/%"/);
+        assert.doesNotMatch(query.replace(/clientRequestPath_(?:not)?like:"\/api\/%"/g,''),/userAgent_like|clientIP|clientRequestPath|clientRequestQuery/);
+        const hit=(edgeResponseContentTypeName,edgeResponseStatus,count)=>({dimensions:{edgeResponseContentTypeName,edgeResponseStatus},count});
+        const api=[hit('js',200,5)],web=[hit('html',200,10),hit('html',503,2),hit('css',200,3),hit(null,499,1)];
+        return {data:{viewer:{accounts:[{runs:[]}],zones:[{all,agents,api,web}]}}};
     },cf,7,Date.UTC(2026,11,31));
 const declared=await readEdge([
     group('bingbot/1.0',3),group('Mozilla/5.0 (compatible; bInGbOt/2.0; +https://private.example)',4),
@@ -66,6 +70,11 @@ const declared=await readEdge([
     group('ShapBot/1.0',1),group('PrivateClient/1.0',6)
 ]);
 const metrics=Object.fromEntries(declared.rows);
+assert.equal(metrics['API paths · requests'],5);
+assert.equal(metrics['HTML · requests'],12);
+assert.equal(metrics['HTML · 5xx'],2);
+assert.equal(metrics['Static types · requests'],3);
+assert.equal(metrics['Other or unknown · disconnects (499)'],1);
 assert.equal(metrics['Edge requests · all statuses'],21);
 assert.equal(metrics['Edge responses · 5xx'],2);
 assert.equal(metrics['Requests in returned agent groups'],21);

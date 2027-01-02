@@ -1,5 +1,12 @@
 # Public serving and traffic intelligence
 
+## PERF-6 · Public page cost and crawler activity
+
+1. Confirm the existing release on Cloud, the isolated consumer and the self-hosted server. Keep traffic policy, delivery, consent and credentials unchanged.
+2. Omit the editor bootstrap and its capability request on anonymous pages. Preserve offline preparation, live permissions, signed-in editing and private form tickets.
+3. Separate AhrefsBot in reporting and policy previews. Preserve existing rule precedence. Distinguish API, page and static response costs from Worker-wide CPU and wall measurements. Never return raw paths or user agents.
+4. Compare fixed English and Arabic program samples at the same edge location, investigate disconnects and 5xx responses, then ship through CI and verify the three live installations. Report unavailable timing and causes explicitly.
+
 1 January 2027 · [Rollout, evidence and next work](integrated-analytics-rollout.md). PR #105 reached all three instances. Google collection remains off. Public serving and traffic measurements still need matched qualification.
 
 31 December 2026 · [Parallel implementation tested locally](../evidence/serving-traffic-google.md). Production measurement pending. Review branch base dacba28c, isolated consumer source 15ac024. The pre-rollout baseline was Worker 248. No changes to Google collection, ShapBot (0%), public routing, accounts, delivery or billing.
