@@ -63,6 +63,14 @@ it('public board is read only, has no staff actions and does not send cookies',a
     expect(relevant([card],'workflow failures')).toHaveLength(1);
     expect(relevant([card],'payment')).toHaveLength(0);
 });
+it('opens public deep links without exposing the private staff surface',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>Response.json([])));
+    render(<MemoryRouter initialEntries={['/product-updates?view=help']}><PublicSupport/></MemoryRouter>);
+    expect(screen.getByRole('link',{name:'Open a private ticket'})).toHaveAttribute('href','/support?view=help');
+    click('Changelog');
+    expect(await screen.findByText('Release history')).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+});
 it('distinguishes channels, rollback and version uncertainty',()=>{
     expect(availability('Cloud','v99','verified','Docker','v99')).toMatch(/unknown/);
     expect(availability('npm','0.9.0','verified','npm','0.8.0')).toBe('Upgrade available');

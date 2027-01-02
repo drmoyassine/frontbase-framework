@@ -84,5 +84,10 @@ test('preserves existing paths and canonicalizes www',async()=>{
   assert.equal(await (await visit('/enterprise')).text(),'legacy');
   assert.equal((await visit('/docs?test=1','www.frontbase.dev')).headers.get('location'),'https://frontbase.dev/docs?test=1');
   for(const path of ['/','/pricing','/terms','/privacy','/robots.txt','/sitemap.xml','/frontbase-card.svg']) assert.equal((await visit(path)).status,200);
-  for(const path of ['/docs','/source','/support','/changelog','/roadmap','/self-host']) assert.match((await visit(path)).headers.get('location'),/^https:\/\/github.com\/drmoyassine\/frontbase-framework/);
+  for(const [path,suffix] of [['/support','?view=help'],['/changelog','?view=changes'],['/roadmap','']]){
+    const r=await visit(path);
+    assert.equal(r.status,302);
+    assert.equal(r.headers.get('location'),'https://app.frontbase.dev/admin/product-updates'+suffix);
+  }
+  for(const path of ['/docs','/source','/self-host']) assert.match((await visit(path)).headers.get('location'),/^https:\/\/github.com\/drmoyassine\/frontbase-framework/);
 });

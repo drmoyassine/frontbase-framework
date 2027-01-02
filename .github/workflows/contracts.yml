@@ -214,6 +214,7 @@ jobs:
         run: |
           node packages/backend/test/offline-sync.mjs
           node packages/backend/test/offline-builder.mjs
+          node packages/backend/test/support-sessions.mjs
           node scripts/test-frontagent-offline-app.mjs
       - name: Cloud customer journey (local providers)
         run: pnpm --filter @frontbase/example-cf-full e2e:cloud
@@ -264,6 +265,8 @@ jobs:
       - name: Support isolation and release state
         run: |
           node packages/backend/test/support-delivery.mjs
+          node packages/backend/test/support-sessions.mjs
+          node --test examples/marketing/managed.test.mjs
           pnpm --filter @frontbase/console exec tsc --noEmit -p tsconfig.support.json
           pnpm --filter @frontbase/console exec vitest run src/components/support/Support.test.tsx --maxWorkers=1
       - name: Check console filters, routes, local preferences and credentials

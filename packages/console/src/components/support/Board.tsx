@@ -1,3 +1,5 @@
+import {Link,useSearchParams} from 'react-router-dom';
+import {isCloud} from '@/lib/edition';
 import React,{useState,useEffect} from 'react';
 import {Button} from '@/components/ui/button';
 import {field,request} from './transport';
@@ -126,8 +128,18 @@ export function Board({view,staff=false,anonymous=false,kit}:{view:string;kit?:s
     </div>;
 }
 export function PublicSupport(){
-    const [view,select]=useState('board');
-    return <main className="mx-auto max-w-7xl space-y-4 p-6"><h1 className="text-2xl font-semibold">Product updates</h1>
+    const [params,setParams]=useSearchParams();
+    const key=params.get('view');
+    const view=key==='changes'||key==='help'?key:'board';
+    const select=(value:string)=>setParams(value==='board'?{}:{view:value});
+    const repo='https://github.com/drmoyassine/frontbase-framework';
+    return <main className="mx-auto max-w-7xl space-y-4 p-6"><h1 className="text-2xl font-semibold">{view==='help'?'Help & Support':view==='changes'?'Changelog':'Product roadmap'}</h1>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+            <Link className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground" to={'/support?view='+view}>{view==='help'?'Open a private ticket':'Vote and follow updates'}</Link>
+            {isCloud()&&<Link className="underline" to="/account-support">Can't sign in?</Link>}
+            <a className="underline" href={repo+'/blob/main/'+(view==='help'?'docs/README.md':view==='changes'?'CHANGELOG.md':'ROADMAP.md')}>{view==='help'?'Documentation':view==='changes'?'Release history':'Framework roadmap'}</a>
+            {view==='help'&&<><a className="underline" href={repo+'/issues'}>GitHub issues</a><a className="underline" href={repo+'/security/advisories/new'}>Report a vulnerability privately</a></>}
+        </div>
         <nav className="flex flex-wrap gap-2">{[['board','Roadmap'],['changes','Changelog'],['help','Knowledge base']].map(([v,label])=>
             <Button key={v} variant={view===v?'secondary':'outline'} onClick={()=>select(v)}>{label}</Button>)}</nav>
         <Board key={view} view={view} anonymous/>
