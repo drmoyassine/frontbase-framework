@@ -1,6 +1,26 @@
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import ts from 'typescript';
+
+// Only generated schema tables point back to generated sources that are absent
+// from the npm package. Keep the development build and authored source maps intact.
+export function stageBackendDist(root, destination) {
+    const dist = resolve(root, 'dist');
+    const include = backendOutputFilter(root);
+    const generated = ['community-spec.js', 'zod.gen.js'];
+    const skip = new Set(generated.map(name => resolve(dist, 'api', name + '.map')));
+    cpSync(dist, destination, {
+        recursive: true,
+        filter: file => include(file) && !skip.has(resolve(file)),
+    });
+    for (const name of generated) {
+        const file = resolve(destination, 'api', name);
+        const text = readFileSync(file, 'utf8').trimEnd();
+        const suffix = '//# sourceMappingURL=' + name + '.map';
+        if (!text.endsWith(suffix)) throw new Error('Unexpected generated schema trailer in ' + name);
+        writeFileSync(file, text.slice(0, -suffix.length));
+    }
+}
 
 // Incremental tsc builds leave emitted files for deleted sources in dist.
 // Both npm distributions must contain exactly the outputs of the current sources.

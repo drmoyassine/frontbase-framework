@@ -49,6 +49,7 @@ const ENC_COLUMNS: { table: string; column: string; where?: string }[] = [
     { table: 'edge_resources', column: 'config' },
     { table: 'storage_buckets', column: 'config' },
     { table: 'edge_api_key_secrets', column: 'ciphertext' },
+    { table: 'support_records', column: 'payload' },
     { table: 'offline_changes', column: 'encrypted_payload' },
     { table: 'offline_changes', column: 'encrypted_embedding' },
     { table: 'settings', column: 'value', where: "substr(key,1,17)='app_user_session:'" },
@@ -253,6 +254,7 @@ export async function verifyStateIntegrity(db: DbRunner, expected?: StateBackup)
     const encCounts: Record<string, number> = {};
     let encTotal = 0;
     for (const { table, column, where } of ENC_COLUMNS) {
+        if (table === 'support_records' && !versions.includes(35)) continue;
         if (column === 'encrypted_embedding' && !versions.includes(34)) continue;
         const exists = await db.query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name=?", [table]);
         if (!Number(exists[0]?.n ?? 0)) continue;

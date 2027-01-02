@@ -1,3 +1,7 @@
+2 January 2027 · [Customer support, feedback and releases](../plans/customer-support-roadmap.md) · P0–P2 production qualification in progress on `codex/support-delivery`. [Evidence and open gates](../evidence/support-delivery.md) cover private intake, the unified Workspace Agent, board, signed release updates, metrics and project templates. Synthetic tests and package budgets passed. Signed fixture sessions passed on SQLite, PostgreSQL and hosted D1. Public previews passed. Live delivery, real account walkthroughs and independently approved forwarding remain open.
+
+2 January 2027 · [Workflow diagnostics and recovery](../plans/cloud-public-launch.md#workflow-diagnostics-and-recovery) · Planned for Cloud and self-hosted deployments. Track each step and retry a confirmed failure without repeating completed work. Roadmap only.
+
 2 January 2027 · [Cloud v97](../evidence/cloud-workspace-pilot.md#cloud-v97-console-editor-fix-2-january-2027) excludes the public editor from Cloud administration pages. Cloud v96 is the rollback point. Physical iPad inference remains unverified.
 
 2 January 2027 · [Browser Workspace Agent](../evidence/cloud-workspace-pilot.md) · Manager startup without per-project provisioning, composer readiness, shared chart and screen contracts and one guided heading edit reached Cloud v96 through [#114](https://github.com/drmoyassine/frontbase-framework/pull/114). The prior Cloud pin is v95. Retain the hosted-provider hold and the separate site release pins.

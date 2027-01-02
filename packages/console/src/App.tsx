@@ -1,3 +1,7 @@
+import {ProjectTool} from './components/support/Kits';
+import {canShowTemplateInstaller} from './lib/templateInstallerAccess';
+import {PublicSupport} from './components/support/Board';
+import {SupportCenter} from './components/support/Center';
 import { isListResponse } from '@frontbase/types';
 import { AuthenticatorRecovery,AuthenticatorSetup,authenticatorRequest } from '@/components/auth/Authenticator';
 import { MyAccount } from '@/modules/dbsync/components/MyAccount';
@@ -240,6 +244,8 @@ const AdminApp = () => {
               {/* Admin root redirects to dashboard */}
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/product-updates" element={<PublicSupport/>}/>
+              {isCloud()&&<Route path="/account-support" element={<SupportCenter locked/>}/>}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -271,6 +277,8 @@ const AdminApp = () => {
 
                   <Route path="/users" element={<UsersPanel />} />
                   <Route path="/storage" element={<StoragePanel />} />
+                  {['helpdesk','feedback','knowledge'].map(kit=><Route key={kit} path={'/project-tools/'+kit} element={<ProjectTool key={deviceScope+kit} kit={kit} admin={canShowTemplateInstaller(user?.role)}/>}/>)}
+                  <Route path="/support" element={<SupportCenter key={deviceScope}/>}/>
                   <Route path="/ai-agents" element={<AgentsDashboard />} />
                   <Route path="/edge" element={<EdgeInfrastructurePanel />} />
                   <Route path="/marketplace" element={<Marketplace />} />

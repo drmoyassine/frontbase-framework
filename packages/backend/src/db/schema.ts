@@ -336,6 +336,11 @@ export const cloudTenantProfiles = sqliteTable('cloud_tenant_profiles', {
     tenantSlug: text('tenant_slug').primaryKey(), settings: text('settings').notNull(),
 });
 
+export const supportRecords = sqliteTable('support_records', {
+    tenantSlug:text('tenant_slug').notNull(), kind:text('kind').notNull(), id:text('id').notNull(), ownerKey:text('owner_key').notNull(),
+    revision:integer('revision').notNull(), payload:text('payload').notNull(), modified:text('modified').notNull(),
+}, t=>({pk:primaryKey({columns:[t.tenantSlug,t.kind,t.id]})}));
+
 export const offlineChanges = sqliteTable('offline_changes', {
     tenantSlug: text('tenant_slug').notNull(), scopeHash: text('scope_hash').notNull(),
     seq: integer('seq').notNull(), op: text('op').notNull(), requestHash: text('request_hash').notNull(),

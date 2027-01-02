@@ -1,3 +1,4 @@
+import {Kits,matchingKits} from '../support/Kits';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -131,6 +132,8 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
         ...(c.kind==='worker'?(c.item.tools??[]).map(t=>t.name.replace(/_/g,' ')):[])].join(' ').toLowerCase().includes(needle.replace(/_/g,' ')));
     const byType=(key:string)=>matches.filter(c=>key==='all'||(key==='templates')===(c.kind==='template'));
     const visible=byType(type);
+    const kits=matchingKits(query).length;
+    const count=(key:string)=>byType(key).length+(['all','templates'].includes(key)?kits:0);
     const sources=[{label:'Frontbase Marketplace',result:servers},...(type==='templates'?[]:[{label:'Deployment targets',result:edge}])];
     const loading=sources.some(s=>s.result.isLoading);
     function open(card:Card) {
@@ -161,7 +164,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             <div role="group" aria-label="Item type" className="flex flex-wrap gap-1">
                 {filters.map(([key,label])=><button key={key} type="button" aria-pressed={type===key} onClick={()=>filter(key)}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground">
-                    {label}<span aria-hidden className="text-xs tabular-nums opacity-80">{byType(key).length}</span>
+                    {label}<span aria-hidden className="text-xs tabular-nums opacity-80">{count(key)}</span>
                 </button>)}
             </div>
             <div className="relative w-full sm:w-72">
@@ -170,7 +173,8 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
                     onChange={e=>setQuery(e.target.value)} className="h-10 pl-9"/>
             </div>
         </div>
-        <p className="sr-only" role="status">{loading?'Loading marketplace':visible.length+' results'}</p>
+        {['all','templates'].includes(type)&&kits>0&&<Kits admin={admin} query={query}/>}
+        <p className="sr-only" role="status">{loading?'Loading marketplace':count(type)+' results'}</p>
         {sources.map(({label,result})=>result.isError && <p key={label} role="alert" className="text-sm">
             {label} unavailable. <button className="underline" onClick={()=>void result.refetch()}>Retry</button></p>)}
         {!admin && <p className="text-sm text-muted-foreground">Ask a workspace administrator to deploy an item.</p>}
@@ -198,7 +202,7 @@ function Catalog({scope}:{scope:readonly unknown[]}) {
             })}
         </div>
         {loading && <p role="status" className="text-sm text-muted-foreground">Loading items…</p>}
-        {!loading && !visible.length && !sources.some(s=>s.result.isError) && <div className="py-12 text-center">
+        {!loading && !count(type) && !sources.some(s=>s.result.isError) && <div className="py-12 text-center">
             <h2 className="font-semibold">No matching items</h2>
             <Button className="mt-3" variant="outline" onClick={()=>{setQuery('');filter('all');}}>Clear filters</Button>
         </div>}

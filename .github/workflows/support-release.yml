@@ -1,0 +1,38 @@
+name: Forward verified product status
+# Call only from an approved job after the relevant checks. No PR or public comment triggers.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      receipts:
+        description: Reviewed JSON array of public engineering receipts only. Never include ticket details.
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      receipts:
+        description: Ordered JSON array from the trusted release job
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.SUPPORT_RECONCILE == 'enabled') ||
+       (contains(fromJSON('["push","workflow_dispatch","workflow_run","deployment_status"]'), github.event_name) && inputs.receipts != ''))
+    timeout-minutes: 8
+    environment: roadmap-delivery
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Send signed receipts
+        env:
+          SUPPORT_ORIGIN: ${{ vars.SUPPORT_ORIGIN }}
+          SUPPORT_RECEIPT_KEY: ${{ secrets.SUPPORT_RECEIPT_KEY }}
+          RECEIPTS: ${{ github.event_name == 'schedule' && vars.SUPPORT_REVIEWED_RECEIPTS || inputs.receipts }}
+        run: printf '%s' "$RECEIPTS" | node scripts/support-receipt.mjs --send

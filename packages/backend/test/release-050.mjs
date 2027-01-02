@@ -61,7 +61,7 @@ const before = await contents();
 await migrateUp(db, clock, MIGRATIONS.filter(m => m.version <= 31));
 const schema = await schemaFingerprint(db);
 assert.deepEqual(await contents(), before);
-assert.deepEqual(await migrateUp(db, clock), [32,33,34]);
+assert.deepEqual(await migrateUp(db, clock), [32,33,34,35]);
 assert.deepEqual(await db.query("SELECT tenant_slug,id,name FROM cloud_projects ORDER BY tenant_slug"),
     ['left','right'].map(tenant_slug=>({tenant_slug,id:'default',name:tenant_slug})));
 assert.deepEqual(await migrateUp(db, clock), []);
@@ -69,8 +69,11 @@ assert.deepEqual(await contents(), before);
 await migrateUp(fresh, clock);
 const current = await schemaFingerprint(db);
 assert.equal(current, await schemaFingerprint(fresh));
-const added = new Set(['cloud_projects','cloud_project_members','cloud_project_grants','cloud_tenant_profiles','offline_changes']);
+const added = new Set(['cloud_projects','cloud_project_members','cloud_project_grants','cloud_tenant_profiles','offline_changes','support_records']);
+const supportIndex = 'index:support_inbox:CREATE INDEX support_inbox ON support_records(tenant_slug,kind,owner_key,modified)';
+assert.ok(current.split('\n').includes(supportIndex));
 const original = current.split('\n').filter(line => {
+    if (line===supportIndex) return false;
     const [kind,table] = line.split(':');
     return kind!=='table' || !added.delete(table);
 });

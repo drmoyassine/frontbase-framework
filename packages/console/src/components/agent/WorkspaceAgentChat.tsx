@@ -1,3 +1,4 @@
+import {AgentSupport,supportIntent,type Intent} from '../support/Support';
 import { LinkedMemorySummary } from './MemoryExplorer';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -471,14 +472,15 @@ export const WorkspaceAgentChat: React.FC<{
         }catch(e){setNotice(e instanceof Error ? e.message : 'Could not start the notebook.');}
         finally{setStarting(false);}
     }
-    // Cloud-mode credit quota state.
-    const [mode, setMode] = useState<'workspace' | 'support'>('workspace');
+    // Support requests stay in the same conversation, outside model history.
+    const [support,openSupport]=useState<Intent|null>(null);
+    const intent=!inline&&!preview&&!pendingFiles.length?supportIntent(localInput.trim()):null;
     const [allowNano, setAllowNano] = useState(false);
     const [confirmNano, setConfirmNano] = useState(false);
     const [quotaInfo, setQuotaInfo] = useState<{ resetsAt: string; pool: string; blocked: boolean } | null>(null);
 
     const agentUrl = modelApi+'/chat';
-    const chatBody = useMemo(()=> ({source:active?.id,model:selectedModelId,harness:true, ...(preview?.profile && {preview:preview.profile})}),[active?.id,cloud,selectedModelId,profileSlug,mode,preview]);
+    const chatBody = useMemo(()=> ({source:active?.id,model:selectedModelId,harness:true, ...(preview?.profile && {preview:preview.profile})}),[active?.id,cloud,selectedModelId,profileSlug,preview]);
 
     // SSE event routing for quota / balance events.
     const handleSSEEvent = useCallback((event: SSEEvent) => {
@@ -531,7 +533,7 @@ export const WorkspaceAgentChat: React.FC<{
         {...local,model:localModel,scope:deviceScope,visible:isOpen && device}, loadProfile, acceptsAttachments, acceptsImages);
     const remoteChat = useSSEChat(agentUrl, chatBody, { onEvent: handleSSEEvent, startTest }, undefined, loadProfile, acceptsAttachments, acceptsImages, effectiveProfile?.profile?.context);
     const { messages, append, isLoading, progress, usage, searchMode, reset, cancel } = device ? localChat : remoteChat;
-    const browserCopilot=cloud && device && mode==='workspace';
+    const browserCopilot=cloud && device;
     const views=cloud || (!cloud && !!effectiveProfile?.profile?.loop?.views);
     useEffect(()=>{
         if (cloud && !isOpen) {
@@ -598,11 +600,11 @@ export const WorkspaceAgentChat: React.FC<{
     const onSubmit = (e: React.FormEvent, confirmed=false) => {
         e.preventDefault();
         const trimmed = localInput.trim();
+        if(intent&&!isLoading){openSupport(intent);setConfirmNano(false);setLocalInput('');return;}
         if (isLoading || awaitingCatalog || profileLoading || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline)) || !trimmed) {
             return;
         }
 
-        if (mode==='support') return;
         if(cloud&&!suppliedView(trimmed)&&(catalog.error||!active||!selectedModelId)){
             setNotice('The Workspace Agent is unavailable. Ask your project manager to enable it.');return;
         }
@@ -651,19 +653,10 @@ export const WorkspaceAgentChat: React.FC<{
                         <X className="size-4"/>
                     </Button>
                 </div>
-                {cloud && <div className="flex w-full flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-xs">
-                    {(['workspace','support'] as const).map(value=>
-                        <button type="button" key={value} disabled={isLoading} aria-pressed={mode===value} onClick={()=>setMode(value)}
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium ${mode===value?'bg-background shadow-sm':'text-muted-foreground'}`}>
-                            {value==='workspace'?<><Bot className="size-3.5"/>Workspace</>:<><MessageCircle className="size-3.5"/>Support</>}
-                        </button>)}
-                </div>}
+                {!preview&&<button type="button" className="flex items-center gap-1 text-xs" aria-label="Get help" onClick={()=>openSupport({type:'report',category:'Question',body:''})}><MessageCircle className="size-4"/>Get help</button>}
             </header>}
-            {mode==='support' ? <div className="p-4 text-sm leading-relaxed">
-                <h3 className="mb-2 font-semibold">Support chat is unavailable</h3>
-                <p>Your workspace messages stay in Copilot. Return to Workspace to continue.</p>
-                <button type="button" className="mt-3 underline" onClick={()=>setMode('workspace')}>Back to Workspace</button>
-            </div> : <>
+            {support&&<AgentSupport key={JSON.stringify(support)} intent={support} close={()=>openSupport(null)}/>}
+            <>
             {placement && !preview && <div className="copilot-tools">
                 <CopilotTools views={views} cards={browserCopilot} offline={placement.offline} busy={isLoading || !!localInput.trim() || !!pendingFiles.length} insert={value=>{
                     setLocalInput(value);
@@ -885,12 +878,12 @@ export const WorkspaceAgentChat: React.FC<{
                         className="max-h-36 min-h-11 min-w-0 flex-1 resize-y rounded-lg border bg-background p-2.5 text-sm"
                         disabled={isLoading || profileLoading || providerStatus === 'missing'}
                     />
-                    <Button type="submit" aria-label="Send message" disabled={isLoading || awaitingCatalog || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
+                    <Button type="submit" aria-label="Send message" disabled={intent?isLoading:isLoading || awaitingCatalog || profileLoading || !localInput.trim() || providerStatus !== 'ok' || (!cloud && (!selectedModelId || offline))} size="sm">
                         <Send className="h-4 w-4" />
                     </Button>
                 </form>
             </div>
-            </>}
+            </>
         </div>
     );
 };
