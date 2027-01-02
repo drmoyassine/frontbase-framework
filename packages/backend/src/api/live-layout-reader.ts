@@ -1,4 +1,4 @@
-import type {ServingWork} from './live-serving-work.js';
+import {measureWait,type ServingWork} from './live-serving-work.js';
 import {localizationSettings} from './live-page-settings.js';
 import {routeBindings} from './published-route-bindings.js';
 import {savedViewFilters,type SavedFilter} from '@frontbase/edge-core/saved-view-filters';
@@ -15,6 +15,7 @@ import {mergeAccountConfig,type AccountConfigFor} from './providers/merge-accoun
 import type {ApiFetch} from './external-http.js';
 import type {SyncStore} from './sync-store.js';
 import type {PublishedLiveQuery} from './publication-list-source.js';
+import {programParentReads} from './published-request-plan.js';
 import type {LiveLayoutIndex} from './live-layout-publication.js';
 import type {LivePageReader,LiveRoute} from './live-layout-runtime.js';
 import {liveQueryBatch} from './live-query-batch.js';
@@ -25,9 +26,7 @@ export interface LiveLayoutHost{
     externalFetch:ApiFetch;
 }
 
-/** One page may use the same datasource for content and translations. Keep its
- * current decrypted configuration only for that request; later requests must
- * observe rotation, removal and owner changes. Each consumer gets its own copy. */
+/** Clone current connection settings per consumer within one request. */
 export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
     const sources=new Map<string,ReturnType<SyncStore['getDatasource']>>();
     // Preserve the adapter functions and refresh hook exactly. In particular,
@@ -52,15 +51,23 @@ export function requestLiveLayoutHost(host:LiveLayoutHost):LiveLayoutHost{
  * Resolves the same current encrypted account and guarded datasource adapter as the builder. */
 export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:LiveLayoutIndex,liveQuery:PublishedLiveQuery,previewDraft?:PageLayoutData,localization?:{db:DbRunner;locale:string;pageKeys?:string[]},work?:ServingWork):Promise<LivePageReader>{
     if(!owner)throw Error('layout_owner_required');
-    // Only metadata reads overlap. The adapter cannot run until the current
-    // account and every referenced view have been checked for this owner.
-    const current=host.syncFor(owner).getDatasource(layout.configuration.datasourceId);
-    const [[source,config],viewScope]=await Promise.all([
+    // All owner and view checks precede content SQL.
+    const current=measureWait(work,'source',host.syncFor(owner).getDatasource(layout.configuration.datasourceId));
+    const roles=['institution','program','article'] as const;
+    const [[source,config,localized],viewScope]=await Promise.all([
         current.then(async source=>{
             if(!source)throw Error('live_datasource_unavailable');
-            return [source,await mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config)] as const;
+            const config=await measureWait(work,'account',mergeAccountConfig(host.accountConfigFor,host.externalFetch,owner,source.kind,source.config));
+            if(!localization||source.kind!=='supabase')return [source,config,undefined] as const;
+            // The owned settings snapshot is independent of view resolution.
+            const mappings=directorySources(layout.configuration);
+            const schema=datasourceSchema(source.kind,config,undefined)??'public';
+            const targets=roles.map(role=>({datasourceId:source.id,schema,table:mappings[role].tableName}));
+            if(work)work.settingsBatches++;
+            const settings=await measureWait(work,'policy',localizationSettings(localization.db,owner,targets,localization.pageKeys));
+            return [source,config,{mappings,schema,targets,settings}] as const;
         }),
-        resolveDirectoryViewScope(host,owner,layout.configuration,current),
+        measureWait(work,'views',resolveDirectoryViewScope(host,owner,layout.configuration,current)),
     ]);
     const detailColumns=viewScope?.selectedBindingColumns;
     const requested=previewDraft&&JSON.stringify(previewDraft).includes('record.columns.')?validateDetailBindings(previewDraft,detailColumns):undefined;
@@ -69,16 +76,11 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         program:layout.programBindingColumns?.filter(column=>detailColumns?.program?.includes(column)),
     };
     const runner=datasourceRunner(source.kind,config,host.externalFetch);
-    const roles=['institution','program','article'] as const;
     const localizedPlans=new Map<string,RecordLocalizationSql>();
     const dispositions=new Map<string,Map<string,'source'|'retain'>>();
-    let translationSettings:DbRunner|undefined;
-    if(localization&&source.kind==='supabase'){
-        const mappings=directorySources(layout.configuration);
-        const schema=datasourceSchema(source.kind,config,undefined)??'public';
-        const targets=roles.map(role=>({datasourceId:source.id,schema,table:mappings[role].tableName}));
-        if(work)work.settingsBatches++;
-        translationSettings=await localizationSettings(localization.db,owner,targets,localization.pageKeys);
+    const translationSettings=localized?.settings;
+    if(localized&&localization&&translationSettings){
+        const {mappings,schema,targets}=localized;
         const policies=new RecordLocalizationPolicies(translationSettings,owner);
         const configuredRoles=await Promise.all(roles.map(async (role,i)=>[role,await policies.get(targets[i]!)] as const));
         const storage=configuredRoles.some(([,policy])=>policy)?await new TranslationStorageStore(translationSettings,owner).get():undefined;
@@ -111,10 +113,9 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
         }
     }
     const localePlan:DirectoryLocalePlan=role=>localizedPlans.get(role==='page'?'article':role);
-    const queries=createLiveDirectoryQueries(layout.configuration,owner,dialectOf(source.kind),liveQueryBatch(runner),
-        viewScope&&Object.assign(viewScope,{detailColumns:projections}),localePlan);
-    // A request-local memo avoids resolving the same current record twice. It is never
-    // retained across requests, tenants, credential rotations or source writes.
+    const queries=createLiveDirectoryQueries(layout.configuration,owner,dialectOf(source.kind),liveQueryBatch(runner,work),
+        viewScope&&Object.assign(viewScope,{detailColumns:projections}),localePlan,!previewDraft && programParentReads.has(layout));
+    // Request-local only.
     const pending=new Map<string,Promise<Record<string,unknown>[]>>();
     for(const [id,query] of Object.entries(queries)){
         const execute=query.execute;
@@ -152,12 +153,12 @@ export async function liveLayoutReader(host:LiveLayoutHost,owner:string,layout:L
             ? dispositions.get(record.collection)?.get(field) : undefined,
         resolveRoute:async path=>{
         const bindings=preparedQueries??layout.templates.map(page=>page.role).filter((role):role is LiveRoute['role']=>['institution','program','article','editorial'].includes(role)).map(role=>[role,'directory.'+(role==='editorial'?'page':role)+'.detail'] as const);
-        const matches=await Promise.all(bindings.map(async ([role,queryId])=>{
+        const matches=await measureWait(work,'route',Promise.all(bindings.map(async ([role,queryId])=>{
             const query=queries[queryId];
             if(!query)return null;
             const rows=await query.execute({path},{tenant:owner});
             return rows[0]?{role,row:rows[0]}:null;
-        }));
+        })));
         const found=matches.filter((value):value is LiveRoute=>value!==null);
         if(found.length>1)throw Error('live_route_ambiguous');
         return found[0]??null;

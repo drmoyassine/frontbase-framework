@@ -48,8 +48,8 @@ export function createDirectoryQueries(input: DirectoryConfiguration, owner: str
 /** Server-side published binding executor. Configuration must come from an owned published
  * layout, never request input. Uses the same parameter, projection and scope compiler as preview. */
 export function createLiveDirectoryQueries(input:DirectoryConfiguration,owner:string,dialect:'postgres'|'sqlite',
-    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan):QueryRegistry{
-    return directoryRegistry(input,owner,dialect,query,false,viewScope,localePlan);
+    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan,includeParent=false):QueryRegistry{
+    return directoryRegistry(input,owner,dialect,query,false,viewScope,localePlan,includeParent);
 }
 
 /** Resolved for the current request by the host from owned Saved Views. */
@@ -60,7 +60,7 @@ export type DirectoryLocalePlan=(role:'institution'|'program'|'article'|'city'|'
 
 // Compiled configuration only: never credentials, query results or request identities.
 type DirectoryRead=(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>;
-type DirectoryPlan=Record<string,Omit<QueryDef,'execute'>&{execute:(raw:Record<string,unknown>,ctx:QueryContext,read:DirectoryRead,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan)=>Promise<Record<string,unknown>[]>}>;
+type DirectoryPlan=Record<string,Omit<QueryDef,'execute'>&{execute:(raw:Record<string,unknown>,ctx:QueryContext,read:DirectoryRead,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan,programValues?:unknown[])=>Promise<Record<string,unknown>[]>}>;
 const liveConfigurations=new Map<string,ReturnType<typeof requireDirectorySourceConfiguration>&{plans:Map<string,DirectoryPlan>}>();
 function liveConfiguration(input:DirectoryConfiguration){
     const key=JSON.stringify(input),cached=liveConfigurations.get(key);if(cached)return cached;
@@ -70,7 +70,7 @@ function liveConfiguration(input:DirectoryConfiguration){
 }
 
 function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'postgres'|'sqlite',
-    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,authoring:boolean,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan):QueryRegistry{
+    query:(sql:string,params:unknown[])=>Promise<Record<string,unknown>[]>,authoring:boolean,viewScope?:DirectoryViewScope,localePlan?:DirectoryLocalePlan,includeParent=false):QueryRegistry{
     if(!owner)throw Error('directory_configuration_incomplete');
     const compiled=authoring?null:liveConfiguration(input);
     const {configuration:c,sources}=compiled??requireDirectorySourceConfiguration(input);
@@ -106,11 +106,11 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
             : p.path === undefined && p.id===undefined && (p.institutionId === undefined || role === 'program') && (mode==='routes' && p.sitemap===true
                 || (p.limit ?? c.browsing.pageSize) <= c.browsing.pageSize && (p.offset??0)<=19999));
         registry[`directory.${role}.${mode}`] = { scope: 'tenant', ttlSeconds: 0, params: paramsSchema,
-            execute: async (raw, ctx, query, viewScope, localePlan) => {
+            execute: async (raw, ctx, query, viewScope, localePlan, programValues) => {
                 if (ctx.tenant !== owner || authoring&&!ctx.user) throw new Error('principal_context_required');
-                const p = paramsSchema.parse(raw);
+                const p = programValues ? {} as z.infer<typeof paramsSchema> : paramsSchema.parse(raw);
                 if (p.programFilters?.length && (role !== 'program' || !['list','count'].includes(mode))) throw Error('invalid_program_filter');
-                const values: unknown[] = []; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
+                const values: unknown[] = programValues?.slice()??[]; const bind = (v: unknown) => { values.push(v); return dialect === 'postgres' ? `$${values.length}` : '?'; };
                 const field = (alias: string, name: string) => `${alias}.${quote(name)}`;
                 const institutionSlug = role === 'institution' ? slugRoute : undefined;
                 const programSlug = role === 'program' && (mode !== 'count' || p.sitemap) ? programRoute : undefined;
@@ -229,6 +229,7 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
                     }
                     where.push(`(${predicate})`);
                 }
+                if(programValues)where.push(field('d',mapping.fieldMapping.id)+' = fb_program."institutionId"');
                 if(p.id!==undefined)where.push(`${field('d',mapping.fieldMapping.id)} = ${bind(p.id)}`);
                 if (p.recordIds) where.push(field('d', mapping.fieldMapping.id) + ' IN (' + p.recordIds.map(id=>bind(id)).join(', ') + ')');
                 if (p.choices) {
@@ -316,8 +317,38 @@ function directoryRegistry(input:DirectoryConfiguration,owner:string,dialect:'po
     }
     if(compiled){if(compiled.plans.size>=8)compiled.plans.delete(compiled.plans.keys().next().value!);compiled.plans.set(planKey,registry);}
     }
+    // Share one snapshot for route and parent. Keep the two original scoped
+    // SELECTs, including view filters, locale joins and LIMIT 2 ambiguity checks.
+    // Only the current request's registry can reuse these unprojected rows.
+    const parents=includeParent && !authoring && dialect==='postgres' ? new Map<unknown,Record<string,unknown>[]>() : undefined;
+    const parentId='directory.institution.detail';
+    const readFor=(id:string,raw:Record<string,unknown>,ctx:QueryContext):DirectoryRead=>{
+        if(!parents)return query;
+        if(id===parentId && Object.keys(raw).length===1 && parents.has(raw.id)){
+            const rows=parents.get(raw.id)!;
+            return async()=>rows;
+        }
+        if(id!=='directory.program.detail'||!raw.path)return query;
+        return async (program,values)=>{
+            let rows:Record<string,unknown>[]=[];
+            await registry![parentId]!.execute({},ctx,async(parent,params)=>{
+                const sql='WITH fb_program AS ('+program+') SELECT fb_program.*, '+
+                    "(SELECT COALESCE(jsonb_agg(to_jsonb(fb_parent)), '[]'::jsonb) FROM ("+parent+
+                    ') fb_parent) AS "__fb_parent" FROM fb_program';
+                rows=await query(sql,params);
+                return [];
+            },viewScope,localePlan,values);
+            if(rows.length===1){
+                const {institutionId,__fb_parent:nested}=rows[0]!;
+                if(!Array.isArray(nested)||nested.length>2||nested.some(r=>!r||typeof r!=='object'||Array.isArray(r)))
+                    throw Error('invalid_directory_parent');
+                parents.set(institutionId,nested);
+            }
+            return rows;
+        };
+    };
     return defineQueries(Object.fromEntries(Object.entries(registry).map(([id,definition])=>[id,{
-        ...definition,execute:(raw:Record<string,unknown>,ctx:QueryContext)=>definition.execute(raw,ctx,query,viewScope,localePlan),
+        ...definition,execute:(raw:Record<string,unknown>,ctx:QueryContext)=>definition.execute(raw,ctx,readFor(id,raw,ctx),viewScope,localePlan),
     }])));
 }
 

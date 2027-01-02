@@ -1,5 +1,21 @@
 # Public serving and traffic intelligence
 
+## PERF-12 · Deployment qualification
+
+Reconcile the current main branch, rebuild the neutral snapshot and run CI. Compare pinned and candidate builds on anonymous published pages in English and Arabic using the same routes, then compare default and regional placement. Check response parity, current records, no-store, language, form availability, errors and elapsed times. No form submissions or changes to tracking or traffic rules. Keep Study in USA pinned separately. Require passing checks and an identified rollback before promotion. Keep placement unchanged unless representative workloads support a move.
+
+## PERF-7 through PERF-11 · Ordered serving experiments
+
+2 January 2027 · [Implementation and experiment results](../evidence/perf7-11.md). The branch covers request timing, three placement modes, compiled dependencies, the PostgreSQL program-to-institution read and localized settings. Next compare representative pages on an isolated deployment. No production placement change.
+
+1. PERF-7. Trace bounded, anonymous execution work and elapsed waits. Keep routes, SQL, credentials, identifiers and values out of diagnostics.
+2. PERF-8. Compare default, Smart and regional placement for repeated public queries. Separate live placement evidence from simulations. Do not relocate production.
+3. PERF-9. Extend the existing publication compiler with data dependencies and safe fallback for previous formats. Never persist permissions or record values as decisions.
+4. PERF-10. Consolidate related record retrieval on eligible adapters. Preserve ambiguity checks, visibility, projections and stale-source behavior.
+5. PERF-11. Shorten the localization path while observing current translations and revocation. Measure separately from record work.
+
+Keep the consumer pinned, Google off, ShapBot at 0%, and private tickets fresh. Require matching results, negative cases and measured work reduction. Revision caches and split execution remain separate future experiments.
+
 ## PERF-6 · Public page cost and crawler activity
 
 1. Confirm the existing release on Cloud, the isolated consumer and the self-hosted server. Keep traffic policy, delivery, consent and credentials unchanged.

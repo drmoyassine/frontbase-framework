@@ -130,6 +130,7 @@ const open=await store.open(id),artifact=await open.loadLayout(open.layout.stati
  const release=await store.open(hash);
  const published=await release.loadLayout(release.layout.templates.find(p=>p.role==='program'));
  assert.ok(Object.isFrozen(published.requestPlan.instructions.conditions));
+ assert.deepEqual(published.requestPlan.data,{reads:[{id:'program',collection:'program',mode:'detail'}],hasLists:false,parent:-1});
  const prepared=preparedPolicy(published.layout);
  assert.equal(prepared.policy,published.layout.root.templatePolicy);
  assert.equal(prepared.instructions,published.requestPlan.instructions);
@@ -472,6 +473,11 @@ const versionedHost={...host,syncFor:owner=>({
         assert.deepEqual(Object.keys(sample.elapsedMs),['publication','source','records','settings','locale','prepare','forms','render']);
         assert.ok(Object.values(sample.elapsedMs).every(ms=>ms>=0));
         assert.equal(sample.work.directoryQueries,2);
+        assert.equal(sample.work.directoryStatements,2);
+        assert.ok(Object.values(sample.work.waits).every(ms=>Number.isFinite(ms)&&ms>=0));
+        for(const key of ['identities','menu','policy','translations','storage'])assert.ok(key in sample.work.waits);
+        assert.equal(sample.work.translationUnits>0,lang==='ar');
+        assert.doesNotMatch(JSON.stringify(sample),/proof-project|https:|\/program\/|SELECT /i);
         assert.equal(sample.work.settingsBatches,1);
         assert.equal(sample.work.translationBatches,lang==='ar'?1:0);
         assert.equal(sample.fetchAttempts,lang==='ar'?1:0);

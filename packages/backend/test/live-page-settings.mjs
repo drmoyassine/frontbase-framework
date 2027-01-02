@@ -39,5 +39,21 @@ try{
  const current=await localizationSettings(counted,'one',targets);
  assert.equal(await new RecordLocalizationPolicies(current,'one').get(targets[0]),null,'no reuse after deletion');
  assert.throws(()=>localizationSettings(counted,'one',[...targets,targets[0]]),/scope_invalid/);
+ // Compare the old second settings lookup with a predicted menu revision.
+ const menu='app_menus:publication:v1:'+'a'.repeat(64);
+ const readMenu=async (runner,key=menu)=>runner.query('SELECT value FROM settings WHERE tenant_slug=? AND key=?',['one',key]);
+ await db.exec('INSERT INTO settings VALUES(?,?,?)',['one',menu,'revision']);
+ reads=0;
+ const cold=await localizationSettings(counted,'one',targets,['project']);
+ const expected=await readMenu(await livePageSettings(cold,'one',[menu]));
+ assert.equal(reads,2);
+ reads=0;
+ const warm=await localizationSettings(counted,'one',targets,['project',menu]);
+ assert.deepEqual(await readMenu(warm),expected);
+ assert.equal(reads,1,'menu and policy in one current batch');
+ assert.deepEqual(await readMenu(warm,menu.replace(/a{64}$/,'b'.repeat(64))),[]);
+ assert.equal(reads,2,'unpredicted revision uses a current lookup');
+ await db.exec('DELETE FROM settings WHERE tenant_slug=? AND key=?',['one',menu]);
+ assert.deepEqual(await readMenu(await localizationSettings(counted,'one',targets,[menu])),[]);
  console.log('live page settings: one current batch, missing keys, request freshness, owner separation and read-only boundary PASS');
 }finally{await db.close();}
