@@ -1,6 +1,6 @@
 # Customer support, feedback and releases
 
-**2 January 2027 · P0–P2 Cloud rollout authorized.** See [delivery evidence and remaining acceptance work](../evidence/support-delivery.md). Qualify signed-in support separately from guest email and release forwarding.
+**2 January 2027 · P0–P2 deployed to Cloud and frontbase.dev.** See [delivery evidence and remaining acceptance work](../evidence/support-delivery.md). Qualify signed-in support separately from guest email and release forwarding.
 
 A customer should be able to report a problem privately, follow the resulting work and find out whether the fix is available on their installation. Staff should be able to resolve many reports through one engineering change without publishing anyone's ticket.
 
@@ -87,4 +87,4 @@ R0–R3 cover P0 before wider invitations. R4–R7 cover P1 and R8–R9 cover P2
 | R8 | Analytics, service levels and automation | Validate queue age, response and resolution metrics, escalation rules and privacy limits before offering service commitments. |
 | R9 | Reusable Marketplace templates | Clean-install Helpdesk for X, Feedback & Roadmap for X and Knowledge Base for X in an unrelated workspace without platform credentials, staff identities or customer data. |
 
-**Next gate · R3 controlled delivery.** Assign the queue owner and escalation contact. Verify email and the staff and requester journeys using a disposable installation before widening access. Use synthetic data for qualification. This plan does not authorize vendor signup, ticket creation, live mail, publication, deployment or changes to current customer projects.
+**Next gate · R3 controlled delivery.** Assign the queue owner and escalation contact. The isolated staff and requester journeys passed. Verify a real controlled inbox and recovery before widening access. Curate the first public entries separately. Establish an independent approver for owner-triggered GitHub receipts.
