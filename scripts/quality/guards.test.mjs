@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { backendOutputFilter } from '../../packages/frontbase/backend-outputs.mjs';
+import { backendOutputFilter, stageBackendDist } from '../../packages/frontbase/backend-outputs.mjs';
 import { audit, declarations, references } from './dependencies.mjs';
 import { targets, compare } from './package-sizes.mjs';
 
@@ -100,6 +100,21 @@ test('stage the current backend, excluding deleted sources and rejecting partial
     }
     for (const path of ['dist/api/retired.js', 'dist/api/retired.js.map', 'dist/api/retired.d.ts', 'dist/compat']) {
         assert.equal(filter(join(root, path)), false, path);
+    }
+    for (const name of ['community-spec', 'zod.gen']) {
+        put('src/api/' + name + '.ts');
+        put('dist/api/' + name + '.d.ts');
+        put('dist/api/' + name + '.js.map');
+        writeFileSync(join(root, 'dist/api/' + name + '.js'), 'export {};\n//# sourceMappingURL=' + name + '.js.map');
+    }
+    const staged = join(root, 'staged');
+    stageBackendDist(root, staged);
+    assert.ok(existsSync(join(staged, 'api/current.js.map')));
+    for (const name of ['community-spec', 'zod.gen']) {
+        assert.ok(existsSync(join(root, 'dist/api/' + name + '.js.map')));
+        assert.ok(!existsSync(join(staged, 'api/' + name + '.js.map')));
+        assert.ok(existsSync(join(staged, 'api/' + name + '.d.ts')));
+        assert.equal(readFileSync(join(staged, 'api/' + name + '.js'), 'utf8'), 'export {};\n');
     }
     put('src/api/new.ts');
     assert.throws(() => backendOutputFilter(root), /Expected backend build output/);

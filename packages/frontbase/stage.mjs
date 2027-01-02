@@ -4,7 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rm
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { backendOutputFilter } from './backend-outputs.mjs';
+import { stageBackendDist } from './backend-outputs.mjs';
 import { agentNotice, stageNotices } from '../../scripts/runtime-notices.mjs';
 import { drizzleNotice, stageVerifiedDrizzle } from '../../scripts/stage-verified-drizzle.mjs';
 
@@ -123,10 +123,8 @@ for (const name of modules) {
     const manifest = readManifest(source);
     const directory = resolve(output, name);
     for (const path of manifest.files ?? ['dist', 'README.md', 'LICENSE']) {
-        cpSync(resolve(source, path), resolve(directory, path), {
-            recursive: true,
-            filter: name === 'backend' && path === 'dist' ? backendOutputFilter(source) : undefined,
-        });
+        if (name === 'backend' && path === 'dist') stageBackendDist(source, resolve(directory, path));
+        else cpSync(resolve(source, path), resolve(directory, path), { recursive: true });
     }
     for (const [subpath, target] of Object.entries(manifest.exports)) {
         const suffix = subpath === '.' ? name : name + subpath.slice(1);
