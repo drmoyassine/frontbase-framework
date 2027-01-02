@@ -29,6 +29,7 @@
     "@openuidev/lang-core": "1.3.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@wllama/wllama": "4.0.0",
+    "@wllama/wllama-compat": "4.0.0",
     "pdfjs-dist": "4.10.38",
     "qrcode-generator": "2.0.4"
   },

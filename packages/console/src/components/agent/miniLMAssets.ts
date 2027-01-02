@@ -1,5 +1,7 @@
 import { miniLMAssets, visitorMediaPath } from '@frontbase/agent/browser-models';
 
+import { openModelCache } from './modelCache';
+
 type Asset = (typeof miniLMAssets)[keyof typeof miniLMAssets];
 
 async function verified(buffer: ArrayBuffer, asset: Asset) {
@@ -9,6 +11,8 @@ async function verified(buffer: ArrayBuffer, asset: Asset) {
 }
 
 async function miniLMDirectory(create: boolean) {
+    if (create && typeof FileSystemFileHandle !== 'undefined' && typeof FileSystemFileHandle.prototype.createWritable !== 'function')
+        throw new Error('Writable file handles are unavailable.');
     const root = await navigator.storage.getDirectory();
     return root.getDirectoryHandle('frontagent-minilm', { create });
 }
@@ -55,6 +59,17 @@ async function cachedBytes(asset: Asset): Promise<ArrayBuffer | undefined> {
             if (await verified(bytes, asset)) return bytes;
         }
     } catch { /* cache miss or OPFS unavailable */ }
+    try {
+        const response = await (await openModelCache()).match(semanticKey(asset));
+        if (response) {
+            const bytes = await response.arrayBuffer();
+            if (await verified(bytes, asset)) return bytes;
+        }
+    } catch { /* missing cache or denied storage */ }
+}
+
+function semanticKey(asset: Asset) {
+    return new URL('/.frontbase-models/semantic/' + asset.sha256, location.origin).href;
 }
 
 // Chat can use verified bytes in memory. An explicit installation requires persistence.
@@ -74,7 +89,8 @@ async function load(asset: Asset, signal: AbortSignal, persist: boolean, reset: 
     reset();
     if (cached) return cached;
     const directory = await miniLMDirectory(true).catch(() => undefined);
-    if (!directory && persist) throw new Error('MiniLM storage is unavailable in this browser.');
+    const alternate = !directory ? await openModelCache().catch(() => undefined) : undefined;
+    if (!directory && !alternate && persist) throw new Error('MiniLM storage is unavailable in this browser.');
     reset();
     progress?.('download', 0);
     const response = visitor && localProfileId !== undefined
@@ -137,6 +153,16 @@ async function load(asset: Asset, signal: AbortSignal, persist: boolean, reset: 
                 await writer.abort().catch(() => {});
                 throw error;
             }
+        } catch {
+            signal.throwIfAborted();
+            if (persist) throw new Error('Could not save MiniLM. Check available browser storage.');
+        }
+    } else if (alternate) {
+        progress?.('save', offset);
+        try {
+            await alternate.put(semanticKey(asset), new Response(buffer));
+            reset();
+            if (persist && !await cachedBytes(asset)) throw new Error('Cache write failed');
         } catch {
             signal.throwIfAborted();
             if (persist) throw new Error('Could not save MiniLM. Check available browser storage.');

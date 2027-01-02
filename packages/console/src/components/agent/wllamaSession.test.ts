@@ -6,8 +6,13 @@ import { miniModel, nanoModel, qwenModel, visionModel } from '@frontbase/agent/b
 const backend = vi.hoisted(() => ({
     load: vi.fn(), loadFiles: vi.fn(), cached: vi.fn(), complete: vi.fn(), exit: vi.fn(), threads: vi.fn(), info: vi.fn(), save: vi.fn(), restore: vi.fn(),
 }));
+vi.mock('./modelStorage', async importOriginal => ({
+    ...await importOriginal<typeof import('./modelStorage')>(),
+    modelStorage: async () => ({}), needsCompatibilityRuntime: () => false,
+}));
 vi.mock('../../../wllama/index.mjs', () => ({
     Wllama: class {
+        setCompat = vi.fn();
         loadModel = backend.loadFiles;
         modelManager = { getModelOrDownload: backend.cached };
         loadModelFromUrl = backend.load; createChatCompletion = backend.complete; exit = backend.exit;

@@ -1,5 +1,8 @@
 import { contextSections, fitChatContext, ContextBudgetError, browserTuning, type BrowserTuning, workspaceSampling, type WorkspaceGeneration } from '@frontbase/agent/control-plane';
 import { Wllama, type ChatCompletionMessage, type ResultTimings } from '../../../wllama/index.mjs';
+import { modelStorage, needsCompatibilityRuntime, safeModelError, modelErrors } from './modelStorage';
+import { Wllama as CompatibilityRuntime } from '@wllama/wllama';
+import compatibilityUrl from '@wllama/wllama-compat/wasm/wllama.wasm?url';
 import wasmUrl from '../../../wllama/wllama.wasm?url';
 
 import { browserModel, browserModels, qwenModel } from '@frontbase/agent/browser-models';
@@ -128,7 +131,8 @@ export class WllamaSession {
             : this.configuration === configuration ? this.projector : undefined;
         if (hasImages && (!projector || (selected && !selected.projectorPath)))
             throw new Error('This browser model has no vision projector.');
-        const eligible = options.context === 4096 && !projector && typeof location !== 'undefined'
+        const compat = needsCompatibilityRuntime();
+        const eligible = !compat && options.context === 4096 && !projector && typeof location !== 'undefined'
             && options.url === location.origin + qwenModel.path;
         const warm = configuration === this.configuration && projector === this.projector;
         const conversation = options.conversationId ?? 'private';
@@ -136,7 +140,14 @@ export class WllamaSession {
             if (!warm) {
                 await this.release();
                 signal.throwIfAborted();
-                this.runtime = new Wllama({ default: wasmUrl }, { suppressNativeLog: true, allowOffline: true });
+                const storage = await modelStorage();
+                signal.throwIfAborted();
+                // The stock compatibility module uses load_req. Never pair it with
+                // the custom load_fb1 bridge or fetch a fallback from a CDN.
+                const Runtime = compat ? CompatibilityRuntime : Wllama;
+                this.runtime = new Runtime({ default: compat ? compatibilityUrl : wasmUrl },
+                    { suppressNativeLog: true, allowOffline: true, ...storage });
+                this.runtime.setCompat(compat ? { wasm: compatibilityUrl } : null);
                 options.status?.('Loading ' + label + ' on this device…');
                 const params: NonNullable<Parameters<Wllama['loadModelFromUrl']>[1]> = {
                     // Keep the immutable same-origin weight download to one resumable stream.
@@ -150,8 +161,13 @@ export class WllamaSession {
                             options.status?.('Loading ' + label + ' · ' + Math.floor(loaded * 100 / total) + '%');
                     },
                 };
-                if (selected?.id === 'vision') await loadLiquidVision(this.runtime, options.url, projector, params);
-                else await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, params);
+                try {
+                    if (selected?.id === 'vision') await loadLiquidVision(this.runtime, options.url, projector, params);
+                    else await this.runtime.loadModelFromUrl(projector ? { url: options.url, mmprojUrl: projector } : options.url, params);
+                } catch (error) {
+                    signal.throwIfAborted();
+                    throw safeModelError(error) ?? new Error(modelErrors.download);
+                }
                 this.configuration = configuration;
                 this.projector = projector;
             }

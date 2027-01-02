@@ -4,6 +4,7 @@ import { miniLMAssets, miniModel, nanoModel, qwenModel, visionModel } from '@fro
 import { BrowserModelInstall } from './BrowserModelInstall';
 
 const cache = vi.hoisted(() => ({ readMiniLMCache: vi.fn(), loadMiniLMAsset: vi.fn() }));
+vi.mock('./modelStorage', () => ({ modelStorage: async () => ({}) }));
 vi.mock('./miniLMAssets', () => cache);
 
 const manager = vi.hoisted(() => ({

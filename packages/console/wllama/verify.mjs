@@ -39,17 +39,20 @@ function verifySdk(load, label) {
     assert(main.includes('sls2_req') || chunks.some(([,path]) => load(path).includes('sls2_req')), 'Missing bridge in ' + label);
 }
 if (process.argv.includes('--dist')) {
+    const compat = read('../node_modules/@wllama/wllama-compat/wasm/wllama.wasm');
     const entry = /^(?:wllama-.*|wllama)\.wasm$/;
     for (const dir of ['../dist/', '../dist/frontagent/', '../../frontagent/dist/']) {
         const assets = dir + 'assets/';
         const files = readdirSync(new URL(assets, import.meta.url));
         const wasmDir = dir === '../dist/' ? dir + 'frontagent/assets/' : assets;
         const modules = readdirSync(new URL(wasmDir, import.meta.url)).filter(name => entry.test(name));
-        assert.equal(modules.length, 1, 'Expected a single wllama asset in ' + wasmDir);
-        assert(bytes.equals(read(wasmDir + modules[0])), 'Stale module in ' + wasmDir);
+        assert.equal(modules.length, 2, 'Expected native and compatibility modules in ' + wasmDir);
+        for (const expected of [bytes, compat]) {
+            assert(modules.some(file => expected.equals(read(wasmDir + file))), 'Stale module in ' + wasmDir);
+        }
         if (dir === '../dist/') {
             assert(!files.some(name => entry.test(name)), 'Duplicate workspace wllama module');
-            assert(files.some(name => name.endsWith('.js') && read(assets + name).includes('frontagent/assets/' + modules[0])), 'Workspace missing shared module reference');
+            for (const file of modules) assert(files.some(name => name.endsWith('.js') && read(assets + name).includes('frontagent/assets/' + file)), 'Workspace missing shared module reference');
             assert(files.some(name => name.endsWith('.js') && read(assets + name).includes('sls2_req')), 'Missing bridge in ' + dir);
         } else {
             verifySdk(path => read(dir + path), dir);
@@ -58,11 +61,12 @@ if (process.argv.includes('--dist')) {
     }
     const version = JSON.parse(read('../../frontagent/package.json')).version;
     const archive = fileURLToPath(new URL('../dist/frontagent/frontbase-frontagent-' + version + '.tgz', import.meta.url));
-    const tar = (...args) => execFileSync('tar', args, { maxBuffer: bytes.length * 2 });
+    const tar = (...args) => execFileSync('tar', args, { maxBuffer: compat.length * 2 });
     const members = tar('-tf', archive).toString().split(/\r?\n/)
         .filter(name => name.startsWith('package/dist/assets/') && entry.test(name.split('/').pop()));
-    assert.equal(members.length, 1);
-    assert(bytes.equals(tar('-xOf', archive, members[0])), 'Stale module in the downloadable archive');
+    assert.equal(members.length, 2);
+    const binaries = members.map(file => tar('-xOf', archive, file));
+    for (const expected of [bytes, compat]) assert(binaries.some(file => expected.equals(file)), 'Stale module in the downloadable archive');
     verifySdk(path => tar('-xOf', archive, 'package/dist/' + path), archive);
     console.log('Matched browser package', version);
 }

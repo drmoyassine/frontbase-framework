@@ -4,7 +4,7 @@
 
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { Send, Code, MessageSquare, Database, Bell, ExternalLink, RefreshCw, Reply, Check, X, Loader2 } from 'lucide-react';
+import { Mail, Send, Code, MessageSquare, Database, Bell, ExternalLink, RefreshCw, Reply, Check, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, React.ElementType> = {
@@ -15,6 +15,8 @@ const iconMap: Record<string, React.ElementType> = {
     log: MessageSquare,
     // Integrations
     database: Database,
+    inquiry_crm: Database,
+    inquiry_confirmation: Mail,
     // Interface
     toast: Bell,
     redirect: ExternalLink,
@@ -26,11 +28,13 @@ const iconMap: Record<string, React.ElementType> = {
 
 export const ActionNode = memo(({ data, selected }: NodeProps) => {
     const Icon = iconMap[data.type] || Send;
+    const action = data.type === 'inquiry_crm' ? 'Record CRM submission'
+        : data.type === 'inquiry_confirmation' ? 'Send confirmation email' : '';
 
     // Determine color scheme based on node type category
     const getColorScheme = (type: string) => {
         const interfaceNodes = ['toast', 'redirect', 'refresh'];
-        const integrationNodes = ['database'];
+        const integrationNodes = ['database', 'inquiry_crm'];
 
         if (interfaceNodes.includes(type)) {
             return {
@@ -122,7 +126,10 @@ export const ActionNode = memo(({ data, selected }: NodeProps) => {
                 <div className={cn('p-1.5 rounded', colors.iconBg)}>
                     <Icon className={cn('w-4 h-4', colors.iconText)} />
                 </div>
-                <div className="text-sm font-medium">{data.label}</div>
+                <div>
+                    <div className="text-sm font-medium">{data.label}</div>
+                    {action && data.label !== action && <div className="text-xs text-muted-foreground">{action}</div>}
+                </div>
             </div>
 
             <Handle
