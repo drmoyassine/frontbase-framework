@@ -98,6 +98,12 @@ await check('GET /console → 301 redirect to /frontbase-admin', async () => {
 });
 
 // ---- /frontbase-admin SPA shell ----
+await check('self-host keeps the site editor on the website and off the dashboard', async () => {
+    const home = await req('/');
+    const shell = await req('/frontbase-admin/pages');
+    return home.ok && shell.ok && (await home.text()).includes('/api/frontend-edit/script.js')
+        && !(await shell.text()).includes('/api/frontend-edit/script.js');
+});
 await check('isolated inference frame resolves the canonical asset without isolating the console', async () => {
     const frame = await req('/frontbase-admin/device-inference.html');
     const shell = await req('/frontbase-admin');

@@ -760,6 +760,8 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
     app.use('*', async (c, next) => {
         await next();
         const request = c.req.raw;
+        // Only Cloud owns /admin. Keep its console and frames free of public editing scripts.
+        if (cloud && /^\/admin(?:\/|$)/.test(c.req.path)) return;
         const eligible = publicDocuments.has(request) && !liveDocuments.has(request) && request.method === 'GET'
             && c.res.status === 200 && c.res.headers.get('Content-Type')?.startsWith('text/html')
             && !c.res.headers.has('Set-Cookie') && !new URL(request.url).search;

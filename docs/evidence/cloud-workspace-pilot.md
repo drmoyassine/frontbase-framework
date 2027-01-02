@@ -1,5 +1,15 @@
 # Cloud Workspace Agent pilot
 
+## Cloud v97 console editor fix, 2 January 2027
+
+Worker source `d75d75fe` on `codex/cloud-console-editor-exclusion` builds from main `69b3b248`. The Cloud /admin shell, deep links and inference frame were receiving the frontend editing script. The middleware now skips the Cloud console path before processing HTML. Public site editing and the self-hosted path rules are unchanged. The new Cloud check failed on the old implementation. Serial workspace checks and build, the committed Vercel snapshot check, 31 Cloud checks, the self-hosted smoke suite, 15 frontend editing groups and 5 browser error tests passed on the fix.
+
+All 216 static files and the PostgreSQL module matched v96. The 23 bindings, runtime and handlers also matched. Zero-traffic deployment `0242db78-cc60-425a-a31b-7b04f7abdffd` verified that ordinary traffic had the editor while the v97 override excluded it. Deployment `97f03a1b-1ed1-47b5-bf62-9624a967c8ba` moved 100% to `1d824a45-fdf9-41f7-9f19-21e239fb96ba`. Twelve checks passed both before and after promotion, including the admin HTML, bundle digest, inference frame isolation, SDK, anonymous agent denials and edit capability. No signed-in production changes, SQL, domain changes or other host deployments. Rollback point is v96 `63c5ffac-2cfe-4a2a-ab8f-7ac6411d19bd` after verifying the active version is still v97. A rollback would restore the unwanted script.
+
+### Separate browser inference investigation
+
+Replayed a question about the Site Editor using staged Cloud assets, the local workspace fixture and pinned Nano and MiniLM files with no external requests. The live console runs without cross-origin isolation. The existing six-thread test enables it. In local Playwright WebKit with both ephemeral and persistent profiles, the private filesystem API (navigator.storage.getDirectory) was absent. MiniLM files loaded. The wllama cache constructor raised “No supported storage backend found” before requesting the GGUF. The workspace wrapper emitted the generic reply failure. Chromium with the API loaded the GGUF but reached the output limit for the same question in the fixture. The editor script was absent during reproduction. Neither run establishes the cause on a physical iPad. Keep mobile qualification open and distinguish storage, model load and generation errors with safe user-facing messages in follow-up work.
+
 ## Cloud v96 deployment, 2 January 2027
 
 [PR #114](https://github.com/drmoyassine/frontbase-framework/pull/114) merged at `9f7a638e`. [Fourteen PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53270857919) and the [post-merge gate](https://github.com/drmoyassine/frontbase-framework/actions/runs/53274098985) passed. The merge tree matches the PR head. The first archive run exceeded the backend compressed limit by 150 bytes. Reusing an existing type instead of expanding it in the declaration brought the backend to 2,479,968 bytes against 2,482,624 allowed locally. All 11 package budgets passed unchanged. Installer JavaScript matched before and after. Five installer mutation controls passed.

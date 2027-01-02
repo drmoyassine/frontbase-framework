@@ -1,3 +1,5 @@
+2 January 2027 · [Cloud v97](../evidence/cloud-workspace-pilot.md#cloud-v97-console-editor-fix-2-january-2027) excludes the public editor from Cloud administration pages. Cloud v96 is the rollback point. Physical iPad inference remains unverified.
+
 2 January 2027 · [Browser Workspace Agent](../evidence/cloud-workspace-pilot.md) · Manager startup without per-project provisioning, composer readiness, shared chart and screen contracts and one guided heading edit reached Cloud v96 through [#114](https://github.com/drmoyassine/frontbase-framework/pull/114). The prior Cloud pin is v95. Retain the hosted-provider hold and the separate site release pins.
 
 2 January 2027 · [Cloud Workspace Agent P0.1–P0.4](../evidence/cloud-workspace-pilot.md#cloud-rollout-on-2-january-2027) · #111 merged as 769d3f2e. Cloud v92 deployed without assignments. A disposable browser pilot verified Studio, local Nano and MiniLM, read-only tools and revocation. Production hosted providers, wider activation and guided edits remain open.
