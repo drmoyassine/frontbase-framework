@@ -2,7 +2,9 @@ import type {ApiFetch} from './external-http.js';
 
 export function servingWork() {
     return {
-        directoryQueries:0, directoryReuses:0, settingsBatches:0,
+        // Sum of waits per operation. Parallel waits overlap.
+        waits:{source:0,account:0,views:0,policy:0,route:0,settings:0,storage:0,menu:0,identities:0,translations:0,directory:0},
+        directoryStatements:0, translationUnits:0, directoryQueries:0, directoryReuses:0, settingsBatches:0,
         translationBatches:0, translationUnitsReused:0,
         choiceReads:0, choiceReuses:0, schemaReads:0, ticketAttempts:0,
     };
@@ -10,9 +12,13 @@ export function servingWork() {
 
 export type ServingWork=ReturnType<typeof servingWork>;
 
-/** Anonymous document samples only. Fetch attempts count calls through the
- * injected adapter, excluding host bindings, analytics and unrelated work.
- * Provider CPU and total subrequests cannot be inferred from these fields. */
+export function measureWait<T>(work:ServingWork|undefined,key:keyof ServingWork['waits'],pending:Promise<T>):Promise<T>{
+    if(!work)return pending;
+    const start=Date.now();
+    return pending.finally(()=>{work.waits[key]+=Math.max(0,Date.now()-start);});
+}
+
+/** Anonymous samples. Adapter calls exclude host bindings and provider CPU. */
 export interface LiveServingSample {
     template:string;
     locale:string;
@@ -36,7 +42,7 @@ export function servingObserver(fetch:ApiFetch, observe:(sample:LiveServingSampl
         const sample={
             template:['static','institution','program','article','editorial','directory','article-index'].includes(template)?template:'other',
             locale:/^[a-z]{2}$/.test(language)?language:'other',
-            settingsHint,elapsedMs:{...elapsedMs},fetchAttempts,work:{...work},
+            settingsHint,elapsedMs:{...elapsedMs},fetchAttempts,work:{...work,waits:{...work.waits}},
         };
         try{void Promise.resolve(observe(sample)).catch(()=>{});}catch{/* Optional telemetry cannot fail serving. */}
     }};

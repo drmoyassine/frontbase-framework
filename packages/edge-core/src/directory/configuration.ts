@@ -8,7 +8,7 @@ export { projectRelativeSiteLinks } from './navigation.js';
 export { siteMediaSchema, type SiteMedia, withHeroBanner, templateSettingsSchema, landingRootSchema, defaultTemplateSettings, readLandingSettings, projectTemplatePresentation, landingQueryParams, templateContrastIssues, templatePalette, templateColorHsl, bookingPaletteSchema, type BookingPalette, type TemplateSettings } from './template-settings.js';
 export { createEducationLanding } from './landing.js';
 export { siteBindingsSchema } from './bindings.js';
-export { directoryQueryBindingSchema, directoryRecordBindingSchema, directoryLayoutQueries, compileDirectoryProjection, compilePublishedDirectoryProjection, restorePublishedDirectoryProjection, directoryListCollections, projectDirectoryRecords, type DirectoryQueryBinding, type PublishedDirectoryProjectionPlan } from './bindings.js';
+export { directoryQueryBindingSchema, directoryRecordBindingSchema, directoryLayoutQueries, directoryReadPlan, resolveDirectoryReads, compileDirectoryProjection, compilePublishedDirectoryProjection, restorePublishedDirectoryProjection, directoryListCollections, projectDirectoryRecords, type DirectoryQueryBinding, type PublishedDirectoryProjectionPlan } from './bindings.js';
 export { directoryBrowsingSchema, directoryBrowsingStateSchema, projectDirectoryBrowsing, type DirectoryBrowsingState } from './browsing.js';
 export {materializeElementSettings} from './template-settings.js';
 export {templateRecordFields,bindingWithTemplateFields} from './live-list.js';

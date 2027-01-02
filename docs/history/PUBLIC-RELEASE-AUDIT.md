@@ -1,3 +1,7 @@
+2 January 2027 · [PERF-12](../plans/serving-and-traffic-qualification.md) · [Rollout and matched results](../evidence/perf7-11.md#perf-12--production-qualification). PR #119 merged and verified on Cloud, the pinned consumer and the VPS. Default placement retained. Follow up on Arabic p95 and multiple origins.
+
+2 January 2027 · [PERF-7 through PERF-11](../plans/serving-and-traffic-qualification.md) · [Experiment results](../evidence/perf7-11.md). Implemented and tested on codex/perf7-11-serving. Scoped PostgreSQL detail reads and predicted localized settings each saved one round trip in fixtures. Isolated placement experiment only. See PERF-12 above for subsequent production qualification.
+
 2 January 2027 - [Browser portability and workflow editor](../evidence/browser-portability.md). Local compatibility runtime, cache fallback, output recovery and compact workflow actions implemented. 57 focused tests and the offline SDK binary check passed. Physical iPad verification remains open.
 
 2 January 2027 - [PERF-6](../plans/serving-and-traffic-qualification.md) · [Investigation and verification](../evidence/perf6-public-serving.md). Editor, live-layout, visitor traffic and reporting regressions passed locally. Rollout tracked separately. No traffic policy change.

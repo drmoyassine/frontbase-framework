@@ -1,6 +1,6 @@
 import {mayLoadEditor} from './frontend-editor.js';
 import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows,offlineDelta} from './offline-list-policy.js';
-import {servingObserver,type LiveServingSample} from './live-serving-work.js';
+import {measureWait,servingObserver,type LiveServingSample} from './live-serving-work.js';
 import {savedFormChoices,requestFormChoices,recordFormChoices} from './form-view-choices.js';
 import {routeBindings} from './published-route-bindings.js';
 import {compileDisplaySurfacePlan,displayPlanInterpolations} from '@frontbase/edge-core/localization';
@@ -33,9 +33,7 @@ import {directorySources,type BookingPalette} from '@frontbase/edge-core/directo
 const identity = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 import {publicationHash} from './publication-hash.js';
 import {trackLayout,type TrafficOptions,type PageInfo} from './visitor-traffic.js';
-// Hints belong to an immutable, verified publication (runner + owner + revision).
-// Store only bounded digests and the names of settings to read. No route,
-// credential, page text, ticket or settings value crosses requests.
+// Per immutable owner revision, retain digests and setting names only.
 const settingsHints=new WeakMap<LiveLayoutIndex,Map<string,string[]>>();
 export interface LiveLayoutServingOptions{
     traffic?: TrafficOptions;
@@ -175,8 +173,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             !['Cookie','Authorization','X-Frontbase-List','X-Project-Id','Range','X-Preview-Token','X-Frontbase-Offline'].some(h=>request.headers.has(h));
         const baseKeys=['project','frontend_copy:active:v1'];
         const setup=Date.now();
+        const digest=documentRequest && (visit||observer) && url.pathname.length<=512 && Object.isFrozen(publication)
+            ? await publicationHash([owner,locale,url.pathname]) : undefined;
+        const prior=digest && settingsHints.get(publication)?.get(digest);
+        const policyKeys=prior||baseKeys;
         const [reader,audience]=await Promise.all([
-            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale,pageKeys:documentRequest?baseKeys:undefined},work),
+            liveLayoutReader(host,owner,publication,options.liveQuery,options.previewDraft?.layout,locale===sourceLocale?undefined:{db,locale,pageKeys:documentRequest?policyKeys:undefined},work),
             options.resolveAudience?.(owner,request)??Promise.resolve<VerifiedMenuAudience>({authenticated:false}),
         ]);
         close=reader.close;
@@ -203,9 +205,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             headers.set('Location',(locale===sourceLocale?'':'/'+locale)+redirect+url.search);
             return new Response(null,{status:301,headers});
         }
-        // A prior successful anonymous render can predict the key set while
-        // the live route resolves. Always recheck after selecting the template
-        // and again after projection. A hint never determines routing or access.
+        // Always recheck hinted keys against the selected and projected layout.
         const keysFor=(layout:PageLayoutData)=>{
             const menuHash=(layout.root?.appMenus as {hash?:unknown}|undefined)?.hash;
             return [...baseKeys,...(locale!==sourceLocale&&!reader.translationSettings?['translation_storage:v1']:[]),
@@ -216,13 +216,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const eagerBranding=brandingCheck && !surface && !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
         let brandingRead:Promise<boolean>|undefined;
         const loadSettings=(keys:string[])=>{
-            // Localized Supabase renders already needed a fresh read of policy
-            // and storage. Reuse that request snapshot for the common keys.
+            // Reuse only keys freshly read with this request's localization policy.
             const shared=documentRequest && reader.translationSettings;
-            const extra=shared?keys.filter(key=>!baseKeys.includes(key)):keys;
+            const extra=shared?keys.filter(key=>!policyKeys.includes(key)):keys;
             if(work&&extra.length)work.settingsBatches++;
             return Promise.all([
-                extra.length?livePageSettings(shared||db,owner,extra):shared||db,
+                extra.length?measureWait(work,'settings',livePageSettings(shared||db,owner,extra)):shared||db,
                 eagerBranding ? (brandingRead??=brandingCheck()) : undefined,
             ]);
         };
@@ -232,8 +231,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             !options.indexingOnly && !list && !request.headers.has('X-Frontbase-Offline');
         const anonymous=documentRequest && !audience.authenticated && !audience.userId && !audience.contactType && !audience.permissionLevel;
         const publicTiming=(visit||observer) && anonymous;
-        const hint=eager && publicTiming && url.pathname.length<=512 && Object.isFrozen(publication)
-            ? await publicationHash([owner,locale,url.pathname]) : undefined;
+        const hint=eager && publicTiming && digest;
         const matches=(a:string[],b:string[])=>a.length===b.length && a.every((key,i)=>key===b[i]);
         function startRead(keys:string[]){
             if(pending && matches(keys,pending.keys))return;
@@ -241,9 +239,14 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             // An unavailable or reclassified route can discard this read.
             void pending.result.catch(()=>{});
         }
-        const predicted=hint && settingsHints.get(publication)?.get(hint);
+        const predicted=hint && prior;
         if(predicted)startRead(predicted);
         const readLayout:LoadLiveLayout|undefined=eager ? async page=>{
+            // Overlap storage with layout loading on matched public routes.
+            if(anonymous && reader.translationSettings && !storageRead){
+                storageRead=measureWait(work,'storage',configuredTranslationStorage(host,reader.translationSettings,owner));
+                void storageRead.catch(()=>{});
+            }
             const artifact=await load(page);
             startRead(keysFor(artifact.layout));
             return artifact;
@@ -267,12 +270,12 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
         const preferInstitutionTagline=!!institutionFields?.tagline&&institutionFields.tagline===institutionFields.summary;
         if(locale!==sourceLocale){
             const [storage,menuFields]=await Promise.all([
-                storageRead??configuredTranslationStorage(host,reader.translationSettings??settings,owner),
-                captureMenuFields(settings,owner,template,layout),
+                storageRead??measureWait(work,'storage',configuredTranslationStorage(host,reader.translationSettings??settings,owner)),
+                measureWait(work,'menu',captureMenuFields(settings,owner,template,layout)),
             ]);
             translationStorage={scope:storage.scope,persistence:anonymous
                 ?requestTranslationReader(storage.persistence,storage.scope,locale,work):storage.persistence};
-            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:translationStorage.persistence,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
+            layout=await localizeLiveLayout(layout,{scope:storage.scope,pageId:resolved.sourcePageId,sourceLocale,locale,reader:translationStorage.persistence,work,menuFields,plan:displayPlan,identityPlan:resolved.translationIds,preferInstitutionTagline,recordTranslation:reader.recordTranslation,resolvedFields:fields=>{localizedFields=fields;}});
         }
         const translated=Date.now();
         layout=addHomepageLanguageLinks(layout,sourceLocale,publication.locales.filter(code=>code!==sourceLocale),locale,sourceUrl.pathname+url.search,[publication.configuration.site.origin,url.origin]);

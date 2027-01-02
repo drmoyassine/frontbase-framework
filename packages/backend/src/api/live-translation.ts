@@ -4,6 +4,7 @@ import {homepageDisplayLayout,homepageDisplayFields,applyHomepageDisplayFields,t
 import {translationDisplayText} from './translation-inputs.js';
 import type {DbRunner} from '@frontbase/edge-infra';
 import {translationContextFingerprint,validatePlainRevision,type PersistenceChange} from '@frontbase/edge-core/localization';
+import {measureWait} from './live-serving-work.js';
 import {configuredTranslationStorage,type TranslationStorageHost} from './translation-storage.js';
 import {displayFieldKey,displayTranslationUnit,preparedTranslationIds,type LiveDisplayField,type TranslationIdentityPlan} from './live-translation-identities.js';
 
@@ -20,9 +21,7 @@ function checkHead(scope:LocalizationScope,locale:string,id:string,
         head.unitId!==id||head.locale!==locale)throw Error('live_translation_scope_mismatch');
 }
 
-/** One configured storage connection, publication and locale per render.
- * A current sparse read includes confirmed absences. Keep the first 1,000
- * slots only. Each occurrence still verifies the current source fingerprint. */
+/** Per-render sparse snapshot. Each occurrence rechecks its source fingerprint. */
 export function requestTranslationReader(reader:PublicReader,scope:LocalizationScope,locale:string,
     work?:import('./live-serving-work.js').ServingWork):PublicReader{
     if(!reader.readCurrentHeads)return reader;
@@ -38,9 +37,8 @@ export function requestTranslationReader(reader:PublicReader,scope:LocalizationS
             let fresh:Map<string,CurrentTranslationValue>|undefined;
             if(missing.length){
                 if(work)work.translationBatches++;
-                // The storage adapter validates all requested IDs and scope before
-                // returning. No rejected RPC populates this request's snapshot.
-                fresh=await reader.readCurrentHeads!(target,missing,language);
+                if(work)work.translationUnits+=missing.length;
+                fresh=await measureWait(work,'translations',reader.readCurrentHeads!(target,missing,language));
                 const expected=new Set(missing);
                 for(const [id,{head,source}] of fresh){
                     if(!expected.has(id)||!head||!source)throw Error('live_translation_response_invalid');
@@ -62,7 +60,7 @@ export function requestTranslationReader(reader:PublicReader,scope:LocalizationS
  * Fields configured to retain approval survive source edits. Other copy requires a fresh fingerprint. */
 export async function localizeLiveLayout(input:PageLayoutData,options:{
     scope:LocalizationScope;pageId:string;sourceLocale:string;locale:string;
-    reader:PublicReader;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
+    reader:PublicReader;work?:import('./live-serving-work.js').ServingWork;menuFields?:LiveDisplayField[];plan?:DisplaySurfacePlan;identityPlan?:TranslationIdentityPlan;
     resolvedFields?:(fields:LiveDisplayField[])=>void;
     /** Resolve detached choice labels without patching a page layout. */
     fieldsOnly?:boolean;
@@ -122,7 +120,7 @@ export async function localizeLiveLayout(input:PageLayoutData,options:{
             register(index,{...field,fieldKey:'tagline'},true);
         }
     }
-    if(pendingFields.length)await Promise.all(pendingFields);
+    if(pendingFields.length)await measureWait(options.work,'identities',Promise.all(pendingFields));
     const ids=[...groups.keys()];
     const readHeads=async (batch:string[])=>{
         if(options.reader.readCurrentHeads)return options.reader.readCurrentHeads(options.scope,batch,options.locale);
