@@ -2,6 +2,9 @@ import React from 'react';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {it,expect,vi,afterEach} from 'vitest';
+import {MemoryRouter} from 'react-router-dom';
+import {TooltipProvider} from '@/components/ui/tooltip';
+import {EdgeProvidersSection} from './EdgeProvidersSection';
 import {ConnectProviderDialog} from './ConnectProviderDialog';
 import {savedTiles} from './accountCatalog';
 
@@ -35,12 +38,31 @@ it('combines search and capability, clears empty results and allows separate rep
     fireEvent.click(screen.getByText('Clear filters'));
     search('Google');filter('analytics');
     expect(screen.queryByText('Google Sheets')).toBeNull();
+    expect(screen.getByAltText('Google').getAttribute('src')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:/Google Analytics/}));
     expect(open).toHaveBeenCalledWith('google');
     filter('database');
     fireEvent.click(screen.getByText('Google Sheets'));
     expect(sheets).toHaveBeenCalledTimes(1);
     expect(send).not.toHaveBeenCalled();
+});
+it('moves from the Analytics picker to one Google dialog on an alias, without starting a grant',async()=>{
+    const send=vi.fn(async(url:string)=>Response.json(url.endsWith('/status')?
+        {googleSignInOrigin:'https://dashboard.example.test'}:{ready:false}));
+    vi.stubGlobal('fetch',send);
+    render(<MemoryRouter><TooltipProvider><QueryClientProvider client={new QueryClient()}>
+        <EdgeProvidersSection/>
+    </QueryClientProvider></TooltipProvider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:'Add account'}));
+    filter('analytics');
+    fireEvent.click(screen.getByRole('button',{name:/Google Analytics/}));
+    await screen.findByRole('link',{name:/Open Google setup/});
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.queryByText('Connect Google Sheets')).toBeNull();
+    expect(screen.queryByRole('button',{name:'Connect Google'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Close'}));
+    expect(screen.getByRole('button',{name:'Add account'})).toBeTruthy();
+    expect(send.mock.calls.map(([url])=>url)).toEqual(['/api/visitors/providers/status','/api/visitors/providers/google/inventory']);
 });
 it('scopes choices, resets credentials when changing provider and never defaults to Cloudflare',()=>{
     const {send}=mount(['openai','anthropic']);

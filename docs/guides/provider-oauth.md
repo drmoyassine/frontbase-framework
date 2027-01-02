@@ -6,7 +6,7 @@
 
 Open Settings → Connected Accounts. Expand Analytics on the relevant Cloudflare card. A saved credential may need renewal. Granted means the provider listed that scope during authorization. Linked identifies the project reporting source. Use Review & upgrade permissions to check current reads for the selected site and Worker. Infrastructure links open the corresponding service, where access still depends on the selected resource.
 
-Cloudflare connections for the same provider identity retain separate keys and dependencies. The linked card manages reports. Other cards can locate it with View reporting source. For a separate reporting credential, choose the read-only token option when no report is linked. Google Sheets and Google reporting have separate grants on the Google card. Linking reports does not start tracking.
+Cloudflare connections for the same provider identity retain separate keys and dependencies. The linked card manages reports. Other cards can locate it with View reporting source. For a separate reporting credential, choose the read-only token option when no report is linked. Add Google Sheets under Database and Google reporting under Analytics. Each has its own grant. Linking reports does not start tracking.
 
 Complete OAuth in the same browser tab within ten minutes. If the request expires, return to setup or the saved account and start a fresh attempt. Do not reload the callback. For a mismatch, select the original provider identity. After interruption, refresh accounts to check the result before retrying.
 
@@ -107,7 +107,9 @@ Set `FRONTBASE_KAGGLE_OAUTH_CLIENT_ID` to the registered `org:<slug>` and `FRONT
 
 ## Google reporting in Connected Accounts
 
-Open **Settings → Connected Accounts → Google → Analytics & Search Console**. The Analytics panel links to the same controls. Choose GA4, Search Console or both. Google Sheets and visitor sign-in have separate permissions.
+Open **Settings → Connected Accounts → Add account → Analytics → Google**. The reporting dialog also opens from an existing Google reporting card or the Analytics panel. Choose GA4, Search Console or both. For a spreadsheet, use **Add account → Database → Google Sheets**.
+
+When the dashboard uses an alternate hostname, **Open Google setup in a new tab** takes you to the registered dashboard. Sign in to Frontbase there if prompted. The link carries no credentials or callback data. Use Advanced only if you manage your own Google OAuth client.
 
 ### Configure a sign-in button
 

@@ -60,7 +60,7 @@ const sessionSecret=secret();
 const server=googleReporting=>createApiApp({makeRunner:()=>db,sessionSecret,googleReporting,externalFetch:mock,
     resolvePrincipal:async req=>({tenant:req.headers.get('tenant'),user:{role:req.headers.get('role'),id:req.headers.get('actor')}})});
 let app=await server();
-const api=(path,data,opts={})=>app.fetch(new Request(origin+root+path,{
+const api=(path,data,opts={})=>app.fetch(new Request((opts.dashboard??origin)+root+path,{
     method:opts.method??(data?'POST':'GET'),headers:{origin,role:'owner',actor:'one',tenant:'example','content-type':'application/json',...opts.headers},
     body:data&&JSON.stringify(data)}));
 const body=async r=>{
@@ -120,7 +120,14 @@ await body(await api('google/cancel',{}));
 await consent(read,true);
 assert.equal((await inventory()).ready,false);
 app=await server({origin,relayOrigin,receiverSecret});
-assert.ok((await body(await api('status'))).googleManaged);
+const primaryStatus=await body(await api('status'));
+assert.ok(primaryStatus.googleManaged);
+assert.equal(primaryStatus.googleSignInOrigin,undefined);
+const alias={dashboard:'https://custom.example.test',headers:{origin:'https://custom.example.test'}};
+const alternateStatus=await body(await api('status',undefined,alias));
+assert.equal(alternateStatus.googleManaged,undefined);
+assert.equal(alternateStatus.googleSignInOrigin,origin);
+assert.equal((await api('google/start',read,alias)).status,409);
 assert.equal((await api('google/start',read,{headers:{role:'viewer'}})).status,403);
 assert.equal((await api('google/start',read,{headers:{origin:'https://foreign.test'}})).status,403);
 assert.equal((await api('google/start',{...read,edit:'analytics'})).status,422);

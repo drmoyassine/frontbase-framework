@@ -11,7 +11,7 @@ import {
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
     AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useEdgeProviders, edgeInfrastructureApi, type EdgeProviderAccount } from '@/hooks/useEdgeInfrastructure';
 import { API_BASE, PROVIDER_ICONS } from './edgeConstants';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,7 +43,7 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
     const [view,setView]=useState<string|null>();
     const tiles=savedTiles(grouped.map(g=>g.primary),status);
     const current=view===undefined?selected:view;
-    const detail=current==='token'||current==='google'||grouped.some(g=>g.members.some(m=>m.id===current))?current:null;
+    const detail=current==='token'||grouped.some(g=>g.members.some(m=>m.id===current))?current:null;
     const [deploymentAccount,setDeploymentAccount]=useState<string>();
     const [removal,setRemoval]=useState<EdgeProviderAccount>();
     function openAccount(id:string,cap?:CapabilityKey){
@@ -546,16 +546,23 @@ export function EdgeProvidersSection({target,setup=false,google}:{target?:string
                       status.host?(status.reconnect?'Reconnect required':'Linked · '+status.host):'Not linked',
                       status.host?'Manage':'Configure',reports.cloudflare(undefined,!status.host&&view==='token'))}
                 </div>}
-                {detail==='google'&&<div className="rounded-lg border bg-card">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                        <h4 className="font-medium text-sm">{reportingProviders.google.name}</h4>
-                        <Button size="sm" variant="outline" onClick={()=>setSheetsDialogOpen(true)}><Table className="mr-2 size-4"/>Connect Google Sheets</Button>
-                    </div>
-                    {health('google')}
-                    {row('google',reportingProviders.google.capability,status.property||status.site?'Linked':'Not linked',
-                      status.property||status.site?'Manage':'Configure',
-                      <GoogleReporting status={status} hint={google} busy={busy} refresh={reports.refresh}/>)}
-                </div>}
+                <Dialog open={current==='google'} onOpenChange={open=>{
+                    if(!open){setView(null);expand(undefined);choose(undefined)}
+                }}>
+                    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                                <span aria-hidden><PROVIDER_ICONS.google className="size-6"/></span>
+                                Google Analytics &amp; Search Console
+                            </DialogTitle>
+                            <DialogDescription className="sr-only">Manage access to Google reports.</DialogDescription>
+                        </DialogHeader>
+                        {health('google')}
+                        {ready?<GoogleReporting status={status} hint={google} busy={busy} refresh={reports.refresh}/>:
+                          busy?<p role="status">Checking reporting access…</p>:
+                          <div role="alert">Reporting status unavailable. <Button variant="link" onClick={()=>void reports.refresh()}>Try again</Button></div>}
+                    </DialogContent>
+                </Dialog>
             </CardContent>
         </Card>
     );

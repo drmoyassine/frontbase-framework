@@ -52,6 +52,22 @@ it('starts managed authorization with read-only choices and no application crede
   expect(fetch.mock.calls[1][1].method).toBe('POST');
 });
 
+it('uses only the registered HTTPS dashboard on another origin without forwarding OAuth results',async()=>{
+  const {fetch}=await mount({ready:false},{googleSignInOrigin:'https://reports.example.org'},'denied');
+  const link=screen.getByRole('link',{name:/Open Google setup/});
+  expect(link.getAttribute('href')).toMatch(/^https:\/\/reports\.example\.org\/(frontbase-admin|admin)\/settings\?tab=accounts&report=google$/);
+  expect(link.getAttribute('rel')).toContain('noreferrer');
+  expect(screen.queryByLabelText('Google Analytics (GA4)')).toBeNull();
+  expect(screen.queryByLabelText('Client secret')).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it.each(['http://unsafe.test','https://user@unsafe.test','https://unsafe.test/?state=abc','javascript:alert(1)'])('refuses invalid dashboard origins %s',async googleSignInOrigin=>{
+  await mount({ready:false},{googleSignInOrigin});
+  expect(screen.queryByRole('link',{name:/Open Google setup/})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Connect Google'})).toBeNull();
+});
+
 it('keeps direct client setup under Advanced and clears the secret even on a refused request',async()=>{
   window.location.protocol='https:';
   const {fetch,posted}=await mount({ready:false},{});

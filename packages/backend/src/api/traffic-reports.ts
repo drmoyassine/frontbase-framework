@@ -265,7 +265,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
         const ref=edge?.data?.connection;
         const current=ref?await reportingSource(stores(tenant),ref,renewal(tenant),true).catch(()=>null):undefined;
-        return c.json({...(host&&host.origin===new URL(c.req.url).origin&&{googleManaged:true}),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
+        return c.json({...(host&&(host.origin===new URL(c.req.url).origin?{googleManaged:true}:{googleSignInOrigin:host.origin})),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
             ...(ref&&{connection:ref,label:current?.label,...(current?.renewable&&{cloudflareRenewal:true}),reconnect:!current})});
     });
     app.post(root+'/cloudflare/review',async c=>{
