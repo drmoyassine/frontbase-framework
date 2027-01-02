@@ -1,5 +1,17 @@
 # Cloud Workspace Agent pilot
 
+## Cloud v96 deployment, 2 January 2027
+
+[PR #114](https://github.com/drmoyassine/frontbase-framework/pull/114) merged at `9f7a638e`. [Fourteen PR checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53270857919) and the [post-merge gate](https://github.com/drmoyassine/frontbase-framework/actions/runs/53274098985) passed. The merge tree matches the PR head. The first archive run exceeded the backend compressed limit by 150 bytes. Reusing an existing type instead of expanding it in the declaration brought the backend to 2,479,968 bytes against 2,482,624 allowed locally. All 11 package budgets passed unchanged. Installer JavaScript matched before and after. Five installer mutation controls passed.
+
+The v96 upload preceded that type-only fix. Clean serial workspace checks, builds, Vercel snapshot and 29 Cloud smoke checks passed. Repeated Worker builds differed at redundant strict-mode directives. A final rebuild reproduced all 218 upload files byte for byte, including the Worker (SHA-256 `d8a12ec9fb7231fa02de9c3950c01337f73d83400337781df62b67d5a71fc5f6`). Build determinism remains worth tracking.
+
+Two fresh signed-in owners tested the 0% candidate with the real Cloud database. Both had a working starter without an assignment. Each could read its own Home page. Cross-project requests, the other owner's page ID and stale tags were rejected. The editor opened all seven tabs. Real browser Nano and MiniLM returned the requested test word and executed an exact page read. Revocation blocked both the previous tag and a new read. Both owners signed out. One disposable workspace was removed. Cleanup of the other expired at the database confirmation step. It had no published pages or billing records.
+
+Deployment `c90b6430-2bcb-4b9b-8b28-c56fac93607f` moved 100% to v96 `63c5ffac-2cfe-4a2a-ab8f-7ac6411d19bd`. The only additional binding was the browser switch. Ordinary requests verified the console bundle hash, Pages, AI Agents, inference frame and SDK. Anonymous agent and profile requests both returned 401. Signed-in verification ran on this same version before promotion. The conditional heading edit used a local disposable project. No hosted model was enabled.
+
+Rollback to v95 `281a9cb8-7257-45e5-845b-63f173a16464` only after checking that the active release still matches. Verify the prior console bundle, agent availability and protected routes again. Preserve project data and active profiles. Independent self-hosted deployments have separate release records.
+
 ## Browser startup and guided drafts, 2 January 2027
 
 Set `FRONTBASE_WORKSPACE_BROWSER=1` on Cloud to offer a browser starter to authenticated project managers. Remove the switch or restore the prior Worker version to roll back. Explicit project assignments remain authoritative. A malformed assignment fails closed. GET does not persist a profile. Existing saved states, including a disabled agent, take precedence. Editors require an explicit grant. Impersonation, platform administration and visitors remain outside this route.
