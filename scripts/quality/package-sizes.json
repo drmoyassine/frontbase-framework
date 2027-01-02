@@ -1,11 +1,11 @@
 {
   "@frontbase-framework/frontbase": {
-    "packed": 32456747,
-    "unpacked": 121994506
+    "packed": 34063550,
+    "unpacked": 133396135
   },
   "@frontbase-framework/agent": {
-    "packed": 7687043,
-    "unpacked": 28819257
+    "packed": 12727972,
+    "unpacked": 47350795
   },
   "@frontbase-framework/liteparse": {
     "packed": 1969886,
@@ -40,7 +40,7 @@
     "unpacked": 384927
   },
   "@frontbase-framework/console": {
-    "packed": 19700702,
-    "unpacked": 65090146
+    "packed": 21991482,
+    "unpacked": 74445447
   }
 }

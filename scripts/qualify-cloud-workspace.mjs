@@ -5,7 +5,10 @@ import { createRequire } from 'node:module';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep } from 'node:path';
-const {chromium}=createRequire(new URL('../examples/cf-full/package.json',import.meta.url))('@playwright/test');
+const {chromium,webkit}=createRequire(new URL('../examples/cf-full/package.json',import.meta.url))('@playwright/test');
+const portable = process.argv[3];
+if(portable)assert(['webkit','chromium'].includes(portable));
+let cachedOnly=false;
 const native=process.argv[2]==='--native-ui-only';
 const root=resolve(fileURLToPath(new URL(native?'../examples/cf-full/console-dist/admin/':'../packages/console/dist/',import.meta.url)));
 assert(existsSync(resolve(root,'frontagent/frontagent.js')), 'Build the Cloud console first');
@@ -48,8 +51,11 @@ const server=createServer((req,res)=>{
     let f=model?resolve(process.argv[2],basename(p)):resolve(root,p.slice(7));
     if(!model&&(!p.startsWith('/admin/')||!f.startsWith(root+sep)))return res.writeHead(404).end();
     if(!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');
-    res.setHeader('Cross-Origin-Opener-Policy','same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
+    if(model && cachedOnly)return res.writeHead(503).end();
+    if(!portable){
+        res.setHeader('Cross-Origin-Opener-Policy','same-origin');
+        res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
+    }
     res.setHeader('Content-Type',mime[extname(f)]||'application/octet-stream');
     // Replace only the asset origin in the disposable response. No build output is edited.
     if(extname(f)==='.js')return res.end(readFileSync(f,'utf8').replaceAll('https://huggingface.co/',origin+'/pinned/'));
@@ -70,13 +76,13 @@ entries[0].name=originalPage.name;
 entries[0].path='/page';
 let browser;
 try{
-    browser=await chromium.launch(native?{channel:'chrome',args:['--enable-blink-features=WebMCP']}:{});
-    const context=await browser.newContext({serviceWorkers:'block',viewport:{width:1440,height:900}});
+    browser=await (portable==='webkit'?webkit:chromium).launch(native?{channel:'chrome',args:['--enable-blink-features=WebMCP']}:{});
+    const context=await browser.newContext({serviceWorkers:'block',viewport:portable?{width:1080,height:810}:{width:1440,height:900}});
     await context.addInitScript(p=>{
         if(location.protocol==='http:')sessionStorage.setItem('frontbase.project',location.hash==='#other'?'default':p);
     },project);
     let delayCatalogue;
-    await context.route('**/*',async route=>{
+    await context.route(/^https?:/,async route=>{
         const r=route.request(),url=new URL(r.url()),p=url.pathname;
         if(url.origin!==origin){errors.push(url.host);return route.abort();}
         if(p.startsWith('/admin/')||p.startsWith('/pinned/'))return route.continue();
@@ -112,6 +118,32 @@ try{
             await page.waitForFunction(()=>document.querySelector('.copilot-panel [role="log"]')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
             console.log((await log.innerText()).slice(-300));
         };
+        if(portable){
+            for(const word of ['TULIP','ROSE']){
+                await page.goto(origin+'/admin/pages');
+                assert.equal(await page.evaluate(()=>crossOriginIsolated),false);
+                await button('Toggle Agent Chat').waitFor();
+                if(!await page.getByLabel('Message Copilot').isVisible())await button('Toggle Agent Chat').click();
+                await page.getByLabel('Message Copilot').fill('Hello');
+                await page.waitForFunction(()=>document.querySelector('.copilot-panel button[aria-label="Send message"]')?.disabled===false);
+                await send('Reply with just the word '+word+'.',true);
+                assert.match((await log.innerText()).split('word '+word+'.').at(-1),new RegExp(word,'i'));
+                console.log(portable,word,cachedOnly?'cache only':'cold start');
+                cachedOnly=true;
+            }
+            await send('why is the frontend site editor here in the workspace');
+            const reply=(await log.innerText()).split('here in the workspace').at(-1);
+            assert.doesNotMatch(reply,/could not complete|Error:/);
+            assert(reply.trim().length>0);
+            if(reply.includes('output limit')){
+                await button('Edit for a shorter reply').click();
+                assert.match(await page.getByLabel('Message Copilot').inputValue(),/Answer briefly/);
+                console.log('Recovered from output limit');
+            }
+            assert(!calls.some(x=>x.includes('/chat')));
+            assert.deepEqual(errors,[]);
+            console.log('PASS single-thread local inference',portable,[...loaded]);
+        }else{
         if(native){
             const {connectScreenInspector}=await import('../packages/agent/dist/control-plane/index.js');
             await page.goto(origin+'/admin/ai-agents?view=workspace');
@@ -268,5 +300,6 @@ try{
         assert.match(await log.innerText(),/REMOTE-RESULT/);
         assert.deepEqual(errors,[]);
         console.log('Assigned remote UI, refusal and per-turn approval passed with a controlled binding.');
+        }
     }catch(e){console.error(page.url(),(await page.locator('body').innerText()).slice(-1080),calls,errors,[...loaded]);throw e;}
 }finally{await browser?.close();server.close();server.closeAllConnections();}

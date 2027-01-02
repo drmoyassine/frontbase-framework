@@ -7,7 +7,7 @@ Frontbase agent harness (@frontbase/agent)
 https://github.com/drmoyassine/frontbase-framework/tree/main/packages/agent
 Copyright (c) 2026 drmoyassine
 
-wllama 4.0.0, modified by Frontbase
+wllama 4.0.0, modified by Frontbase, and @wllama/wllama-compat 4.0.0 (unmodified)
 https://github.com/ngxson/wllama
 Copyright (c) 2024 Xuan Son NGUYEN
 
