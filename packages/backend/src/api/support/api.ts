@@ -125,6 +125,10 @@ function handler(store:Records,options:Options,guest:boolean){
 }
 export function registerGuestSupport(app:App,store:Records,options:Options){
     mountBoard(app,store,options.receiptKey);
+    if(options.cloud)app.get('/api/public/support/status',c=>{
+        c.header('Cache-Control','no-store');
+        return c.json({email:!!store.mail});
+    });
     if(options.cloud&&store.mail)app.post('/api/public/support/access',bodyLimit({maxSize:65536}),handler(store,options,true));
 }
 export function registerSupport(app:App,store:Records,options:Options){

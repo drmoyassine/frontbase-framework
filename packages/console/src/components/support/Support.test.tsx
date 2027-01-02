@@ -71,6 +71,13 @@ it('opens public deep links without exposing the private staff surface',async()=
     expect(await screen.findByText('Release history')).toBeVisible();
     expect(post).not.toHaveBeenCalled();
 });
+it('keeps password recovery available when ticket email is disabled',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>Response.json({email:false})));
+    render(<MemoryRouter><SupportCenter locked/></MemoryRouter>);
+    await screen.findByText(/Email verification for tickets is unavailable/);
+    expect(screen.queryByText('Send verification code')).toBeNull();
+    expect(screen.getByText('Reset your password')).toHaveAttribute('href','/forgot-password');
+});
 it('distinguishes channels, rollback and version uncertainty',()=>{
     expect(availability('Cloud','v99','verified','Docker','v99')).toMatch(/unknown/);
     expect(availability('npm','0.9.0','verified','npm','0.8.0')).toBe('Upgrade available');

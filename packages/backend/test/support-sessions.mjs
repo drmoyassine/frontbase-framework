@@ -28,6 +28,8 @@ export async function supportSessions(db){
         assert.equal(r.status,status,op+' responded '+r.status);
         return r.json();
     }
+    const status=await app.request('https://example.test/api/public/support/status');
+    assert.deepEqual(await status.json(),{email:true});
     const draft={request:crypto.randomUUID(),source:'Portal',category:'Bug',title:'Fixture',body:'Private report',consent:true};
     const t=await call(owner,'new',draft);
     await call(owner,'new',draft,409);

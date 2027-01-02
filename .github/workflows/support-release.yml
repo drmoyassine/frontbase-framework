@@ -3,6 +3,12 @@ name: Forward verified product status
 on:
   schedule:
     - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      receipts:
+        description: Reviewed JSON array of public engineering receipts only. Never include ticket details.
+        required: true
+        type: string
   workflow_call:
     inputs:
       receipts:

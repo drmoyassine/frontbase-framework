@@ -9,6 +9,15 @@ const stages=['New','Open','In progress','Waiting for customer','Waiting for eng
 export function SupportCenter({locked=false,kit}:{locked?:boolean;kit?:string}){
     const [params]=useSearchParams();
     const [tab,select]=useState(()=>!kit&&!locked&&['help','board','changes'].includes(params.get('view')||'')?params.get('view')!:'mine');
+    const [mail,canVerify]=useState<boolean>();
+    useEffect(()=>{
+        if(!locked)return;
+        let active=true;
+        void fetch('/api/public/support/status',{credentials:'omit',cache:'no-store'})
+            .then(async r=>r.ok&&(await r.json()).email===true).catch(()=>false)
+            .then(ok=>{if(active)canVerify(ok)});
+        return ()=>{active=false};
+    },[locked]);
     const [guest,session]=useState<string|undefined>(locked?'':undefined);
     const [email,address]=useState(''),[code,verify]=useState(''),[sent,challenge]=useState(false);
     const [inbox,list]=useState<Inbox>(),[ticket,show]=useState<Ticket>(),[compose,start]=useState(false);
@@ -42,11 +51,15 @@ export function SupportCenter({locked=false,kit}:{locked?:boolean;kit?:string}){
         </header>
         {error&&<p role="alert" className="rounded border border-red-400 p-3">{error}</p>}
         {guest===''?<section className="mx-auto max-w-md space-y-4 rounded-lg border p-6">
+            <Link className="block underline" to="/forgot-password">Reset your password</Link>
+            {mail===undefined?<p role="status">Checking account support…</p>:!mail?<><p>Email verification for tickets is unavailable. Sign in to contact support privately.</p>
+            <Link className="block underline" to="/product-updates?view=help">Browse help and documentation</Link></>:<>
             <p>Verify your email to open a private account support request. This inbox is separate from your signed-in tickets.</p>
             <label className="block">Email<input className={field} value={email} type="email" onChange={e=>address(e.target.value)}/></label>
             <Button disabled={busy||!email} onClick={()=>run(async()=>{await request('code',email,'');challenge(true)})}>Send verification code</Button>
             {sent&&<><label className="block">Code from your email<input className={field} value={code} onChange={e=>verify(e.target.value.trim())}/></label>
             <Button disabled={busy||!code} onClick={()=>run(async()=>{const result=await request<{session:string}>('verify',code,'');session(result.session);verify('')})}>Verify email</Button></>}
+            </>}
         </section>:<>
         <nav className="flex flex-wrap gap-2 border-b pb-3">{tabs.map(([value,label])=><Button key={value} variant={tab===value?'secondary':'ghost'} disabled={busy} onClick={()=>navigate(value)}>{label}</Button>)}</nav>
         {staff&&<Metrics kit={kit} revision={inbox} filter={id=>void run(async()=>show(await request<Ticket>('staff.read',id,guest,kit)))}/>}
