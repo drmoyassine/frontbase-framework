@@ -233,6 +233,22 @@ await check('app host `/` with Accept:json stays the API status (not a redirect)
     const body = await r.json() as { message?: string };
     return r.status === 200 && typeof body.message === 'string';
 });
+await check('Cloud consoles, SPA deep links and inference frames exclude the frontend editor', async () => {
+    for (const path of ['/admin', '/admin/', '/admin/pages?view=cards', '/admin/ai-agents', '/admin/device-inference.html', '/frontbase-admin']) {
+        for (const init of [undefined, { headers: { Cookie: 'frontbase_session=hint' } }]) {
+            const r = await req(`app.${ZONE}`, path, init);
+            if (r.status !== 200 || !r.headers.get('content-type')?.includes('text/html')
+                || (await text(r)).includes('/api/frontend-edit/script.js')) return false;
+        }
+    }
+    return true;
+});
+await check('published tenant pages only load the editor with a session hint', async () => {
+    const body = await text(await req(`acme.${ZONE}`, '/about'));
+    const editable = await text(await req(`acme.${ZONE}`, '/about', { headers: { Cookie: 'frontbase_session=hint' } }));
+    return body.includes('All about Acme') && !body.includes('/api/frontend-edit/script.js')
+        && editable.includes('All about Acme') && editable.includes('/api/frontend-edit/script.js');
+});
 await check('app host serves the SPA shell at /frontbase-admin', async () => {
     const r = await req(`app.${ZONE}`, '/frontbase-admin');
     const body = await text(r);
