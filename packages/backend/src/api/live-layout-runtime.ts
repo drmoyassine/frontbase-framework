@@ -4,9 +4,9 @@ import {routeBindings} from './published-route-bindings.js';
 import type {PageLayoutData,PageEntry,EngineOptions} from '@frontbase/edge-core';
 import {applyBlockVersion,selectBlockVersion} from '@frontbase/edge-core/block-versions';
 import {contextReader,evaluateCondition} from '@frontbase/edge-core/conditions';
-import {preparedCounts,preparedPolicy,type PreparedPolicy} from './published-request-plan.js';
+import {programParentReads,preparedCounts,preparedPolicy,type PreparedPolicy} from './published-request-plan.js';
 import { listCounts } from '@frontbase/edge-core';
-import {directorySources,directoryViewRole,compileDirectoryProjection,restorePublishedDirectoryProjection,projectSharedDirectoryPreview,projectRelativeSiteLinks,projectDirectoryBrowsing,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
+import {resolveDirectoryReads,directorySources,directoryViewRole,compileDirectoryProjection,restorePublishedDirectoryProjection,projectSharedDirectoryPreview,projectRelativeSiteLinks,projectDirectoryBrowsing,type PublishedDirectoryProjectionPlan} from '@frontbase/edge-core/directory/configuration';
 import {publicationPathSchema} from '@frontbase/edge-core/directory/publication';
 import {localeDirection} from '@frontbase/edge-core/localization';
 import {projectPublicationListRows,type PublishedLiveQuery,type LiveListRequest} from './publication-list-source.js';
@@ -14,12 +14,13 @@ import {recordLocalizationLegacy} from './record-localization-policy.js';
 import {templatePolicyPresentation} from './template-policy-runtime.js';
 import type {LiveLayoutIndex, LoadLiveLayout} from './live-layout-publication.js';
 
-const directoryPlans = new WeakMap<PageLayoutData, ReturnType<typeof compileDirectoryProjection>>();
+const directoryPlans = new WeakMap<PageLayoutData, ReturnType<typeof compileDirectoryProjection> & {data:ReturnType<typeof resolveDirectoryReads>}>();
 
-function directoryPlan(layout: PageLayoutData,published?:PublishedDirectoryProjectionPlan) {
+function directoryPlan(layout: PageLayoutData,published?:PublishedDirectoryProjectionPlan,reads?:ReturnType<typeof resolveDirectoryReads>) {
     let plan = directoryPlans.get(layout);
     if (plan) return plan;
-    plan = published ? restorePublishedDirectoryProjection(layout,published) : compileDirectoryProjection(layout);
+    const result = published ? restorePublishedDirectoryProjection(layout,published) : compileDirectoryProjection(layout);
+    plan = {...result,data:resolveDirectoryReads(result.queries,reads)};
     if (Object.isFrozen(layout)) directoryPlans.set(layout, plan);
     return plan;
 }
@@ -94,9 +95,11 @@ export async function resolveLiveLayoutPage(
     const authored = previewDraft?.layout ?? artifact?.layout ?? ('layout' in template ? template.layout as unknown as PageLayoutData : undefined);
     if (!authored) throw Error('published_layout_artifact_unavailable');
     const layout = publication.siteBindingsCompiled && !previewDraft ? authored : projectSharedDirectoryPreview(authored, c);
-    const plan = directoryPlan(layout,artifact?.directoryPlan);
+    const plan = directoryPlan(layout,artifact?.directoryPlan,layout===authored?artifact?.requestPlan?.data:undefined);
     const records=new Map<string,Record<string,unknown>[]>(),inactive=new Set<string>();
-    const counts=preparedCounts(layout,plan.queries.some(query=>query.binding.queryId.endsWith('.list')));
+    const {data}=plan;
+    if(role==='program' && data.parent>=0 && !previewDraft && Object.isFrozen(publication))programParentReads.add(publication);
+    const counts=preparedCounts(layout,data.hasLists);
     const totals=new Map<string,number>();
     type ListRole='institution'|'program'|'article';
     const directoryPages=new Map<string,ReturnType<NonNullable<LivePageReader['directoryPage']>>>();
@@ -108,13 +111,13 @@ export async function resolveLiveLayoutPage(
         return pending;
     };
     const listingCollection=(listing==='article-index'?'article':type) as ListRole;
-    const needsDirectoryCount = listing && (!layout.root?.standardListComponents || plan.queries.some(query => query.binding.queryId.endsWith('.list')));
+    const needsDirectoryCount = listing && (!layout.root?.standardListComponents || data.hasLists);
     const count = needsDirectoryCount ? (async()=>{
         const combined=await readDirectoryPage(listingCollection,{q:search,match,sort,offset,limit});
         return combined?[{total:combined.total}]:read('directory.'+listingCollection+'.count',{q:search,match,sort,limit});
     })() : undefined;
-    const [countRows] = await Promise.all([count, ...plan.queries.map(async query=>{
-        const [,collection,mode]=query.binding.queryId.split('.');
+    const [countRows] = await Promise.all([count, ...plan.queries.map(async (query,index)=>{
+        const {collection,mode}=data.reads[index]!;
         if(listing==='directory'&&mode==='list'&&['institution','program'].includes(collection!)&&collection!==type){inactive.add(query.id);return;}
         if(mode==='detail'&&route&&collection===(role==='editorial'?'page':role)){records.set(query.id,[row!]);return;}
         const relatedPrograms = role === 'institution' && collection === 'program' && mode === 'list';
@@ -255,7 +258,7 @@ export async function resolveLiveLayoutPage(
         const role=plan.queries.find(q=>q.id===id)?.binding.queryId.split('.')[1];
         return role && ({institution:'institutions',program:'programs',article:'articles',city:'cities'} as Record<string,string>)[role];
     };
-    const parentQuery=role==='program'?plan.queries.find(query=>query.binding.queryId==='directory.institution.detail'):undefined;
+    const parentQuery=role==='program'?plan.queries[data.parent]:undefined;
     const relatedInstitution=parentQuery?records.get(parentQuery.id)?.[0]:undefined;
     return {policyPlan,readChoices,choiceCollection,sourcePageId:template.pageId,authored,displayPlan:artifact?.displayPlan,translationIds:artifact?.translationIds,renderPlan:artifact?.renderPlan,record:presentation.record,relatedInstitution,context,lists,
         page:{title,description,slug:path.slice(1),layout:presentation.layout},

@@ -154,6 +154,28 @@ export function directoryLayoutQueries(layout: PageLayoutData): DirectoryQuery[]
     return compileDirectoryInstructions(layout).queries;
 }
 
+type ReadBinding = {id:string; binding:{queryId:string}};
+/** Only the shape of the read graph is stable. Resolve grants, SQL mappings,
+ * record IDs and locale policy against the current request. */
+export function directoryReadPlan(queries: readonly ReadBinding[]) {
+    const reads = queries.map(({id,binding}) => {
+        const [,collection,mode] = binding.queryId.split('.');
+        return {id,collection:collection!,mode:mode!};
+    });
+    return {reads,hasLists:reads.some(r=>r.mode==='list'),
+        parent:reads.findIndex(r=>r.collection==='institution' && r.mode==='detail')};
+}
+
+export function resolveDirectoryReads(queries: readonly ReadBinding[], plan?: ReturnType<typeof directoryReadPlan>) {
+    if (!plan) return directoryReadPlan(queries);
+    const {reads,hasLists,parent}=plan;
+    if (!Array.isArray(reads) || reads.length!==queries.length ||
+        reads.some((r,i)=>r.id!==queries[i]!.id || 'directory.'+r.collection+'.'+r.mode!==queries[i]!.binding.queryId) ||
+        hasLists!==reads.some(r=>r.mode==='list') ||
+        parent!==reads.findIndex(r=>r.collection==='institution' && r.mode==='detail')) throw Error('invalid_directory_reads');
+    return plan;
+}
+
 const literal = (value: unknown) => typeof value === 'string' ? value.replace(/\{(?=[{%])/g, '{\u200b') : '';
 const httpsUrl = (value: unknown) => {
     if (typeof value !== 'string' || /["'<>\\\x00-\x20]/.test(value)) return '';

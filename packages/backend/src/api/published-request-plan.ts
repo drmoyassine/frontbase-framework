@@ -1,10 +1,15 @@
 import {listCounts, type PageLayoutData} from '@frontbase/edge-core';
 import {compilePolicyInstructions, emptyTemplatePolicy, readTemplatePolicy, type PolicyInstructions, type TemplatePolicy} from '@frontbase/edge-core/template-policy';
 
+import {directoryLayoutQueries,directoryReadPlan} from '@frontbase/edge-core/directory/configuration';
+
+// A hint for subsequent routes on this immutable publication only. No rows or grants.
+export const programParentReads=new WeakSet<object>();
 type CountPlan = {counts: {id:string;alias:string}[]; required:string[]};
 type IndexPlan = {conditional:boolean; defaults:Record<string,boolean|null>};
 export type PublishedRequestPlan = {
     version:1;
+    data?:ReturnType<typeof directoryReadPlan>;
     counts:CountPlan;
     indexing:IndexPlan;
     instructions:PolicyInstructions;
@@ -47,7 +52,7 @@ function countPlan(layout: PageLayoutData) {
 
 export function compileRequestPlan(layout:PageLayoutData, locales:readonly string[]):PublishedRequestPlan {
     const policy=readTemplatePolicy(layout.root);
-    return {version:1,counts:countPlan(layout),indexing:compileIndexing(policy,locales),
+    return {version:1,data:directoryReadPlan(directoryLayoutQueries(layout)),counts:countPlan(layout),indexing:compileIndexing(policy,locales),
         instructions:compilePolicyInstructions(policy)};
 }
 
