@@ -69,10 +69,10 @@ it('asks before loading the model, never sends a draft to Support and renders ta
     click('Send message');
     expect(screen.getByRole('group',{name:'Enable browser model'})).toBeVisible();
     click('Cancel');
-    click('Support');
-    expect(screen.getByText('Support chat is unavailable')).toBeVisible();
-    expect(screen.queryByLabelText('Message Copilot')).toBeNull();
-    click('Workspace');
+    click('Get help');
+    expect(screen.getByLabelText('Private report')).toBeVisible();
+    expect(screen.getByLabelText('Subject')).toHaveValue('');
+    click('Cancel');
     const input=screen.getByLabelText('Message Copilot');
     expect(input).toHaveValue('Card: Write a short welcome for a robotics club.');
     fireEvent.change(input,{target:{value:''}});

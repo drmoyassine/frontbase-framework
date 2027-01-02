@@ -366,6 +366,10 @@ export const MIGRATIONS: Migration[] = [
     {version:34,name:'private_note_vectors',up:[
         'ALTER TABLE offline_changes ADD COLUMN encrypted_embedding TEXT',
     ],down:['ALTER TABLE offline_changes DROP COLUMN encrypted_embedding']},
+    {version:35,name:'support_records',up:[
+        'CREATE TABLE IF NOT EXISTS support_records (kind TEXT NOT NULL,id TEXT NOT NULL,owner_key TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,modified TEXT NOT NULL,PRIMARY KEY(kind,id))',
+        'CREATE INDEX IF NOT EXISTS support_inbox ON support_records(kind,owner_key,modified)',
+    ],down:['DROP TABLE support_records']},
 ];
 
 const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)`;

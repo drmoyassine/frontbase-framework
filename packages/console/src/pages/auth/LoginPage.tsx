@@ -173,6 +173,7 @@ export default function LoginPage() {
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="password">Password</Label>
+                                {isCloud()&&<Link to="/account-support" className="text-xs underline">Account support</Link>}
                                 <Link to="/forgot-password" className="text-xs text-primary hover:underline font-medium">
                                     Forgot password?
                                 </Link>

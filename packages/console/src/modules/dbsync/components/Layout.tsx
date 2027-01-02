@@ -4,7 +4,7 @@ import {
     LayoutDashboard,
     Menu,
     X,
-    Settings,
+    Settings, LifeBuoy,
     Store,
     FileText,
     Users,
@@ -37,6 +37,7 @@ const navItems = [
     { path: '/edge', label: 'Infrastructure', icon: Server },
     { path: '/marketplace', label: 'Marketplace', icon: Store },
     { path: '/settings', label: 'Settings', icon: Settings },
+    { path: '/support', label: 'Help & Support', icon: LifeBuoy },
 ]
 
 export function Layout() {

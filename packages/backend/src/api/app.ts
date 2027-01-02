@@ -47,6 +47,8 @@ import { registerSettingsRoutes } from './routes/settings.js';
 import { registerThemesRoutes } from './routes/themes.js';
 import { CloudProjects, attachInviteProjects, activeJobPartition, resolveCloudProject } from '../db/cloud-projects.js';
 import { ProjectPublishing, type ProjectHosting } from './project-publishing.js';
+import { Records } from './support/records.js';
+import { registerSupport, registerGuestSupport } from './support/api.js';
 import { registerCloudProjects } from './routes/cloud-projects.js';
 import { registerProjectRoutes } from './routes/project.js';
 import { registerSiteConfigurationRoutes } from './routes/site-configuration.js';
@@ -427,6 +429,11 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         }return null;
     };
     app.route('/api/provider-resources',createProviderOAuthResources({origin:deps.providerOAuth.origin,authorize:configuration.authorize,fetch:externalFetch as typeof fetch,grant:bindingGrant,supabaseGrant:actor=>bindingGrant(actor,'supabase')}));}
+    const support=deps.sessionSecret ? {
+        store:new Records(runner,secretCipher,now,deps.inquiryMail),
+        options:{secret:deps.sessionSecret,cloud:!!deps.cloudMode,visitor:deps.formSecurity?.visitor},
+    }:undefined;
+    if(support)registerGuestSupport(app,support.store,support.options);
     registerAppUserRoutes(app,runner,secretCipher,externalFetch,now,deps.requestTenant??(deps.cloudMode?async()=>undefined:undefined));
     const attachmentStorage = async (owner:string,id:string,request:Request) => {
         const storage=await storageResolver.resolveForOp(owner,id,request);
@@ -698,6 +705,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     if(localTeam) registerLocalTeam(app,runner,now,t=>phase2For(t).getEffectiveLimits(),deps.teamOrigin,deps.teamMail);
     if (offline) app.post('/api/offline/workspace',offline.workspace);
     if (deps.cloudMode) registerCloudProjects(app,runner,tenants,now,t=>phase2For(t).getEffectiveLimits(),publishing);
+    if(support)registerSupport(app,support.store,support.options);
     registerInquiryInbox(app,runner,secretCipher,now, (owner,event,replay)=>deliverInquiry(phase2For(owner),event,externalFetch,inquiryActions,replay),attachmentStorage,inquiryActions.writeRecord,uploadSecurity.scanFor);
     registerFrontendEditRoutes(app,runner,now,{pagesFor,syncFor:syncStoreFor,accountsFor:phase2For,externalFetch,accountConfigFor});
 
