@@ -32,6 +32,7 @@ interface ChatMessage {
     time?: number;
     replyTo?: string;
     outcome?: 'ok'|'failed'|'cancelled';
+    truncated?: boolean;
     pageMetric?:boolean; // Host provenance for this live reply only.
 }
 
@@ -118,6 +119,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
         const observer = testRef.current?.(userMsg.content, String(bodyPayload.model ?? ''),
             device ? 'Browser' : bodyPayload.preview ? 'Draft harness' : bodyPayload.harness ? 'Published harness' : 'Prompt only');
         let failed = false;
+        let truncated = false;
         let pageMetric=false;
         const progress = (status: string) => {
             if (controller.signal.aborted) return;
@@ -190,6 +192,11 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                         pageMetric=report.route==='page-count' && report.passes===0;
                         if(!controller.signal.aborted)setSearchMode(report.discovery);
                         observer?.inspection(report);
+                    }).catch((error: unknown) => {
+                        if (!(error instanceof Error) || error.message !== 'Workspace reply incomplete. The model reached its output limit.') throw error;
+                        // No replay of tool calls or incomplete writes. Keep the partial answer out of future context.
+                        controller.signal.throwIfAborted();
+                        failed = truncated = true;
                     });
                 controller.signal.throwIfAborted();
                 if(cloud){
@@ -201,8 +208,9 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
                     }
                     if(tag)await modelRequest(modelApi+'/profile/verify',{method:'POST',headers:{'x-frontbase-routing-tag':tag},signal:controller.signal});
                     controller.signal.throwIfAborted();
-                    if(!pending.trim())throw Error('The model returned no text.');
-                    result(pending);
+                    if(!truncated && !pending.trim())throw Error('The model returned no text.');
+                    if (truncated) render(pending);
+                    else result(pending);
                 }
                 dialogue.current=active;
                 return;
@@ -358,7 +366,7 @@ function useSSEChat(apiUrl: string, bodyPayload: Record<string, unknown>, handle
             if (abortRef.current === controller) {
                 const outcome=controller.signal.aborted?'cancelled':failed?'failed':'ok';
                 const time=Date.now();
-                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome,pageMetric:pageMetric && outcome==='ok'}:m));
+                setMessages(prev=>prev.map(m=>m.id===assistantMsg.id?{...m,time,outcome,truncated:truncated && outcome==='failed',pageMetric:pageMetric && outcome==='ok'}:m));
                 observer?.finish(outcome==='ok'?'complete':outcome);
                 abortRef.current = null;
                 setIsLoading(false);
@@ -766,6 +774,19 @@ export const WorkspaceAgentChat: React.FC<{
                                         {attachment.name}{attachment.truncated ? ' · excerpt' : ''}
                                     </div>
                                 ))}
+                                {device && m.truncated && (
+                                    <div role="status" className="mt-2 text-sm">
+                                        Reply stopped at the output limit. Ask for a shorter answer.
+                                        {index === messages.length - 1 && !isLoading && !localInput && messages[index - 1]?.role === 'user' && (
+                                            <button type="button" className="block mt-1 underline" onClick={() => {
+                                                const question = messages[index - 1];
+                                                setEditing(question.id);
+                                                setLocalInput(question.content + '\nAnswer briefly in one or two sentences.');
+                                                composer.current?.focus();
+                                            }}>Edit for a shorter reply</button>
+                                        )}
+                                    </div>
+                                )}
                                 {device && !isLoading && m.role === 'user' && (
                                     <button type="button" aria-label="Edit message" title="Edit and resend from here"
                                         className="mt-1 opacity-70 hover:opacity-100" onClick={() => { setEditing(m.id); setLocalInput(m.content); }}>

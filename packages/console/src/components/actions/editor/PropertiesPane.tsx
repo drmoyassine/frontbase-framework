@@ -75,14 +75,8 @@ export function PropertiesPane({ className, nodeExecutions, onTestNode, isTestin
         return nodeExecutions.find(e => e.nodeId === selectedNode.id);
     }, [selectedNode?.id, nodeExecutions]);
 
-    // Convert inputs array to values object for easier access
-    const fieldValues = useMemo(() => {
-        if (!selectedNode) return {};
-        return selectedNode.data.inputs.reduce((acc, input) => {
-            acc[input.name] = input.value;
-            return acc;
-        }, {} as Record<string, any>);
-    }, [selectedNode?.data.inputs]);
+    const inputs = selectedNode?.data.inputs ?? [];
+    const fieldValues = Object.fromEntries(inputs.map(input => [input.name, input.value]));
 
     if (!selectedNode) {
         return (
@@ -95,7 +89,7 @@ export function PropertiesPane({ className, nodeExecutions, onTestNode, isTestin
     }
 
     const handleFieldChange = (fieldName: string, value: any) => {
-        const updatedInputs = selectedNode.data.inputs.map((input) =>
+        const updatedInputs = inputs.map((input) =>
             input.name === fieldName ? { ...input, value } : input
         );
 
@@ -442,7 +436,7 @@ export function PropertiesPane({ className, nodeExecutions, onTestNode, isTestin
                 )}
 
                 {/* Fallback for nodes without schema */}
-                {!schema && selectedNode.data.inputs.map((input) => (
+                {!schema && inputs.map((input) => (
                     <div key={input.name} className="space-y-2">
                         <Label htmlFor={`input-${input.name}`}>{input.name}</Label>
                         <Input

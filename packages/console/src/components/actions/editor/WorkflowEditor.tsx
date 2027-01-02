@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useEdgeEngines } from '@/hooks/useEdgeInfrastructure';
+import { workflowNode } from './workflowNode';
 import { WorkflowCanvas } from './WorkflowCanvas';
 import { NodePalette } from './NodePalette';
 import { PropertiesPane } from './PropertiesPane';
@@ -100,17 +101,7 @@ export function WorkflowEditor({
             setCurrentDraft(draft.id, draft.name);
             setDescription(draft.description || '');
             setWorkflowSettings(draft.settings as WorkflowSettings || null);
-            setNodes(draft.nodes.map((n, i) => ({
-                id: n.id,
-                type: n.type === 'manual_trigger' ? 'trigger' : n.type,
-                position: n.position,
-                data: {
-                    label: n.name,
-                    type: n.type,
-                    inputs: n.inputs,
-                    outputs: n.outputs,
-                },
-            })));
+            setNodes(draft.nodes.map(workflowNode));
             setEdges(draft.edges.map((e) => ({
                 id: `${e.source}-${e.target}`,
                 source: e.source,

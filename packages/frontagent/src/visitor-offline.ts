@@ -106,7 +106,7 @@ export async function prepareVisitor(id: string, endpoint: URL, profile: Visitor
         signal.throwIfAborted();
     }
     const { ModelManager } = await import('../../console/wllama/index.mjs');
-    const manager = new ModelManager({allowOffline:true});
+    const manager = new ModelManager({allowOffline:true, ...await (await import('../../console/src/components/agent/modelStorage')).modelStorage()});
     const url = profile.localMedia ? location.origin + visitorMediaPath(id, model) : model.upstreamUrl;
     const loaded = await manager.getModelOrDownload({url}, {
         connections:1, signal,

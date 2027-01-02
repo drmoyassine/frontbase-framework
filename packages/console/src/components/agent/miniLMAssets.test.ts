@@ -38,6 +38,22 @@ describe('MiniLM asset verification', () => {
         expect(write).not.toHaveBeenCalled();
     });
 
+    it('rechecks cached bytes when file storage is unavailable', async () => {
+        vi.stubGlobal('navigator', { storage: {} });
+        let stored: Response | undefined;
+        const fallback = {
+            match: async () => stored?.clone(),
+            put: async (_url: string, value: Response) => { stored = value; },
+        };
+        vi.stubGlobal('caches', { open: async () => fallback });
+        await loadMiniLMAsset(file, new AbortController().signal, true);
+        await load();
+        expect(download).toHaveBeenCalledOnce();
+        stored = new Response('xyz');
+        await load();
+        expect(download).toHaveBeenCalledTimes(2);
+    });
+
     it('verifies a fresh download and rechecks each OPFS hit', async () => {
         expect(new TextDecoder().decode(await load())).toBe('abc');
         await load();

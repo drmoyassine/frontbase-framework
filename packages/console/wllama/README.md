@@ -1,5 +1,7 @@
 # FrontAgent CPU inference
 
+On browsers without the required WebAssembly features, Frontbase instead pairs the upstream 4.0.0 JavaScript runtime with its matching wllama-compat WASM file from the same deployment. The compatibility runtime cannot use the patched slot protocol. It runs independently and does not fetch the runtime from a CDN. Both binaries are included in the offline distribution. Online sessions fetch only the selected binary.
+
 The console and the browser distribution load the matched `index.mjs` and `wllama.wasm` in this directory. Both are generated from the MIT-licensed wllama 4.0.0 npm sources and llama.cpp b12637 (0b51bb2). Regenerate both together. A normal Frontbase build consumes the checked-in assets without installing a native compiler. The npm dependency supplies the upstream types and the pinned source for rebuilding.
 
 Only the bundled Qwen3.5-0.8B 4K text profile enables the low-memory options. One CPU slot keeps its live prompt, disables the second native prompt cache, and uses five recurrent checkpoints with an eviction spacing parameter of 80. The application tracks the earliest positive prefix hit in consecutive turns of that particular chat. The count comes from native token timings. A miss or lost state discards the hint.

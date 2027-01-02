@@ -296,6 +296,9 @@ importers:
       '@wllama/wllama':
         specifier: 4.0.0
         version: 4.0.0
+      '@wllama/wllama-compat':
+        specifier: 4.0.0
+        version: 4.0.0
       pdfjs-dist:
         specifier: 4.10.38
         version: 4.10.38
@@ -3935,6 +3938,9 @@ packages:
 
   '@vitest/utils@4.0.18':
     resolution: {integrity: sha512-msMRKLMVLWygpK3u2Hybgi4MNjcYJvwTb0Ru09+fOyCXIgT5raYP041DRRdiJiI3k/2U6SEbAETB3YtBrUkCFA==}
+
+  '@wllama/wllama-compat@4.0.0':
+    resolution: {integrity: sha512-bE6VOBRrDhpU11gfMfQ2Xsf7DJSWtiqJeRPt1mZq0EAov4LoJ0Z3ZnYP9eRFMAIcDo6BJW6ek0vAMtUE6QjVIQ==}
 
   '@wllama/wllama@4.0.0':
     resolution: {integrity: sha512-fIDWRlHPT9J+kLQouL0PPSVYfrnNz3WkKRA2QvJCW+gd8Fk50MNfe1tj/per7EG60CQwd8gFvaK/DoHHzttnJA==}
@@ -9871,6 +9877,8 @@ snapshots:
     dependencies:
       '@vitest/pretty-format': 4.0.18
       tinyrainbow: 3.1.1
+
+  '@wllama/wllama-compat@4.0.0': {}
 
   '@wllama/wllama@4.0.0': {}
 

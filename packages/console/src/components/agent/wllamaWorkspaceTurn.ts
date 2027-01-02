@@ -2,6 +2,7 @@ import { runBrowserAgentTurn, type BrowserAgentMessage, type DeviceAgentTool } f
 import { ContextBudgetError, browserTuning, type LoopSettings } from '@frontbase/agent/control-plane';
 import { browserModel } from '@frontbase/agent/browser-models';
 import type { DeviceSession } from './deviceRuntimeSessions';
+import { safeModelError } from './modelStorage';
 import { readWllamaCompletion } from './wllamaCompletion';
 import { textCompletion, TextProtocolError } from './workspaceTextCompletion';
 import { streamWorkspaceHarnessReply } from './workspaceHarnessStream';
@@ -76,7 +77,7 @@ export async function generateWllamaWorkspaceTurn(options: TurnOptions) {
                             const reason = (['protected', 'minimum', 'exchange', 'policy'] as const)
                                 .find(key => error instanceof Error && error.message === new ContextBudgetError(key).message);
                             localFailure = error instanceof TextProtocolError ? error : reason ? new ContextBudgetError(reason)
-                                : new Error('The browser model could not complete this reply.');
+                                : safeModelError(error) ?? new Error('The browser model could not complete this reply.');
                             controller.error(localFailure);
                         });
                 },

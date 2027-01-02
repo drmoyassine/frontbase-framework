@@ -1,5 +1,9 @@
 # Public serving and traffic intelligence
 
+## PERF-12 · Deployment qualification
+
+Reconcile the current main branch, rebuild the neutral snapshot and run CI. Compare pinned and candidate builds on anonymous published pages in English and Arabic using the same routes, then compare default and regional placement. Check response parity, current records, no-store, language, form availability, errors and elapsed times. No form submissions or changes to tracking or traffic rules. Keep Study in USA pinned separately. Require passing checks and an identified rollback before promotion. Keep placement unchanged unless representative workloads support a move.
+
 ## PERF-7 through PERF-11 · Ordered serving experiments
 
 2 January 2027 · [Implementation and experiment results](../evidence/perf7-11.md). The branch covers request timing, three placement modes, compiled dependencies, the PostgreSQL program-to-institution read and localized settings. Next compare representative pages on an isolated deployment. No production placement change.

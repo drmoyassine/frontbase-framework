@@ -189,20 +189,21 @@ await check('404 for encoded ../ traversal out of the root', async () =>
     (await shim('/frontbase-admin/%2e%2e/%2e%2e/package.json')).status === 404);
 await check('404 for the backslash traversal variant', async () =>
     (await shim('/frontbase-admin/..%5c..%5cpackage.json')).status === 404);
-await check('Workspace and visitor share a streamable wllama module', async () => {
+await check('Workspace and visitor share both streamable wllama modules', async () => {
     const workspace = 'frontbase-admin/assets';
     const shared = 'frontbase-admin/frontagent/assets';
     const files = (dir: string) => readdirSync(join(CONSOLE_DIST, dir));
     const isWasm = (name: string) => /^wllama-.*\.wasm$/.test(name);
     const modules = files(shared).filter(isWasm);
-    if (modules.length !== 1 || files(workspace).some(isWasm)) return false;
-    const name = modules[0];
+    if (modules.length !== 2 || files(workspace).some(isWasm)) return false;
     const references = (dir: string, asset: string) => files(dir).some(file =>
         file.endsWith('.js') && readFileSync(join(CONSOLE_DIST, dir, file)).includes(asset));
-    if (!references(workspace, 'frontagent/assets/' + name) || !references(shared, name)) return false;
-    const response = await shim('/' + shared + '/' + name);
-    if (response.status !== 200 || response.headers.get('content-type') !== 'application/wasm') return false;
-    await WebAssembly.compileStreaming(response);
+    for (const name of modules) {
+        if (!references(workspace, 'frontagent/assets/' + name) || !references(shared, name)) return false;
+        const response = await shim('/' + shared + '/' + name);
+        if (response.status !== 200 || response.headers.get('content-type') !== 'application/wasm') return false;
+        await WebAssembly.compileStreaming(response);
+    }
     return true;
 });
 await check('MIME map: js/css/png served with exact types', async () => {

@@ -51,7 +51,7 @@ export function BrowserModelInstall({ profile, semantic, onStatus }: { profile: 
         async function check() {
             const {ModelManager} = await import('../../../wllama/index.mjs');
             operation.signal.throwIfAborted();
-            const manager = new ModelManager({allowOffline:true});
+            const manager = new ModelManager({allowOffline:true, ...await (await import('./modelStorage')).modelStorage()});
             const url = import.meta.env.VITE_DEPLOYMENT_MODE==='cloud'?profile.upstreamUrl:new URL(profile.path,location.origin).href;
             const projector = profile.projectorPath && new URL(profile.projectorPath,location.origin).href;
             // wllama can report a combined decoder and projector size after an image turn.

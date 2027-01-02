@@ -54,7 +54,7 @@ export function OfflineWorkspacePanel({model,local,semantic,disabled}:{
         setMessage('Preparing image support…');
         const {ModelManager}=await import('../../../wllama/index.mjs');
         const url=new URL(model.path,location.origin).href;
-        const manager=new ModelManager({allowOffline:true});
+        const manager=new ModelManager({allowOffline:true, ...await (await import('./modelStorage')).modelStorage()});
         const projector=new URL(model.projectorPath,location.origin).href;
         // Match the runtime's exact cache keys. loadLiquidVision opens two
         // independent GGUF files, while Qwen opens one combined model.
