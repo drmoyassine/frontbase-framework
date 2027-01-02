@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import {readFileSync,writeFileSync,unlin
 const sourceUrl=new URL('./deployment-setup/docker-bootstrap-host.mjs',import.meta.url),original=readFileSync(sourceUrl,'utf8');
 const faults=[
  ['explicit mode',"if(env.FRONTBASE_BOOTSTRAP!=='1')","if(false)"],
- ['origin',"if(url.origin!==origin)return","if(false)return"],
+ ['origin',"if(url.origin!==origin&&","if(false&&"],
  ['existing state',"if(manifest.bindings['state-db'].adapterId==='sqlite-file'&&existsSync(database))","if(false)"],
  ['closed installer',"if(url.pathname.startsWith('/frontbase-bootstrap'))return","if(false)return"],
  ['runtime identity',"if(data.installationId!==context.installationId||data.origin!==origin||typeof data.environment!=='object'||!data.operationId||!data.fingerprint)","if(false)"],

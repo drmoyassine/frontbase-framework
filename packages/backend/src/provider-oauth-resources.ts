@@ -7,6 +7,7 @@ import { supabaseStateSchemaName } from '@frontbase/edge-core/deployment';
 import {supabaseRunner} from '@frontbase/edge-infra';
 import {checkedExternalUrl,guardedExternalFetch} from './api/external-http.js';
 export interface ProviderOAuthResourcesDeps {
+    routes?:import('./dashboard-origins.js').DashboardRoutes;
     origin: string; fetch: typeof fetch; now?: ()=>number;
     authorize(request: Request): Promise<OAuthActor | null>;
     /** Usable supabase grant for the actor from the same actor-scoped store the /status endpoint reads; null when unconnected. */
@@ -21,7 +22,7 @@ export function createProviderOAuthResources(deps:ProviderOAuthResourcesDeps){
     const origin=new URL(deps.origin);
     if(origin.origin!==deps.origin||(origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['127.0.0.1','localhost'].includes(origin.hostname))))throw Error('invalid_oauth_origin');
     const app=new Hono();
-    app.use('*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");if(new URL(c.req.url).origin!==deps.origin)return c.json({error:'oauth_refused'},403);const actor=await deps.authorize(c.req.raw);if(!actor?.tenant||!actor.subject)return c.json({error:'oauth_operator_required'},403);if(c.req.method==='POST'&&(c.req.header('origin')!==deps.origin||c.req.header('content-type')?.split(';')[0]!=='application/json'))return c.json({error:'oauth_refused'},403);return next();});
+    app.use('*',async(c,next)=>{c.header('Cache-Control','no-store');c.header('Referrer-Policy','no-referrer');c.header('X-Content-Type-Options','nosniff');c.header('X-Frame-Options','DENY');c.header('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");const caller=new URL(c.req.url).origin;if(caller!==deps.origin&&!deps.routes?.admitted(caller))return c.json({error:'oauth_refused'},403);const actor=await deps.authorize(c.req.raw);if(!actor?.tenant||!actor.subject)return c.json({error:'oauth_operator_required'},403);if(c.req.method==='POST'&&(c.req.header('origin')!==new URL(c.req.url).origin||c.req.header('content-type')?.split(';')[0]!=='application/json'))return c.json({error:'oauth_refused'},403);return next();});
     const body=async(c:any)=>{try{const input=await json(new Response(c.req.raw.body));return input&&typeof input==='object'&&!Array.isArray(input)?input:null;}catch{return null;}};
     // Upstream answers reuse the bounded reader; any refusal, oversize or non-2xx collapses to the opaque 502.
     const upstream=async(token:string,url:string,init:RequestInit)=>{try{return await json(await deps.fetch(url,{...init,redirect:'manual',signal:AbortSignal.timeout(15000)}));}catch{return null;}};

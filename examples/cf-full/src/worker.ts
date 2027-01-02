@@ -501,6 +501,8 @@ export async function createCmsEngine(opts: CmsEngineOptions): Promise<Hono> {
         adminMfa:mfa,
         requireAdminMfa:requireMfa,
         resolvePrincipalChecksSessionVersion:true,
+        dashboardOrigins:typeof opts.providerOAuthEnv?.FRONTBASE_OAUTH_DASHBOARD_ORIGINS==='string'
+            ?opts.providerOAuthEnv.FRONTBASE_OAUTH_DASHBOARD_ORIGINS.split(',').map(x=>x.trim()).filter(Boolean):[],
         googleReporting:{
             origin:typeof opts.providerOAuthEnv?.FRONTBASE_GOOGLE_REPORT_ORIGIN==='string'
                 ? opts.providerOAuthEnv.FRONTBASE_GOOGLE_REPORT_ORIGIN : (opts.publicOrigin??''),

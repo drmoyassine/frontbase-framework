@@ -2,6 +2,7 @@ import {BASE_PATH} from '@/lib/edition';
 
 export type ReportingStatus = {
   googleManaged?: boolean;
+  googleSignInOrigin?: string;
   cloudflareRenewal?: boolean;
   property?: string;
   site?: string;

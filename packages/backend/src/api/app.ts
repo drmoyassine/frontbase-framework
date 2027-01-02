@@ -1,6 +1,7 @@
 import {supabaseManagementConfig,providerRenewal} from '../supabase-management-renewal.js';
 import {PageNamespaceConflict} from './pages-store.js';
 import { registerDeploymentBindingsRoutes } from './routes/deployment-bindings.js';
+import {dashboardRoutes} from '../dashboard-origins.js';
 import {createProviderOAuth,type ProviderOAuthClient,type OAuthProvider} from '../provider-oauth.js';
 import {createProviderOAuthResources} from '../provider-oauth-resources.js';
 import {providerOAuthStore} from '../provider-oauth-store.js';
@@ -123,6 +124,8 @@ import { embeddingFromEnv } from './rag/embedding.js';
 import { registerRagRoutes, runRagIndex, type RagRouteDeps } from './rag/routes.js';
 
 export interface CreateApiAppDeps {
+    /** Exact aliases verified for this installation by the deployment operator. */
+    dashboardOrigins?: readonly string[];
     googleReporting?: import('./google-setup.js').GoogleReportingHost;
     offlineLists?: string;
     mcpEdgeCatalog?: unknown;
@@ -382,7 +385,24 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
     registerMetaRoutes(app, runner, deps.includeApiRoot ?? deps.includeProductRoot, externalFetch);
     registerKaggleHeartbeat(app, tenant => new Phase2Store(runner, tenant, secretCipher), now);
     registerKaggleInference(app, tenant => new Phase2Store(runner, tenant, secretCipher), externalFetch, now);
+    const primary=deps.providerOAuth?.origin??deps.googleReporting?.origin;
+    const forOrigin=(origin?:string)=>{
+        if(deps.cloudMode||!origin||!deps.dashboardOrigins?.length)return;
+        try{return dashboardRoutes(runner,secretCipher,origin,deps.dashboardOrigins)}
+        catch{console.warn('Invalid OAuth dashboard configuration. Aliases disabled.');return}
+    };
+    const routes=forOrigin(primary);
+    const googleRoutes=deps.googleReporting?.origin===primary?routes:forOrigin(deps.googleReporting?.origin);
+    if(routes||googleRoutes)app.use('/api/*',async(c,next)=>{
+        if(c.req.method==='GET'&&c.req.path.endsWith('callback')){
+            const handler=c.req.path==='/api/visitors/providers/google/callback'?googleRoutes:routes;
+            const redirect=await handler?.forward(new URL(c.req.url));
+            if(redirect)return redirect;
+        }
+        return next();
+    });
     if(deps.providerOAuth){const configuration={
+        routes,
         ...deps.providerOAuth,store:providerOAuthStore(runner,secretCipher),fetch:externalFetch as typeof fetch,
         authorize:async (request:Request)=>{const principal=await resolvePrincipal(request);const user=principal.user as {id?:string;sub?:string;role?:string}|null;
             if(deps.cloudMode||!principal.tenant||!user||!['master_admin','owner','admin'].includes(user.role??''))return null;
@@ -402,7 +422,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             c.header('X-Content-Type-Options','nosniff');
             c.header('X-Frame-Options','DENY');
             c.header('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
-            if(origin!==configuration.origin && origin!==site)return c.json({error:'oauth_refused'},403);
+            if(origin!==configuration.origin && origin!==site && !routes?.admitted(origin))return c.json({error:'oauth_refused'},403);
             return next();
         });
     }
@@ -426,7 +446,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
             return {provider,accessToken,refreshToken:typeof meta.refresh_token==='string'?meta.refresh_token:undefined,expiresAt:typeof meta.expires_at==='number'?meta.expires_at:undefined,scopes:meta.scopes??[],accounts:meta.accounts??[],capabilities:meta.capabilities,management:meta.management};
         }return null;
     };
-    app.route('/api/provider-resources',createProviderOAuthResources({origin:deps.providerOAuth.origin,authorize:configuration.authorize,fetch:externalFetch as typeof fetch,grant:bindingGrant,supabaseGrant:actor=>bindingGrant(actor,'supabase')}));}
+    app.route('/api/provider-resources',createProviderOAuthResources({origin:deps.providerOAuth.origin,routes,authorize:configuration.authorize,fetch:externalFetch as typeof fetch,grant:bindingGrant,supabaseGrant:actor=>bindingGrant(actor,'supabase')}));}
     registerAppUserRoutes(app,runner,secretCipher,externalFetch,now,deps.requestTenant??(deps.cloudMode?async()=>undefined:undefined));
     const attachmentStorage = async (owner:string,id:string,request:Request) => {
         const storage=await storageResolver.resolveForOp(owner,id,request);
@@ -730,7 +750,7 @@ export async function createApiApp(deps: CreateApiAppDeps): Promise<Hono<{ Varia
         : undefined;
     registerTraffic(app, runner, now,resolvePublicFields);
     registerReports(app, runner, secretCipher, externalFetch,phase2For,deps.googleReporting,
-        providerRenewal('cloudflare',phase2For,{client:deps.providerOAuth?.clients.cloudflare,relay:deps.providerOAuth?.relay,fetch:externalFetch,now}));
+        providerRenewal('cloudflare',phase2For,{client:deps.providerOAuth?.clients.cloudflare,relay:deps.providerOAuth?.relay,fetch:externalFetch,now}),googleRoutes);
     registerSettingsRoutes(app, kvFor, invites, secretCipher, externalFetch, now, userExists,
         // A-25 WA5 cloud plan gates: the team_members invite cap. No limits ⇒ inert.
         deps.userStoreFor ? (t) => phase2For(t).getEffectiveLimits() : undefined,

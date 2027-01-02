@@ -57,10 +57,10 @@ const relay= createGoogleReportRelay({origin:relayOrigin,clientId:client,clientS
     cipher:await createSecretCipher(secret()),vault:await sqlOAuthRelayVault(sqliteRunner(':memory:')),fetch:google});
 const mock=(url,init)=>new URL(url).origin===relayOrigin?relay.fetch(new Request(url,init)):google(url,init);
 const sessionSecret=secret();
-const server=googleReporting=>createApiApp({makeRunner:()=>db,sessionSecret,googleReporting,externalFetch:mock,
+const server=(googleReporting,dashboardOrigins)=>createApiApp({dashboardOrigins,makeRunner:()=>db,sessionSecret,googleReporting,externalFetch:mock,
     resolvePrincipal:async req=>({tenant:req.headers.get('tenant'),user:{role:req.headers.get('role'),id:req.headers.get('actor')}})});
 let app=await server();
-const api=(path,data,opts={})=>app.fetch(new Request(origin+root+path,{
+const api=(path,data,opts={})=>app.fetch(new Request((opts.dashboard??origin)+root+path,{
     method:opts.method??(data?'POST':'GET'),headers:{origin,role:'owner',actor:'one',tenant:'example','content-type':'application/json',...opts.headers},
     body:data&&JSON.stringify(data)}));
 const body=async r=>{
@@ -73,8 +73,8 @@ const read={analytics:true,search:true};
 const inventory=async()=>body(await api('google/inventory'));
 assert.equal((await api('google/start',read)).status,409);
 assert.equal((await api('google/start',{...read,client:'wrong@example.test',secret:clientSecret})).status,422);
-async function begin(fields,deny=false){
-    const {url}=await body(await api('google/start',fields));
+async function begin(fields,deny=false,from){
+    const {url}=await body(await api('google/start',fields,from));
     const u=new URL(url);
     assert.equal(u.origin,'https://accounts.google.com');
     assert.equal(u.searchParams.get('access_type'),fields.edit?'online':'offline');
@@ -120,7 +120,14 @@ await body(await api('google/cancel',{}));
 await consent(read,true);
 assert.equal((await inventory()).ready,false);
 app=await server({origin,relayOrigin,receiverSecret});
-assert.ok((await body(await api('status'))).googleManaged);
+const primaryStatus=await body(await api('status'));
+assert.ok(primaryStatus.googleManaged);
+assert.equal(primaryStatus.googleSignInOrigin,undefined);
+const alias={dashboard:'https://custom.example.test',headers:{origin:'https://custom.example.test'}};
+const alternateStatus=await body(await api('status',undefined,alias));
+assert.equal(alternateStatus.googleManaged,undefined);
+assert.equal(alternateStatus.googleSignInOrigin,origin);
+assert.equal((await api('google/start',read,alias)).status,409);
 assert.equal((await api('google/start',read,{headers:{role:'viewer'}})).status,403);
 assert.equal((await api('google/start',read,{headers:{origin:'https://foreign.test'}})).status,403);
 assert.equal((await api('google/start',{...read,edit:'analytics'})).status,422);
@@ -170,4 +177,27 @@ const secrets=JSON.stringify(await db.query("SELECT value FROM settings WHERE ke
 for(const value of [clientSecret,receiverSecret,'test-access-token','test-refresh-token','replacement-handle'])assert.ok(!secrets.includes(value));
 await body(await api('google',undefined,{method:'DELETE'}));
 assert.equal((await api('read/analytics')).status,409);
+// The registered callback need not have a login cookie on the canonical domain.
+for(const h of [{origin,relayOrigin,receiverSecret},{origin,client,secret:clientSecret}]){
+    app=await server(h,[alias.dashboard]);
+    assert.equal((await body(await api('status',undefined,alias))).googleManaged,true);
+    const path=await begin(read,false,alias);
+    const route=await app.fetch(new Request(origin+root+path+'&next=https://untrusted.example'));
+    assert.equal(route.status,303);
+    assert.equal(route.headers.get('location'),alias.dashboard+root+path);
+    assert.equal(route.headers.get('referrer-policy'),'no-referrer');
+    assert.notEqual((await app.fetch(new Request(origin+root+path))).status,303);
+    const wrong=await api(path,undefined,{...alias,headers:{...alias.headers,actor:'other'}});
+    assert.ok(wrong.headers.get('location').endsWith('expired'));
+    const r=await api(path,undefined,alias);
+    assert.ok(r.headers.get('location').endsWith('ready'));
+    assert.equal((await body(await api('google/inventory',undefined,alias))).managed,true);
+    assert.equal((await inventory()).ready,false);
+    await body(await api('google/cancel',{},alias));
+    const stale=await begin(read,false,alias);
+    app=await server(h);
+    assert.notEqual((await app.fetch(new Request(origin+root+stale))).status,303);
+    assert.ok((await api(stale,undefined,alias)).headers.get('location').endsWith('expired'));
+}
+console.log('PASS direct and relayed Google dashboard aliases');
 console.log('PASS local and managed consent, relay exchange, discovery, scoped creation, concurrency, ownership, rotation, revocation, redaction');
