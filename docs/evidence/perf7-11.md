@@ -1,6 +1,6 @@
 # PERF-7 through PERF-11 · Serving experiments
 
-2 January 2027 · Framework baseline `4cb8e151`. Isolated branch. No production change or claim of live page speedup.
+2 January 2027 · Framework baseline `4cb8e151`. Initial experiments used an isolated branch. See PERF-12 below for production qualification.
 
 ## PERF-7 · Where time goes
 
@@ -53,13 +53,41 @@ Times sum PGlite query calls only, excluding network, rendering and HTTP envelop
 
 Locale policy can start once the owned source configuration is resolved, while saved views are still pending. A gated test requires this overlap and refuses the content read on revoked access. Anonymous localized pages can overlap storage resolution with loading the selected template. For repeated paths, valid predicted menu and palette keys can share the current policy snapshot. The layout and projected keys are rechecked. An unpredicted revision falls back to a fresh read. A settings fixture measures **two reads down to one** for a predicted menu, then checks changed revision and deletion. No cache of translated text, personalized HTML, grants or submission tickets was added.
 
-## Verification record
+## Pre-merge verification record
 
 - Windows, pnpm 10.15.1 and Node 26.7.0. The example declares Node 22. A serial workspace build passed. Rebuilt the backend, package staging and example after tuning. Serial workspace type checks, direct dependency checks, the live-layout suite and cf-full smoke passed.
 - The first package check exceeded the backend limit by 60 bytes. Condensed redundant commentary and reran the checks. All 11 packages fit unchanged budgets. The final packed backend was 2,481,806 of 2,482,624 bytes.
 - Core scope mutations 2/2, directory bindings 17/17, compiler 3/3, compatibility fixtures 4/4 and both saved-view mutations passed. The full recursive mutation wrapper was stopped to limit unrelated rebuilds. The running directory harness finished and restored its files. Focused compiler, conformance, saved-view and PostgreSQL checks passed. No claim of a complete CI run.
 - No production content, routing, Google tracking or crawler changes. The placement fixture used no database credentials. Production database timings for this branch, a managed PostgreSQL run and hosted deployment verification remain open.
 
-## Next verification
+## PERF-12 · Production qualification
 
-Use an isolated publication with representative data and identical bindings. Compare old and new code at default placement before comparing deployment locations. Alternate English and Arabic program, institution and home requests from fixed origins. Separate cold, warm and changed-source runs. Check current and revoked views, response equivalence, translation updates, private exclusions, query count, bytes, CPU, p50/p95 and failure rates. Keep assets and redirects at the edge. Only consider moving dynamic rendering if the whole page improves without regressions. Do not add the synthetic placement savings to the query savings.
+2 January 2027. Reconciled through `cba439dd` and rebuilt the neutral function. [PR #119](https://github.com/drmoyassine/frontbase-framework/pull/119) passed [14 checks](https://github.com/drmoyassine/frontbase-framework/actions/runs/53320598114). Merge `818ce7ee` matched the tested tree. [Main CI](https://github.com/drmoyassine/frontbase-framework/actions/runs/53322869197) passed via verified merge. The separate consumer pin took the serving changes only.
+
+### Matched anonymous reads
+
+A single Kuwait ingress requested the homepage, an institution and two programs in English and Arabic. Alternated builds and page order. Compared the live baseline with a zero-traffic candidate selected by version override. A temporary response marker distinguished the builds. Removed the marker before staging the release and repeated public checks on the marker-free build. Each series excludes its first round from latency. Times are elapsed milliseconds to response headers. P95 uses nearest rank.
+
+| Comparison | Measured pairs | Median before → after | P95 before → after |
+| --- | ---: | ---: | ---: |
+| Default placement, old → optimized | 40 | 1,115 → 951.5 | 1,860 → 1,686 |
+| Arabic repeat, old → optimized | 28 | 1,432.5 → 1,230 | 1,700 → 1,888 |
+| Optimized, default caller → Frankfurt caller | 32 | 1,059.5 → 449 | 1,709 → 1,327 |
+
+Program medians improved from 745.5 to 617 ms in English and 1,271.5 to 994 ms in Arabic. Median record resolution fell from 220 to 115 ms. Arabic home and institution medians initially rose. In the repeat, the candidate was faster in 22 of 28 pairs, with a worse p95. Samples are small and the first round is no guarantee of a cold start.
+
+The third comparison used two temporary access-controlled callers with identical allowlisted paths and a service binding to the same candidate. Confirmed the Frankfurt caller placement and removed both callers. This measures a change in the caller path from one ingress. It cannot establish global placement gains. Production remains on default placement.
+
+All 240 reads including warmups passed status, no-store, canonical, language, headings, paragraph and metadata comparisons within each series. Detail forms had fresh tickets. Anonymous editor and Google tag scripts were absent. No submissions or production record edits. Timings do not isolate CPU or establish steady-state cache hit rates.
+
+### Rollout
+
+- Frontbase Cloud v100 passed admin shell, bundle and anonymous denial checks before and after promotion. All 23 bindings matched.
+- Study in USA v258 passed 14 bilingual page checks and 20 controls before and after promotion. All 25 bindings matched. The only changed module was `worker.mjs`. Verified both live Workers against staged hashes. ShapBot throttling stayed at 0%. Tracking and mail were unchanged.
+- The VPS finished the PR #119 Compose deployment. Its public admin shell returned 200 and the served bundle matched the build. Both private API probes returned 401.
+
+A short provider sample from 16:15–16:18 UTC showed 25 successful Study in USA invocations and zero errors. This was mixed live traffic. It cannot establish a stable failure rate. One VPS dashboard download was slow. A separate probe returned its headers in 1.09 s with a 4,658,993-byte body advertised without content encoding.
+
+### Follow-up
+
+Repeat from additional fixed origins and measure Arabic tail latency by route, with the same application and data. Test a bounded regional path only for dynamic renders. Keep assets and redirects at the edge. Require matched response parity, improved tail latency and rollback coverage before a placement change. Production writes, authenticated journeys and a global cold-start distribution were outside this read-only benchmark.
