@@ -46,7 +46,7 @@ type Report={
 const box='rounded-xl border bg-card p-4 space-y-4 min-w-0';
 const hint='text-sm text-muted-foreground';
 const input='mt-1 block h-9 w-full rounded-md border bg-background px-2 text-sm';
-const labels=['ShapBot','Bingbot','Googlebot','GPTBot','ClaudeBot','Other crawler','All crawlers'];
+const labels=['ShapBot','Bingbot','Googlebot','GPTBot','ClaudeBot','AhrefsBot','Other crawler','All crawlers'];
 const num=(n:number)=>n.toLocaleString();
 
 async function api(path:string,method='GET',body?:unknown){
@@ -214,12 +214,12 @@ export function Traffic({tab}:{tab:string}){
     {(data.partial||data.truncated)&&<p className="w-full text-amber-600">Partial report. Showing up to 5,000 count groups and 1,000 recent consented views. Choose a shorter range.</p>}</div>;
   if(tab==='visitors')return <>{period}<Visits data={data} reload={reload}/></>;
   if(tab==='access-rule')return <div className={box}><h3 className="font-semibold">Crawler traffic rules</h3>
-    <p className={hint}>First match wins. Only anonymous public HTML reads without cookies, credentials, form submissions or query parameters qualify. Crawlers can spoof their names. Rules run inside the host after rendering and still consume CPU. Provider challenges are unavailable.</p>
+    <p className={hint}>First match wins. Existing Other crawler rules include AhrefsBot. Place a specific AhrefsBot rule first to override them. Only anonymous public HTML reads without cookies, credentials, form submissions or query parameters qualify. Crawlers can spoof their names. Rules run inside the host after rendering and still consume CPU. Provider challenges are unavailable.</p>
     {!data.bots&&<p role="alert">Bot detection is off. Crawler rules will have no effect.</p>}
     {period}
     {p.rules.map((r,i)=>{
       const eligible=data.candidates.reduce((n,c)=>p.rules.findIndex(rule=>
-        (!rule.expires||Date.parse(rule.expires)>Date.now())&&(rule.bot===c.bot||rule.bot==='All crawlers')&&c.page.startsWith(rule.prefix))===i?n+c.count:n,0);
+        (!rule.expires||Date.parse(rule.expires)>Date.now())&&(rule.bot===c.bot||rule.bot==='Other crawler'&&c.bot==='AhrefsBot'||rule.bot==='All crawlers')&&c.page.startsWith(rule.prefix))===i?n+c.count:n,0);
       const blocked=Math.round(eligible*(r.action==='block'?1:r.action==='throttle'?r.percent/100:0));
       return <fieldset key={i} className="border rounded-lg p-3 space-y-3">
         <legend className="px-2 font-medium">{i+1} · {r.name}</legend>

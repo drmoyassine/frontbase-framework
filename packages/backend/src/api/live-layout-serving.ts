@@ -1,3 +1,4 @@
+import {mayLoadEditor} from './frontend-editor.js';
 import {approvedLists,offlineSite,readApprovedLists,permittedList,offlineRows,offlineDelta} from './offline-list-policy.js';
 import {servingObserver,type LiveServingSample} from './live-serving-work.js';
 import {savedFormChoices,requestFormChoices,recordFormChoices} from './form-view-choices.js';
@@ -410,7 +411,7 @@ async function serveLiveLayout(db:DbRunner,owner:string,request:Request,options:
             }
         }
         const snapshot=anonymousArticle && offlineHeader==='snapshot-v1';
-        const document={...resolved.document,frontendEditing:snapshot ? false : options.frontendEditing,logoUrl:branding.logoUrl,heroBanner:media.banner,faviconUrl:branding.faviconUrl??'/static/icon.png'};
+        const document={...resolved.document,frontendEditing:!!options.frontendEditing && !snapshot && mayLoadEditor(request),logoUrl:branding.logoUrl,heroBanner:media.banner,faviconUrl:branding.faviconUrl??'/static/icon.png'};
         const optionLists=new Map<string,Promise<{value:string;label:string}[]>>();
         let formRecord:Record<string,unknown>|undefined;
         function readFormRecord(){

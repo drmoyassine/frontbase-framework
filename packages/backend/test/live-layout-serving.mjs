@@ -948,7 +948,11 @@ const legacy=await publicationHash(plan);
 await db.exec('INSERT INTO settings(tenant_slug,key,value,updated_at) VALUES(?,?,?,?)',['one','live_layout:version:v1:'+legacy,JSON.stringify(plan),'2026-11-15T00:00:00Z']);
 assert.deepEqual(await store.get(legacy),plan,'pre-split releases remain readable');
 
-const withEditor = await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/'),{...options,frontendEditing:true});
+for(const headers of [{},{Cookie:'visitor=1'},{Cookie:'frontbase_session=hint','X-Frontbase-Offline':'snapshot-v1'}]){
+    const publicPage=await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/',{headers}),{...options,frontendEditing:true});
+    assert.doesNotMatch(await publicPage.text(),/frontend-edit\/script/);
+}
+const withEditor = await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/',{headers:{Cookie:'frontbase_session=hint'}}),{...options,frontendEditing:true});
 assert.equal((await withEditor.text()).match(/\/api\/frontend-edit\/script\.js/g)?.length,1,'live document emits the editor once');
 const head = await renderLiveLayoutPublication(db,'one',new Request('https://live.example/first/',{method:'HEAD'}),options);
 assert.equal(head.status,200);
