@@ -48,6 +48,8 @@ const nodeTypes = {
     log: ActionNode,
     database: ActionNode,
     data_request: ActionNode,
+    inquiry_crm: ActionNode,
+    inquiry_confirmation: ActionNode,
     // Interface Actions
     toast: ActionNode,
     redirect: ActionNode,
