@@ -76,6 +76,14 @@ At the decision meeting, report the first-ten count, assisted completions and dr
 - **Visitor applications** — qualify forms, delivery, signed-in visitors, query-dependent pages, application data permissions and custom domains separately before advertising them on the public Cloud gateway. The current [gateway](../../examples/community-sites/worker.mjs) forwards GET and HEAD for eligible pages and drops query data.
 - **Self-hosted release** — keep current Cloud deployment IDs, npm versions and repository changes separate. For the next preview verify archive integrity, clean installs, migration and rollback, security tests, provider limits, licenses, changelog and reproducible deployment against the same tagged revision. Use the [deployment matrix](../guides/deployment-support-matrix.md). FrontAgent research, physical-device tests and unverified hosts stay outside the free page pilot.
 
+### Workflow diagnostics and recovery
+
+Planned for Cloud and self-hosted deployments. Start with form follow-ups. The current [submission handler](../../packages/backend/src/api/routes/inquiries.ts) can record a generic review flag even after a successful CRM write. Historical runs without step evidence must show the cause as unknown and remain ineligible for automatic replay.
+
+- **Execution log** — show partial success and expand each run into named steps with status, timing, attempt history and a sanitized failure reason. Distinguish provider acceptance from confirmed delivery. Exclude form contents, credentials and raw provider responses.
+- **Retry failed step** — recheck project access and retry permission, verify the original workflow version and prior receipts, then retry only the failed action. Preserve the original run and audit who retried it and the outcome. Use a stable idempotency key and prevent concurrent attempts. If delivery is uncertain, reconcile it before allowing a resend.
+- **Acceptance** — simulate a saved CRM record followed by a refused email. After correcting the mail configuration, two simultaneous retry requests must produce one send and leave one CRM record. Also verify a failed write skips email, ambiguous timeouts block retries, and unauthorized or cross-project attempts cannot inspect details or trigger actions.
+
 ## Domain and isolation contract
 
 | Address | Rule |
