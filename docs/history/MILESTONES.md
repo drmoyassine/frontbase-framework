@@ -1,3 +1,5 @@
+2 January 2027 · [Customer support, feedback and releases](../plans/customer-support-roadmap.md) · R0-R9 plan recorded. R0 audit pending. Scope includes the private ticket journey, unified Workspace Agent, collaborative board and release verification. No implementation or public changes.
+
 2 January 2027 · [Workflow diagnostics and recovery](../plans/cloud-public-launch.md#workflow-diagnostics-and-recovery) · Planned for Cloud and self-hosted deployments. Track each step and retry a confirmed failure without repeating completed work. Roadmap only.
 
 2 January 2027 · [Cloud v97](../evidence/cloud-workspace-pilot.md#cloud-v97-console-editor-fix-2-january-2027) excludes the public editor from Cloud administration pages. Cloud v96 is the rollback point. Physical iPad inference remains unverified.
