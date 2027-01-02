@@ -1,6 +1,6 @@
 # Customer support, feedback and releases
 
-**2 January 2027 · Local pilot across P0–P2.** See [delivery evidence and remaining acceptance work](../evidence/support-delivery.md). Public destinations, production access and release gates are unchanged.
+**2 January 2027 · P0–P2 Cloud rollout authorized.** See [delivery evidence and remaining acceptance work](../evidence/support-delivery.md). Qualify signed-in support separately from guest email and release forwarding.
 
 A customer should be able to report a problem privately, follow the resulting work and find out whether the fix is available on their installation. Staff should be able to resolve many reports through one engineering change without publishing anyone's ticket.
 

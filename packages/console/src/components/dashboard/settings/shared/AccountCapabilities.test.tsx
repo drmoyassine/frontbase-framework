@@ -19,7 +19,8 @@ async function mount(status:object,options:React.ComponentProps<typeof EdgeProvi
  const send=vi.fn(async(_url:string)=>Response.json(status));
  vi.stubGlobal('fetch',send);
  render(<MemoryRouter><TooltipProvider><QueryClientProvider client={new QueryClient()}><EdgeProvidersSection {...options}/></QueryClientProvider></TooltipProvider></MemoryRouter>);
- await waitFor(()=>expect((screen.getAllByRole('button',{name:'Refresh accounts'})[0]! as HTMLButtonElement).disabled).toBe(false));
+ if(options.google)await screen.findByRole('dialog',{name:'Google Analytics & Search Console'});
+ else await waitFor(()=>expect((screen.getAllByRole('button',{name:'Refresh accounts'})[0]! as HTMLButtonElement).disabled).toBe(false));
  return send;
 }
 function overview(){
@@ -95,6 +96,11 @@ describe('Connected Accounts',()=>{
    fireEvent.click(screen.getByText('Add Google'));
    expect(screen.queryByLabelText('Analytics token')).toBeNull();
    await screen.findByText(/Managed Google sign-in is unavailable/);
+   expect(screen.getByRole('dialog',{name:'Google Analytics & Search Console'})).toBeTruthy();
+   expect(screen.queryByText('Connect Google Sheets')).toBeNull();
+   fireEvent.click(screen.getByRole('button',{name:'Close'}));
+   expect(screen.queryByRole('dialog')).toBeNull();
+   expect(screen.getByRole('button',{name:'Add account'})).toBeTruthy();
    expect(send.mock.calls.map(([url])=>url)).toEqual(['/api/visitors/providers/status','/api/visitors/providers/google/inventory']);
  });
  it('opens Google reporting from a search link without starting authorization or Sheets',async()=>{

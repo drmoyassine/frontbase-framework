@@ -4,8 +4,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 const cases=[
- ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','configured origin','new URL(c.req.url).origin !== deps.origin','false'],
- ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','POST origin',"c.req.header('origin') !== deps.origin",'false'],
+ ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','pending dashboard binding','(pending.dashboard ?? deps.origin) !== new URL(c.req.url).origin','false'],
+ ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','configured origin','caller !== deps.origin && !deps.routes?.admitted(caller)','false'],
+ ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','POST origin',"c.req.header('origin') !== new URL(c.req.url).origin",'false'],
  ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','duplicate cookie','values.length !== 1','values.length === 0'],
  ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','cookie binding',"!same(values[0].slice(cookie.length + 1), input.state)",'false'],
  ['provider-oauth.js','FRONTBASE_OAUTH_TEST_MODULE','bounded request','length > limit','false'],
@@ -31,4 +32,4 @@ for(const [name,environment,label,before,after] of cases){
  try{writeFileSync(variant,original.replace(before,after));const result=spawnSync(process.execPath,[fileURLToPath(new URL('./provider-oauth.mjs',import.meta.url))],{encoding:'utf8',timeout:30000,env:{...process.env,[environment]:pathToFileURL(variant).href}});assert.notEqual(result.status,0,label);assert.match(result.stderr,/AssertionError/,label+' must fail a behavioral assertion');console.log('PASS detected OAuth '+label);}
  finally{unlinkSync(variant);}assert.equal(readFileSync(file,'utf8'),original);
 }
-console.log('PASS nineteen OAuth security mutations; sources unchanged');
+console.log('PASS '+cases.length+' OAuth security mutations; sources unchanged');

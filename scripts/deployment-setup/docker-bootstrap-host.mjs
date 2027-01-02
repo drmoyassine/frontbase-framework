@@ -19,7 +19,7 @@ export async function createDockerBootstrapHost({env,boot,assets,probeExternal=v
  const file=join(directory,'runtime.json'),database=join(directory,'application.db');
  const journal=dockerBootstrapJournal(join(directory,'journal'));let runtime,configured;
  const read=()=>{if(!existsSync(file))return null;const s=lstatSync(file);if(!s.isFile()||s.isSymbolicLink()||s.size>65536)throw Error('invalid_runtime_configuration');const data=JSON.parse(readFileSync(file,'utf8'));if(data.installationId!==context.installationId||data.origin!==origin||typeof data.environment!=='object'||!data.operationId||!data.fingerprint)throw Error('runtime_identity_mismatch');return data;};
- const start=async data=>{const record=await journal.read(context);if(!record||!['applying','uncertain','active'].includes(record.phase)||record.operationId!==data.operationId||record.fingerprint!==data.fingerprint)throw Error('runtime_receipt_mismatch');configured=data;runtime=await boot(data.environment);};
+ const start=async data=>{const record=await journal.read(context);if(!record||!['applying','uncertain','active'].includes(record.phase)||record.operationId!==data.operationId||record.fingerprint!==data.fingerprint)throw Error('runtime_receipt_mismatch');configured=data;runtime=await boot({...data.environment,FRONTBASE_OAUTH_DASHBOARD_ORIGINS:env.FRONTBASE_OAUTH_DASHBOARD_ORIGINS});};
  const configuredEnvironment=()=>{
   if(env.ADMIN_EMAIL||env.ADMIN_PASSWORD||env.APP_DB_D1_DATABASE_ID||env.APP_DB_AUTH_TOKEN)throw Error('configured_environment_refused');
   if(env.APP_DB_URL&&(!env.APP_DB_URL.startsWith('file:')||existsSync(env.APP_DB_URL.slice(5))))throw Error('configured_environment_refused');
@@ -85,7 +85,7 @@ export async function createDockerBootstrapHost({env,boot,assets,probeExternal=v
  return {context,journal,executor,close:()=>runtime?.externalFetch?.close(),fetch:async request=>{
   const url=new URL(request.url);
   // Origin comes from the explicit operator configuration, never a forwarded header.
-  if(url.origin!==origin)return new Response('Invalid origin',{status:403,headers});
+  if(url.origin!==origin&&!(runtime&&url.protocol==='https:'&&env.FRONTBASE_OAUTH_DASHBOARD_ORIGINS?.split(',').some(o=>o.trim()===url.origin)))return new Response('Invalid origin',{status:403,headers});
   if(runtime){if(url.pathname.startsWith('/frontbase-bootstrap'))return new Response('Setup closed',{status:410,headers});return runtime.engine.fetch(request);}
   if(url.pathname.startsWith('/api/provider-oauth/'))return oauthApp.fetch(request);
   if(url.pathname==='/health'&&request.method==='GET')return Response.json({status:'setup_required'},{headers});

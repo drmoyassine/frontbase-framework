@@ -9,6 +9,7 @@
  */
 
 import React from 'react';
+import google from './google.png';
 
 // ── Auto-discover all .svg files in this directory (Vite glob import) ──
 const svgModules = import.meta.glob<string>('./*.svg', { eager: true, import: 'default' });
@@ -30,7 +31,10 @@ function makeBrandIcon(src: string, alt: string): React.FC<BrandIconProps> {
  * Derived from all .svg files in src/components/icons/.
  * e.g. "./supabase.svg" → { supabase: SupabaseIcon }
  */
-export const BRAND_ICONS: Record<string, React.FC<BrandIconProps>> = {};
+export const BRAND_ICONS: Record<string, React.FC<BrandIconProps>> = {
+  // https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_128dp.png
+  google: makeBrandIcon(google, 'Google'),
+};
 
 for (const [path, src] of Object.entries(svgModules)) {
   // "./supabase.svg" → "supabase"

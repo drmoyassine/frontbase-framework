@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {ControlHint, HelpLabel} from '@/components/ui/context-help';
-import {getApiBase} from '@/lib/edition';
+import {BASE_PATH,getApiBase} from '@/lib/edition';
 import {reportingSources, type ReportingStatus} from './reportingCatalog';
 
 export type GoogleHint = {source: string|null; result: string|null};
@@ -49,13 +49,27 @@ async function request<T>(operation:'inventory'|'create'|'select'|'start'|'cance
   return data;
 }
 
-function Authorize({access,managed,start,title}:{access:Access; managed:boolean; start:Start; title:string}){
+function signInDashboard(origin?:string){
+  if(!origin?.startsWith('https://'))return;
+  try{
+    const url=new URL(origin);
+    if(url.origin===origin && origin!==window.location.origin)return url;
+  }catch{ /* Unavailable reporting host. Keep manual setup available. */ }
+}
+
+function Authorize({access,managed,signIn,start,title,children}:{children?:React.ReactNode; access:Access; managed:boolean; signIn?:URL; start:Start; title:string}){
   const [advanced,show]=useState(false);
   const disabled=!access.analytics&&!access.search;
   const secure=window.location.protocol==='https:';
   return <div className="space-y-3">
+    {(!signIn||advanced)&&children}
     {managed?<Button type="button" className={action} disabled={disabled} onClick={()=>start(access)}>{title}</Button>:
-      <p className={muted}>Managed Google sign-in is unavailable here. The site operator needs to connect Frontbase Reporting first. Advanced is for Google Cloud app credentials only. Never enter a Gmail password.</p>}
+      signIn?<div className="space-y-2">
+        <p className={muted}>Google sign-in is set up on <strong className="break-all">{signIn.host}</strong>. Open that dashboard to choose your reports. You may need to sign in to Frontbase again.</p>
+        <a className="inline-flex items-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+          href={signIn.origin+BASE_PATH+'/settings?tab=accounts&report=google'+(access.search&&!access.analytics?'&source=search':'')}
+          target="_blank" rel="noopener noreferrer">Open Google setup in a new tab</a>
+      </div>:<p className={muted}>Managed Google sign-in is unavailable here. Ask the site administrator to configure Google reporting. Never enter a Gmail password.</p>}
     {!secure&&<p>Open this dashboard over HTTPS before entering application credentials.</p>}
     <button type="button" className="block text-sm underline underline-offset-4 focus-visible:ring-2"
       disabled={!secure} aria-expanded={advanced} onClick={()=>show(!advanced)}>Advanced · Use your own Google OAuth client{access.edit?' for '+(access.edit==='analytics'?'Analytics':'Search Console')+' editing':''}</button>
@@ -156,6 +170,7 @@ export function GoogleReporting({status,hint,busy,refresh}:{
   const [returned,setReturned]=useState(hint?.result??'');
   const running=useRef(false), started=useRef(false);
   const managed=status.googleManaged===true;
+  const signIn=managed?undefined:signInDashboard(status.googleSignInOrigin);
 
   async function run(job:()=>Promise<void>){
     if(running.current)return;
@@ -279,9 +294,9 @@ export function GoogleReporting({status,hint,busy,refresh}:{
           <summary className="cursor-pointer font-medium">Create a missing resource</summary>
           <p className={muted+' my-3'}>Approve edit access for one service for up to 10 minutes. Each creation requires separate confirmation. Return with read-only access to link reports.</p>
           <div className="space-y-4">
-            {pending.analytics&&!noAccounts&&<Authorize managed={managed} title="Request Analytics edit access"
+            {pending.analytics&&!noAccounts&&<Authorize managed={managed} signIn={signIn} title="Request Analytics edit access"
               start={start} access={{analytics:true,search:false,edit:'analytics'}}/>}
-            {pending.search&&<Authorize managed={managed} title="Request Search Console edit access"
+            {pending.search&&<Authorize managed={managed} signIn={signIn} title="Request Search Console edit access"
               start={start} access={{analytics:false,search:true,edit:'search'}}/>}
           </div>
         </details>}
@@ -290,7 +305,7 @@ export function GoogleReporting({status,hint,busy,refresh}:{
         <p>Temporary {editing==='analytics'?'Analytics':'Search Console'} edit access lasts up to 10 minutes. Creating a resource changes your Google account. Canceling setup will not remove it.</p>
         {!pending.partial&&!needsRefresh&&!noAccounts&&<CreateResource inventory={pending} key={pending.revision} create={create}/>}
       </>}
-      {!selection&&!needsRefresh&&<>
+      {!selection&&!needsRefresh&&<Authorize managed={managed} signIn={signIn} title={editing?'Continue with read-only access':linked?'Reconnect Google':'Connect Google'} access={access} start={start}>
         <div className="space-y-2">
           <h4 className="font-medium">Read-only permissions</h4>
           <p className={muted}>Choose the services to list resources and read reports. Sign in on Google’s website.</p>
@@ -298,8 +313,7 @@ export function GoogleReporting({status,hint,busy,refresh}:{
             <input type="checkbox" checked={access[s.id]} onChange={e=>setAccess({...access,[s.id]:e.target.checked})}/>{s.label}
           </label>)}
         </div>
-        <Authorize managed={managed} title={editing?'Continue with read-only access':linked?'Reconnect Google':'Connect Google'} access={access} start={start}/>
-      </>}
+      </Authorize>}
     </fieldset>
   </section>;
 }

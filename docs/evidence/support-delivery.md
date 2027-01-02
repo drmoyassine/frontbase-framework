@@ -13,7 +13,16 @@
 
 Recommendation for the pilot — keep GitHub for engineering, build the narrow Frontbase intake and release views, and defer vendor adoption. Start with a private ticket, reply and reopen using two isolated identities. Keep the same data boundaries when integrating a vendor later. No vendor accounts, data transfers or subscriptions used. Prices are indicative and no paid service is required.
 
-## P0–P2 · Local pilot
+## Cloud qualification · 2 January 2027
+
+[PR 121](https://github.com/drmoyassine/frontbase-framework/pull/121) includes public links, sign-in for private tickets, a separate account recovery path and the [role fixture](../../packages/backend/test/support-sessions.mjs). The [first green run](https://github.com/drmoyassine/frontbase-framework/actions/runs/53331298554) passed all 14 jobs before integration with Connected Accounts. Repeat on the merged source before promotion.
+
+- Synthetic signed sessions passed on local SQLite, disposable hosted D1 and CI PostgreSQL 16. Tested duplicate refusal, unrelated users and projects, private staff notes, replies, votes, public redaction and revoked staff access. Temporary D1 databases were removed. Mail used a test sink. No production users or inboxes participated.
+- Cloud preview passed anonymous board and status reads, restricted operations, unsigned receipt refusal, shell and bundle checks, desktop navigation, mobile fit and the sign-in gate. The site preview matched five existing pages and returned the expected redirects for help, roadmap and changelog.
+- The GitHub environment limits release forwarding to main and prevents self-review. A separate authorized reviewer must approve a run. Scheduled replay stays off. No release claims or ticket text were forwarded.
+- No Cloud support sender is configured. Use the authenticated portal for replies. The existing password reset path stays separate. Keep guest ticket codes and email notifications unavailable until a sender and controlled recipient are verified.
+
+## P0–P2 · Local pilot (historical)
 
 This branch uses the existing console, API, selected project, transactional sender, encrypted storage and Workspace Agent. The three Marketplace entries install native project tools. This pilot does not generate Builder pages, publish a marketing site, enable a second agent or change an existing customer deployment.
 
@@ -37,7 +46,7 @@ This branch uses the existing console, API, selected project, transactional send
 4. For release integration restrict the GitHub environment `roadmap-delivery` to the protected default branch with reviewers. Set HTTPS origin variable `SUPPORT_ORIGIN` and a dedicated secret `SUPPORT_RECEIPT_KEY` of at least 32 characters matching the API host's `FRONTBASE_SUPPORT_RECEIPT_KEY` binding. Never use the session secret. Without a dedicated key the receipt route remains absent.
 5. After verifying a linked PR and its checks, a trusted main-branch job can call [the reusable workflow](../../.github/workflows/support-release.yml) with the ordered JSON array input `receipts`. The [local fixture](../../packages/backend/test/support-delivery.mjs) shows the format. Preserve the exact original timestamps and sequence per card. Release only after the target version passes the production checks. For opt-in daily replay, maintain a reviewed list of up to 200 receipts in the protected environment variable `SUPPORT_REVIEWED_RECEIPTS` and set the repository variable `SUPPORT_RECONCILE=enabled`. Reconcile gaps against authoritative delivery records before replaying. Clear the opt-in and remove the key to disable delivery.
 
-### Rollout still open
+### Original pilot follow-up checklist
 
 Nominate a queue owner and escalation contact. Run controlled delivery and provider incident recovery, verify separate real users in staging, check PostgreSQL and D1, and measure capacity before opening the portal. Review privacy and retention, accessibility, and privileged staff access. Exercise protected GitHub forwarding, withdrawal and replay in staging. Keep the existing public help and roadmap links until approval. No outbound mail, customer tickets, vendor signups, paid capacity, production migration or deployment in this pilot.
 

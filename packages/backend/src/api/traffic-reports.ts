@@ -217,7 +217,7 @@ async function diagnose(send:Remote,c:CF){
     const missing=Object.keys(checks).filter(key=>checks[key]!=='Verified');
     return missing.length?'Check '+missing.join(' and ')+' and the selected resources. Update permissions or reconnect.':'Check the selected resources and reporting window.';
 }
-export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store,config?:GoogleReportingHost,renew?:(tenant:string,id:string)=>Promise<unknown>){
+export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunner,cipher:SecretCipher,fetcher:ApiFetch,stores:(t:string)=>Phase2Store,config?:GoogleReportingHost,renew?:(tenant:string,id:string)=>Promise<unknown>,routes?:import('../dashboard-origins.js').DashboardRoutes){
     const renewal=(tenant:string)=>renew?.bind(null,tenant);
     const host=reportingHost(config,fetcher);
     const root='/api/visitors/providers',send=request(fetcher);
@@ -265,7 +265,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
         const [g,edge]=await Promise.all(['google','cloudflare'].map(k=>store(tenant,k).read()));
         const ref=edge?.data?.connection;
         const current=ref?await reportingSource(stores(tenant),ref,renewal(tenant),true).catch(()=>null):undefined;
-        return c.json({...(host&&host.origin===new URL(c.req.url).origin&&{googleManaged:true}),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
+        return c.json({...(host&&(host.origin===new URL(c.req.url).origin||routes?.admitted(new URL(c.req.url).origin)?{googleManaged:true}:{googleSignInOrigin:host.origin})),property:g?.data.property,site:g?.data.site,host:edge?.data.host,worker:edge?.data.worker,
             ...(ref&&{connection:ref,label:current?.label,...(current?.renewable&&{cloudflareRenewal:true}),reconnect:!current})});
     });
     app.post(root+'/cloudflare/review',async c=>{
@@ -337,7 +337,7 @@ export function registerReports(app:Hono<{Variables:ConsoleAuthVars}>,db:DbRunne
     const finishGoogle=registerGoogleSetup(app,store,send,host,async (cfg,tenant)=>{
         if(cfg.property)await googleReport(send,cfg,'analytics',1,undefined,tenant,host);
         if(cfg.site)await googleReport(send,cfg,'search',1,undefined,tenant,host);
-    });
+    },routes);
     const callback=root+'/google/callback';
     app.post(root+'/google',async c=>{
         const parsed=google.safeParse(await c.req.json().catch(()=>null));
