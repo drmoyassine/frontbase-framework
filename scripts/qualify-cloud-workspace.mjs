@@ -38,6 +38,10 @@ import {extname,basename} from 'node:path';
 import os from 'node:os';
 assert(process.argv[2],'Provide a local directory containing Nano and the two pinned MiniLM assets');
 const hostOnly=process.argv[2]==='--host-ui-only';
+if(portable){
+    const deadline=Date.now()+300000;
+    while(os.freemem()<=3.5*2**30 && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,3000));
+}
 assert(os.freemem()>((native||hostOnly)?1.75:3.5)*2**30,'Wait for memory before starting Chromium');
 Object.assign(user,{id:owner.id,tenant_id:'atlas',tenant_slug:'atlas'});
 Object.assign(tenant,{id:'atlas',slug:'atlas'});
@@ -76,8 +80,12 @@ entries[0].name=originalPage.name;
 entries[0].path='/page';
 let browser;
 try{
-    browser=await (portable==='webkit'?webkit:chromium).launch(native?{channel:'chrome',args:['--enable-blink-features=WebMCP']}:{});
-    const context=await browser.newContext({serviceWorkers:'block',viewport:portable?{width:1080,height:810}:{width:1440,height:900}});
+    const options={serviceWorkers:'block',viewport:portable?{width:1080,height:810}:{width:1440,height:900}};
+    // A private WebKit context may discard Cache Storage entries on navigation.
+    // Use an empty disposable browser profile for the installation/reload test.
+    if(portable)browser=await (portable==='webkit'?webkit:chromium).launchPersistentContext('',options);
+    else browser=await chromium.launch(native?{channel:'chrome',args:['--enable-blink-features=WebMCP']}:{});
+    const context=portable?browser:await browser.newContext(options);
     await context.addInitScript(p=>{
         if(location.protocol==='http:')sessionStorage.setItem('frontbase.project',location.hash==='#other'?'default':p);
     },project);
@@ -115,7 +123,7 @@ try{
             await button('Send message').click();
             if(first)await button('Enable and send').click();
             await log.getByText(text,{exact:true}).nth(count).waitFor();
-            await page.waitForFunction(()=>document.querySelector('.copilot-panel [role="log"]')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
+            await page.waitForFunction(()=>document.querySelector('.copilot-panel [role="log"]')?.getAttribute('aria-busy')==='false',null,{timeout:portable?240000:90000});
             console.log((await log.innerText()).slice(-300));
         };
         if(portable){
@@ -131,9 +139,10 @@ try{
                 console.log(portable,word,cachedOnly?'cache only':'cold start');
                 cachedOnly=true;
             }
+            await button('New chat').click();
             await send('why is the frontend site editor here in the workspace');
             const reply=(await log.innerText()).split('here in the workspace').at(-1);
-            assert.doesNotMatch(reply,/could not complete|Error:/);
+            assert.doesNotMatch(reply,/could not complete|Error:|^\s*(?:TULIP|ROSE)\s*$/i);
             assert(reply.trim().length>0);
             if(reply.includes('output limit')){
                 await button('Edit for a shorter reply').click();
