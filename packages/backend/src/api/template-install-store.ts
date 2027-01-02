@@ -6,7 +6,7 @@ import {PagesOrganizationStore,emptyPagesOrganization,pagesOrganizationKey,pages
 import {publicationHash} from './publication-hash.js';
 import {stableStringify} from '@frontbase/compiler/manifest';
 const SLOT='template_install:booking-for-x:v1',CONFIG='site_configuration:v1';
-export const templateInstallInput=z.object({templateId:z.literal('booking-for-x'),configuration:directoryConfigurationSchema}).strict();
+export const templateInstallInput:z.ZodObject<{templateId:z.ZodLiteral<typeof bookingTemplate.id>;configuration:typeof directoryConfigurationSchema},'strict'>=z.object({templateId:z.literal('booking-for-x'),configuration:directoryConfigurationSchema}).strict();
 export class TemplateInstallConflict extends Error{}
 const canonical=(value:unknown)=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 

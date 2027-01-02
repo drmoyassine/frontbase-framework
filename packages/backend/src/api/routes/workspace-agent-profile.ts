@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import type { ConsoleAuthVars } from '../../mw/auth.js';
 import type { KeyValueStore } from '../store.js';
 import type { RemoteAgentPersonas } from '../remote-agent-personas.js';
-import { activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceEditorProfile, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
+import { initialHistory, activeDefinition, draftCommand, editorState, publishAgentRevision, revisionCommand, revisionSource, saveAgentDraft, workspaceDefinition, workspaceEditorProfile, workspaceHistory, workspaceProfile } from '../agent-revisions.js';
 import type { DbRunner } from '@frontbase/edge-infra';
 
 type App = Hono<{ Variables: ConsoleAuthVars }>;
@@ -145,10 +145,23 @@ export async function hostedDiscovery(resolve:WorkspaceDiscovery,req:Request,pri
 
 export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => KeyValueStore, now: () => string, runner: DbRunner, connected: ConnectedTools, personas?: RemoteAgentPersonas,
     workspaceScope?:(tenant:string,id:string)=>Promise<string>,discovery?:WorkspaceDiscovery,
-    cloud?:{path:string;access:(context:object)=>{actor:string;grant:string;manage:boolean}}) {
+    cloud?:{path:string;access:(context:object)=>{actor:string;grant:string;manage:boolean;starter?:boolean}}) {
     const path = cloud?.path ?? '/api/edge-workspace-models/profile';
     const keyFor=(principal:Principal)=>cloud?'cloud-workspace-agent-v1':profileKey(principal);
     const allowed=(name:string)=>!cloud||['local_date','pages_list','pages_get'].includes(name);
+    // A fresh manager project gets a read-only browser agent without any writes on GET.
+    // A saved profile, private draft or explicit disable always takes precedence.
+    async function projectHistory(c:Parameters<NonNullable<typeof cloud>['access']>[0],store:KeyValueStore,key:string,tenant:string){
+        const record=await workspaceHistory(store,key,tenant);
+        if(!cloud?.access(c).starter||record.raw!==null||activeDefinition(record.value))return record;
+        const starter=workspaceDefinition({
+            name:'Workspace Agent',systemPrompt:defaultWorkspaceAgentPrompt,
+            tools:['pages_get','pages_list'],skills:[],loop:{mode:'smart'},
+            generation:{temperature:0,topP:null,maxOutputTokens:128}
+        },tenant);
+        if(!starter)throw Error('Invalid browser starter');
+        return {value:initialHistory(starter),raw:null};
+    }
     const tagFor=(c:{req:{raw:Request}},t:string,key:string,p:Principal,rev:number|undefined)=>
         routingTag(c.req.raw,t,cloud?JSON.stringify([key,cloud.access(c).grant]):key,p,rev);
     app.use(path + '/*', async (c, next) => { c.header('Cache-Control', 'no-store'); await next(); });
@@ -164,7 +177,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
     app.get(path, async c => {
         const tenant = c.get('tenant'), store = kv(tenant);
         const key = keyFor(c.get('principal'));
-        const history = key ? (await workspaceHistory(store, key, tenant)).value : null;
+        const history = key ? (await projectHistory(c,store, key, tenant)).value : null;
         const active = history && activeDefinition(history);
         const catalogue = c.req.query('catalogue') === '1';
         const local = active ? workspaceProfile(active) : null;
@@ -191,6 +204,8 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         c.header('Cache-Control','no-store');
         return c.json({ profile: saved,
             ...(cloud && {verifiedPageReads:true}),
+            ...(cloud && saved && !catalogue && cloud.access(c).manage &&
+                {draftAccount:{tenant,user:cloud.access(c).actor}}),
             ...(discovery && saved && !catalogue && guidanceEnabled(saved) && {discovery:true}),
             ...(saved?.loop?.views && key && !catalogue && workspaceScope &&
                 {viewScope:await workspaceScope(tenant,key.slice(workspaceProfilePrefix.length))}),
@@ -226,7 +241,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if (parsed.data && !definition) return c.json({ detail: 'Invalid workspace agent definition' }, 400);
         const error = await validateGrants(tenant, definition ? workspaceProfile(definition) : null);
         if (error) return c.json({ detail: error }, 400);
-        const { value, raw } = await workspaceHistory(store, key, tenant);
+        const { value, raw } = await projectHistory(c,store, key, tenant);
         const date = now();
         if (!await store.compareJson('agent-definition:' + key, raw, publishAgentRevision(value, definition, date), date)) {
             return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
@@ -247,7 +262,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         if (!parsed.success) return c.json({ detail: 'Invalid workspace agent profile' }, 400);
         const definition = parsed.data && workspaceDefinition(parsed.data, tenant);
         if (parsed.data && !definition) return c.json({ detail: 'Invalid workspace agent definition' }, 400);
-        const { value, raw } = await workspaceHistory(store, key, tenant);
+        const { value, raw } = await projectHistory(c,store, key, tenant);
         const next = saveAgentDraft(value, definition);
         if (value.version !== body.data.version || !await store.compareJson('agent-definition:' + key, raw, next, now())) {
             return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
@@ -261,7 +276,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const tenant = c.get('tenant'), store = kv(tenant);
         const body = revisionCommand.safeParse(await c.req.json().catch(() => undefined));
         if (!body.success) return c.json({ detail: 'Invalid revision request' }, 400);
-        const { value, raw } = await workspaceHistory(store, key, tenant);
+        const { value, raw } = await projectHistory(c,store, key, tenant);
         if (value.version !== body.data.version) return c.json({ detail: 'The profile changed. Reload and try again.' }, 409);
         const definition = revisionSource(value, body.data);
         if (definition === undefined) return c.json({ detail: 'Draft or revision not found' }, 404);
@@ -281,7 +296,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const tenant = c.get('tenant'), principal = c.get('principal'), key = keyFor(principal);
         const expected = c.req.header('x-frontbase-routing-tag');
         if (!key || !expected) return c.json({detail:'Workspace access required.'},403);
-        const {value} = await workspaceHistory(kv(tenant), key, tenant);
+        const {value} = await projectHistory(c,kv(tenant), key, tenant);
         const revision = value.revisions.at(-1)?.revision;
         if (!revision || !activeDefinition(value) || expected !== await tagFor(c, tenant, key, principal, revision))
             return c.json({detail:'Workspace access changed.'},409);
@@ -293,7 +308,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
         const tenant = c.get('tenant'), key = keyFor(c.get('principal'));
         if (!key) return c.json({ detail: 'Workspace administrator access required' }, 403);
         const store = kv(tenant);
-        const { value: history } = await workspaceHistory(store, key, tenant);
+        const { value: history } = await projectHistory(c,store, key, tenant);
         const expected=c.req.header('x-frontbase-routing-tag');
         if(cloud&&!expected)return c.json({detail:'Current project grant required.'},403);
         if(expected && expected!==await tagFor(c,tenant,key,c.get('principal'),history.revisions.at(-1)?.revision))
@@ -331,7 +346,7 @@ export function registerWorkspaceAgentProfile(app: App, kv: (tenant: string) => 
                 await live.body?.cancel();
                 if(!live.ok)return false;
             }
-            const current = (await workspaceHistory(store, key, tenant)).value;
+            const current = (await projectHistory(c,store, key, tenant)).value;
             return !c.req.raw.signal.aborted && current.revisions.at(-1)?.revision === history.revisions.at(-1)?.revision;
         };
         const cancelled = () => c.json({detail:'Request cancelled or profile changed. Check the current permissions.'},409);

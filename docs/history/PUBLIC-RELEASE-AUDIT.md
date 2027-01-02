@@ -1,3 +1,5 @@
+2 January 2027 · [Cloud browser activation, P0.5 and P0.6](../evidence/cloud-workspace-pilot.md) · Project managers can use a Nano starter on enabled deployments. Cold start, native screen reads and chart parity passed locally. Guided drafts, rollout and rollback are tracked separately from hosted inference and public launch.
+
 2 January 2027 · [Connected Accounts picker](../plans/unified-connected-accounts.md) implemented on the review branch. 49 focused UI checks passed for account grouping, reporting, masked credentials, provider search, scoped sign-in, menus and filters. CI and host verification tracked separately. No new grants or tracking changes.
 
 2 January 2027 · [Cloud Workspace Agent deployment](../evidence/cloud-workspace-pilot.md#cloud-rollout-on-2-january-2027) · #111 merged and verified on main. v92 serves 100% of Cloud traffic with no customer assignments. A disposable signed-in owner exercised the same build through a 0% version with a temporary grant. Keep two-principal live isolation, provider qualification and first-send readiness open before widening access.

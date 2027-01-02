@@ -14,7 +14,7 @@ import {runHostedWorkspaceHarness,workspaceModelStream,normalizeWorkspaceTextStr
 type App=Hono<{Variables:ConsoleAuthVars}>;
 type Target={id:string;kind:'docker'|'remote';model:string;binding:WorkspaceAI};
 type Project={tenant:string;project:string;editors:string[];generation:string;targets?:Target[]};
-export type CloudWorkspace={projects:Project[]};
+export type CloudWorkspace={projects:Project[];browserDefault?:boolean};
 // Parse host configuration once. A missing binding never enables another provider.
 const identifier=z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/);
 const modelName=z.string().regex(/^[a-zA-Z0-9_@./:-]{1,200}$/);
@@ -22,13 +22,14 @@ const assignments=z.array(z.object({
     tenant:identifier,project:identifier,editors:z.array(identifier).max(100).default([]),
     generation:identifier,dockerModel:modelName.optional(),workersModel:modelName.optional(),
 }).strict()).max(256);
-export function cloudWorkspacePilot(json?:string,workers?:WorkspaceAI,docker?:{fetch:(request:Request)=>Promise<Response>}):CloudWorkspace|undefined{
+export function cloudWorkspacePilot(json?:string,workers?:WorkspaceAI,docker?:{fetch:(request:Request)=>Promise<Response>},browserDefault=false):CloudWorkspace|undefined{
+    if(json===undefined&&browserDefault)return {projects:[],browserDefault};
     if(!json)return;
     let raw:unknown;
     try{raw=JSON.parse(json);}catch{return;}
     const parsed=assignments.safeParse(raw);
     if(!parsed.success||!parsed.data.length)return;
-    return {projects:parsed.data.map(({workersModel,dockerModel,...scope})=>{
+    return {browserDefault,projects:parsed.data.map(({workersModel,dockerModel,...scope})=>{
         const targets:Target[]=[];
         if(workersModel&&typeof workers?.run==='function'&&!workers.hosted){
             targets.push({id:'assigned-workers',model:workersModel,kind:'remote',binding:workers});
@@ -62,19 +63,22 @@ export function registerCloudWorkspace(app:App,db:DbRunner,kv:(namespace:string)
     async function resolve(principal:ConsoleAuthVars['principal'],request:Request) {
         const user=principal.user as {id?:string;sub?:string;role?:string;impersonated?:boolean}|null;
         const actor=user?.id??user?.sub, project=request.headers.get('X-Project-Id');
-        if(!actor||!project||user?.impersonated||principal.tenant==='_root'||user?.role==='master_admin'||user?.role==='master')return;
+        if(!principal.tenant||!actor||!project||user?.impersonated||principal.tenant==='_root'||user?.role==='master_admin'||user?.role==='master')return;
         const scope=await resolveCloudProject(db,principal,project);
         const matches=policy.projects.filter(p=>p.tenant===principal.tenant&&p.project===project);
-        const entry=matches[0];
-        if(!scope||matches.length!==1||!entry?.generation)return;
+        if(!scope||matches.length>1)return;
         const manage=workspaceManager(user?.role)&&workspaceManager(scope.role);
+        // Only project managers can start without a grant. Explicit entries always win.
+        const starter=matches.length===0&&policy.browserDefault===true&&manage;
+        const entry:Project|undefined=matches[0]??(starter?{tenant:principal.tenant,project,editors:[],generation:'browser-default-v1'}:undefined);
+        if(!entry?.generation)return;
         if(!manage&&!(scope.role==='editor'&&entry.editors.includes(actor)))return;
         const targets=entry.targets??[];
         if(new Set(targets.map(t=>t.id)).size!==targets.length||
             targets.some(t=>!/^assigned-[a-z0-9-]{1,52}$/.test(t.id)||!t.model||!!t.binding.hosted!==(t.kind==='docker')))return;
         const grant=JSON.stringify([scope.namespace,actor,scope.role,entry.generation,
             targets.map(t=>[t.id,t.kind,t.model])]);
-        return {actor,grant,role:scope.role,manage,targets,namespace:scope.namespace};
+        return {actor,starter,grant,role:scope.role,manage,targets,namespace:scope.namespace};
     }
     type Access=NonNullable<Awaited<ReturnType<typeof resolve>>>;
     const sessions=new WeakMap<object,Access>();

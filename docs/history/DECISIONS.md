@@ -1,3 +1,5 @@
+2 January 2027 · The owner approved browser-based Workspace Agent activation for Cloud customers and P0.5–P0.6. Provide the read-only starter to project managers on opted-in deployments. Keep explicit grants, saved revisions and disabled agents authoritative. Builder owns approved conditional draft changes. The agent never receives a general write grant. Reuse the existing view and event consumers. An AG-UI adapter remains optional until an external client needs it.
+
 2 January 2027 · The owner authorized P0.1–P0.4 using one [FrontAgent harness](../plans/frontagent-cloud-architecture-review.md) and existing free test capacity. Project allowlisting, initial sampling and the read-only tool set are [pilot choices](../evidence/cloud-workspace-pilot.md) pending rollout review. No production default is selected.
 
 2027-01-01 · [Cloud Workspace Agent](../plans/cloud-workspace-agent.md) · The owner assigned P0 to working Cloud assistance and requested a lightweight starting model. Compare Nano, Mini and Vision before selecting a default. Coach tools, supervised publishing and isolated coding remain design proposals.
